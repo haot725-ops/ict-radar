@@ -961,6 +961,7 @@ body.multi .nav, body.multi .tabs { }
   </div></details>
   <details class="sset"><summary>Giao diện <small>màu sắc, hiệu ứng</small></summary><div class="sb">
     <div class="thm" id="thm"></div>
+    <div class="f"><label for="dnm">Mật độ nến</label><select id="dnm"><option value="wide">Rộng – nến to, dễ nhìn (~48)</option><option value="mid">Vừa (~80)</option><option value="tv">Chặt như TradingView (~115)</option></select></div>
     <div class="f"><label for="fxm">Hiệu ứng</label><select id="fxm"><option value="0">Đầy đủ (chuyển cảnh mượt)</option><option value="1">Nhẹ (tắt mọi chuyển động)</option></select></div>
   </div></details>
   <details class="sset"><summary>Dữ liệu &amp; nguồn tin <small>Forex, RSS</small></summary><div class="sb">
@@ -1942,11 +1943,10 @@ var DRW = (function () {
       if (I.open && I.tool !== "sel") {
         if (!I.cs) I.cs = { x: m.pw / 2, y: m.ph / 2 };
         var cp = sn(I.cs.x, I.cs.y, m); I.cp = cp;
-        x.strokeStyle = "#5b9dff"; x.fillStyle = "#5b9dff"; x.lineWidth = 1; x.setLineDash([4, 4]);
-        x.beginPath(); x.moveTo(0, cp.y); x.lineTo(m.pw, cp.y); x.moveTo(cp.x, 0); x.lineTo(cp.x, m.ph); x.stroke(); x.setLineDash([]);
-        x.beginPath(); x.arc(cp.x, cp.y, 3.5, 0, 6.2832); x.fill();
-        if (I.mag) { x.beginPath(); x.arc(cp.x, cp.y, 8, 0, 6.2832); x.lineWidth = 1; x.stroke(); }
-        var lb = m.fmt(m.yp(cp.y)); x.font = "10px Inter, sans-serif"; var lw = x.measureText(lb).width + 8; x.fillStyle = "#2c4f86"; x.fillRect(m.pw - lw - 1, cp.y - 8, lw, 16); x.fillStyle = "#fff"; x.textAlign = "left"; x.fillText(lb, m.pw - lw + 3, cp.y + 3.5);
+        x.strokeStyle = "rgba(214,228,237,.4)"; x.lineWidth = 1; x.setLineDash([3, 3]);
+        x.beginPath(); x.moveTo(0, Math.round(cp.y) + .5); x.lineTo(m.pw, Math.round(cp.y) + .5); x.moveTo(Math.round(cp.x) + .5, 0); x.lineTo(Math.round(cp.x) + .5, m.ph); x.stroke(); x.setLineDash([]);
+        x.strokeStyle = "rgba(214,228,237,.7)"; x.beginPath(); x.arc(cp.x, cp.y, I.mag ? 4 : 2, 0, 6.2832); x.stroke();
+        var lb = m.fmt(m.yp(cp.y)); x.font = "10px Inter, sans-serif"; var lw = x.measureText(lb).width + 10; x.beginPath(); if (x.roundRect) x.roundRect(m.pw - lw - 2, cp.y - 9, lw, 18, 6); else x.rect(m.pw - lw - 2, cp.y - 9, lw, 18); x.fillStyle = "#2a2f3a"; x.fill(); x.strokeStyle = "#f3cd72"; x.stroke(); x.fillStyle = "#f2f4f8"; x.textAlign = "left"; x.fillText(lb, m.pw - lw + 3, cp.y + 3.5);
       }
       x.restore();
     }
@@ -2108,8 +2108,9 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.38";
-  var ST = lsGet("ictState", {});
+  var VER = "2026-11-28.40";
+  var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv");
+  (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
   (function () { var fx = lsGet("ictFx", 0); document.documentElement.className = fx ? "lite" : ""; var el = document.getElementById("fxm"); if (el) { el.value = String(fx ? 1 : 0); el.addEventListener("change", function () { var v = +el.value; lsSet("ictFx", v); document.documentElement.className = v ? "lite" : ""; toast(v ? "Đã bật hiệu ứng nhẹ" : "Đã bật hiệu ứng đầy đủ"); }); } })();
   if (ST.tf && TFMS[ST.tf]) S.tf = ST.tf;
@@ -2480,7 +2481,8 @@ var DRW = (function () {
     if (!isFx()) setTimeout(function () { fetchNews(false); }, 1500);
   }
   function runAnalysis() { A = analyze(C, tfms, S.sw); trackPlan(); }
-  function resetView() { V.vel = 0; V.auto = true; syncAuto(); snap = true; var n = C.length; V.bars = Math.min(n, window.innerWidth < 640 ? 48 : 120); V.start = n + 25 - V.bars; }
+  function denBars() { var ph = window.innerWidth < 640, t = DEN === "wide" ? (ph ? 48 : 120) : DEN === "mid" ? (ph ? 80 : 170) : (ph ? 115 : 230); return t; }
+  function resetView() { V.vel = 0; V.auto = true; syncAuto(); snap = true; var n = C.length, b = denBars(); V.bars = Math.min(n + 12, b); V.start = n + Math.max(8, Math.round(V.bars * 0.1)) - V.bars; }
 
   async function loadStats() {
     $("hourstat").textContent = "Đang tải…"; $("wkstat").textContent = "Đang tải…";
@@ -4978,7 +4980,7 @@ var DRW = (function () {
       try {
         var r = await mcFetch(c, c.s.indexOf("FX:") === 0 ? 500 : 500); if (my !== c.s + c.tf) return;
         r.forEach(function (k) { k.ny = ny(k.t); }); c.S = { sym: c.s, tf: c.tf, lim: 500, sw: S.sw }; c.C = r; c.A = analyze(r, TFMS[c.tf], S.sw); c.D = {}; c.snap = true; c.hv = -1;
-        c.V.auto = true; syncA(); c.V.bars = Math.min(r.length, window.innerWidth < 640 ? 60 : 120); c.V.start = r.length + 25 - c.V.bars;
+        c.V.auto = true; syncA(); c.V.bars = Math.min(r.length + 12, Math.round(denBars() * (window.innerWidth < 640 && MC.n > 1 ? 0.8 : 1))); c.V.start = r.length + Math.max(8, Math.round(c.V.bars * 0.1)) - c.V.bars;
       }
       catch (e) { c.err = e.message === "NOKEY" ? "Forex cần key Twelve Data" : "Lỗi tải: " + e.message; c.C = []; c.A = null; }
       draw();
