@@ -993,7 +993,7 @@ html.custbg #v-chart .cwrap, html.custbg .cwrap, html.custbg .mcc { background: 
 .sty .sfo { width: auto; display: flex; gap: 10px; margin-top: 12px; }
 .sty .sb2 { width: auto; flex: none; height: 42px; padding: 0 18px; border-radius: 12px; border: 1.5px solid #eee; background: none; color: #f2efe8; font-size: 14px; font-weight: 600; font-family: inherit; }
 .sty .sb2.ok { background: #f2efe8; color: #14120f; border-color: #f2efe8; }
-.sty .spal { position: fixed; left: 14px; right: 14px; max-width: 420px; margin: 0 auto; background: #1b1915; border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.6); z-index: 2; }
+.sty .spal { position: fixed; left: 14px; right: 14px; max-width: 420px; margin: 0 auto; background: #1e222d; border: 1px solid #2f3442; border-radius: 16px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.6); z-index: 2; }
 .sty .spal.in { animation: styU .18s ease-out; }
 .sty .pr { display: flex; gap: 6px; margin-bottom: 6px; } .sty .pr.gap { margin-top: 12px; }
 .sty .pr button { flex: 1; aspect-ratio: 1; border-radius: 5px; border: 1px solid rgba(255,255,255,.12); padding: 0; } .sty .pr button:active { transform: scale(.88); }
@@ -2273,7 +2273,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.48";
+  var VER = "2026-11-28.50";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2890,7 +2890,7 @@ var DRW = (function () {
       var bodyW = Math.max(1, Math.min(bw * 0.8, Math.max(1, bw - 1.25)));
       if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || COL.up) : (STY.wd || COL.down); x.fillRect(cx - 0.5, yH, 1, Math.max(0.6, yL - yH)); }
       if (STY.bo !== 0) { x.fillStyle = up ? (STY.bu || COL.up) : (STY.bd || COL.down); x.fillRect(cx - bodyW / 2, yT, bodyW, Math.max(0.8, yB - yT)); }
-      if (STY.eo !== 0 && bodyW >= 3 && yB - yT >= 2) { x.strokeStyle = up ? (STY.eu || "rgba(120,245,195,.9)") : (STY.ed || "rgba(255,130,140,.9)"); x.lineWidth = 1; x.strokeRect(Math.round(cx - bodyW / 2) + .5, Math.round(yT) + .5, Math.round(bodyW) - 1, Math.max(1, Math.round(yB - yT) - 1)); }
+      if (STY.eo !== 0 && bodyW >= 3 && yB - yT >= 2) { x.strokeStyle = up ? (STY.eu || "rgba(0,0,0,.6)") : (STY.ed || "rgba(0,0,0,.6)"); x.lineWidth = 1; x.strokeRect(Math.round(cx - bodyW / 2) + .5, Math.round(yT) + .5, Math.round(bodyW) - 1, Math.max(1, Math.round(yB - yT) - 1)); }
     }
     if (PLB.length && !(SIGLV && SIGLV.sym === S.sym)) {
       x.save(); x.beginPath(); x.rect(0, 0, pw + 2, ph); x.clip(); x.font = "700 10px Inter, sans-serif";
@@ -5240,18 +5240,23 @@ var DRW = (function () {
     bt.addEventListener("click", function () { on = on ? 0 : 1; cw.classList.toggle("ohc", !!on); lsSet("ictOhlcC", on); try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} });
   })();
   /* ===== bảng màu nền + nến (bấm đè trục giá) ===== */
-  var STYD = { bu: "#16c784", bd: "#ea3943", eu: "#78f5c3", ed: "#ff828c", wu: "#16c784", wd: "#ea3943" };
+  var STYD = { bu: "#16c784", bd: "#ea3943", eu: "#000000", ed: "#000000", wu: "#16c784", wd: "#ea3943" };
   function styApply() {
     var h = document.documentElement;
     if (STY.bg) { h.classList.add("custbg"); h.style.setProperty("--cbg", STY.bg); } else h.classList.remove("custbg");
     try { draw(); } catch (e) {} try { MC.cells.forEach(function (c) { c.draw(); }); } catch (e) {}
   }
   function styPalette() {
-    var rows = [], g = [], i; for (i = 0; i < 10; i++) { var v = Math.round(255 * (1 - i / 9)); g.push("rgb(" + v + "," + v + "," + v + ")"); } rows.push(g);
-    var hs = [355, 36, 54, 125, 170, 188, 222, 265, 292, 335];
-    rows.push(hs.map(function (h) { return "hsl(" + h + ",78%,54%)"; }));
-    [[85, 88], [78, 76], [72, 66], [68, 56], [64, 42], [60, 30]].forEach(function (lv) { rows.push(hs.map(function (h) { return "hsl(" + h + "," + lv[0] + "%," + lv[1] + "%)"; })); });
-    return rows;
+    return [
+      ["#FFFFFF", "#DBDBDB", "#B2B5BE", "#9598A1", "#787B86", "#5D606B", "#434651", "#2A2E39", "#131722", "#000000"],
+      ["#F23645", "#FF9800", "#FFEB3B", "#4CAF50", "#089981", "#00BCD4", "#2962FF", "#673AB7", "#9C27B0", "#E91E63"],
+      ["#FCCBCD", "#FFE0B2", "#FFF9C4", "#C8E6C9", "#ACE5DC", "#B2EBF2", "#BBD9FB", "#D1C4E9", "#E1BEE7", "#F8BBD0"],
+      ["#FAA1A4", "#FFCC80", "#FFF59D", "#A5D6A7", "#70CCBD", "#80DEEA", "#90BFF9", "#B39DDB", "#CE93D8", "#F48FB1"],
+      ["#F77C80", "#FFB74D", "#FFF176", "#81C784", "#42BDA8", "#4DD0E1", "#5B9CF6", "#9575CD", "#BA68C8", "#F06292"],
+      ["#F7525F", "#FFA726", "#FFEE58", "#66BB6A", "#22AB94", "#26C6DA", "#3179F5", "#7E57C2", "#AB47BC", "#EC407A"],
+      ["#B22833", "#F57C00", "#FBC02D", "#388E3C", "#056656", "#0097A7", "#1848CC", "#512DA8", "#7B1FA2", "#C2185B"],
+      ["#801922", "#E65100", "#F57F17", "#1B5E20", "#00332A", "#006064", "#0C3299", "#311B92", "#4A148C", "#880E4F"]
+    ];
   }
   function openSty() {
     if (document.getElementById("sty")) return;
