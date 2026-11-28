@@ -916,6 +916,30 @@ body.multi #mcw { bottom: 0; }
 .top .row2 .bchip { height: 24px; min-height: 0; padding: 0 10px; font-size: 10.5px; line-height: 1; border-radius: 12px; }
 body[data-tab="sig"] .top .row2, body[data-tab="mkt"] .top .row2, body[data-tab="bt"] .top .row2 { display: none; }
 @media (prefers-reduced-motion: reduce) { .dock, .dpop:not([hidden]) { animation: none; } }
+
+/* ===== đầu trang gọn kiểu TradingView ===== */
+.top { padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 0; gap: 0; border-bottom: 0; background: var(--bg); position: relative; }
+.row1 { min-height: 46px; gap: 8px; }
+.symblk { flex: 0 1 auto; gap: 8px; padding: 5px 10px 5px 5px; border-radius: 14px; background: rgba(255,255,255,.045); border: 1px solid var(--line); transition: background .2s, transform .15s; }
+.symblk:active { transform: scale(.97); background: rgba(255,255,255,.09); }
+.av { width: 28px; height: 28px; font-size: 9px; }
+.symtx b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.symtx b::after { content: "▾"; margin-left: 5px; font-size: 10px; color: var(--dim); font-weight: 600; }
+.symtx span { display: none; }
+.px { flex-direction: row; align-items: center; gap: 8px; }
+.px b { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.pill { font-size: 10.5px; padding: 3px 6px; border-radius: 7px; }
+.icon { width: 34px; height: 34px; border-radius: 11px; }
+.top .status { font-size: 10px; min-height: 24px; padding: 0 140px 0 4px; opacity: .85; }
+.top .row2 { bottom: 1px; }
+.top .row2 .bchip { height: 22px; font-size: 10px; padding: 0 9px; gap: 5px; }
+.ohlcT { position: absolute; top: 8px; left: 8px; z-index: 3; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--dim); background: rgba(26,29,36,.82); border: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(8px); transition: transform .3s cubic-bezier(.2,.9,.3,1.3), color .2s; }
+.ohlcT svg { transition: transform .3s cubic-bezier(.2,.9,.3,1.3); }
+.ohlcT:active { transform: scale(.9); }
+#v-chart .cwrap .ohlc { top: 8px; left: 42px; right: 62px; transition: opacity .22s, transform .22s; }
+#v-chart .cwrap.ohc:not(.peek) .ohlc { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+#v-chart .cwrap.ohc .ohlcT svg { transform: rotate(-90deg); }
+#v-chart .cwrap.ohc .ohlcT { color: var(--acc); }
 </style>
 </head>
 <body>
@@ -939,6 +963,7 @@ body[data-tab="sig"] .top .row2, body[data-tab="mkt"] .top .row2, body[data-tab=
       <div class="cwrap">
         <canvas id="chart"></canvas>
         <button class="fab sm on" id="autoBtn" aria-label="Tự động co giãn giá">A</button>
+        <button class="ohlcT" id="ohlcT" aria-label="Thu gọn / mở thông tin nến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="ohlc" id="ohlc"></div>
         <button class="fab" id="reset" aria-label="Về nến mới nhất"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7"/><path d="M14 5l7 7-7 7"/></svg></button>
       </div>
@@ -2188,7 +2213,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.43";
+  var VER = "2026-11-28.44";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv");
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2888,6 +2913,7 @@ var DRW = (function () {
   function showOhlc(i) {
     if (CELLMODE) return;
     var k = C[i]; if (!k) return;
+    try { var cw0 = $("ohlc").parentNode; if (cw0.classList.contains("peek") !== (hover >= 0)) cw0.classList.toggle("peek", hover >= 0); } catch (e) {}
     var cls = k.c >= k.o ? "bull" : "bear";
     $("ohlc").innerHTML = "<span><b>" + fmtTZ(k.t) + (TZL === "ny" ? "" : " giờ máy") + "</b></span><span><b>O</b>" + fmtP(k.o) + "</span><span><b>H</b>" + fmtP(k.h) + "</span><span><b>L</b>" + fmtP(k.l) + "</span><span class=\"" + cls + "\"><b>C</b>" + fmtP(k.c) + "</span>";
   }
@@ -5145,6 +5171,11 @@ var DRW = (function () {
   try { new MutationObserver(function () { dpenEl.classList.toggle("on", cwr.classList.contains("dwon")); }).observe(cwr, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
   window.addEventListener("resize", function () { setTimeout(dkSync, 60); });
   setTimeout(dkSync, 50);
+  (function () {
+    var cw = document.querySelector("#v-chart .cwrap"), bt = $("ohlcT"), on = lsGet("ictOhlcC", 1);
+    cw.classList.toggle("ohc", !!on);
+    bt.addEventListener("click", function () { on = on ? 0 : 1; cw.classList.toggle("ohc", !!on); lsSet("ictOhlcC", on); try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} });
+  })();
   loadSymbols(); if (tab !== "chart") setTab(tab); load();
 })();
 </script>
