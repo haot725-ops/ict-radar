@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="ICT Radar">
 <title>ICT Radar</title>
 <script>try{var __savedTheme=localStorage.getItem("ictTheme"),__legacyTheme=localStorage.getItem("ictHc1"),__themeMigration=localStorage.getItem("ictThemeDefaultV2");if(__legacyTheme&&!__themeMigration&&__savedTheme&&JSON.parse(__savedTheme)==="hc"){__savedTheme=JSON.stringify("lux");localStorage.setItem("ictTheme",__savedTheme)}localStorage.removeItem("ictHc1");localStorage.setItem("ictThemeDefaultV2","1");var __t=__savedTheme?JSON.parse(__savedTheme):"lux";if(__t!=="base")document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@500;600&display=swap">
 <style>
 /* Giao diện app hiện đại: nền xanh đen, thẻ bo tròn, thanh tab nổi, chữ số dùng font mono */
 :root {
@@ -824,6 +824,32 @@ body.multi .nav, body.multi .tabs { }
 #mcBtn { right: 120px; }
 .mcA { position: absolute; right: 6px; bottom: 22px; z-index: 3; width: 28px; height: 28px; border-radius: 9px; background: var(--card2); color: var(--dim); font-weight: 700; font-size: 12px; display: grid; place-items: center; }
 .mcA.on { color: var(--acc); }
+
+.dwpen { transition: transform .28s cubic-bezier(.2,.9,.3,1.3), background .2s, color .2s, border-color .2s, box-shadow .25s; }
+.dwpen svg { transition: transform .3s cubic-bezier(.2,.9,.3,1.3); }
+.dwon .dwpen { box-shadow: 0 0 0 4px rgba(var(--accrgb), .12), 0 6px 18px rgba(0,0,0,.35); }
+.dwon .dwpen svg { transform: rotate(-14deg) scale(1.08); }
+.dwpen:active { transform: scale(.92); }
+.dwtb { transform-origin: 0 100%; }
+.dwtb.in { animation: dwTb .3s cubic-bezier(.2,.9,.3,1.15) both; }
+.dwtb.out { animation: dwOut .18s ease-in both; pointer-events: none; }
+.dwtb.in button { animation: dwBt .34s cubic-bezier(.2,.9,.3,1.3) both; }
+.dwtb.in button:nth-child(1) { animation-delay: .04s } .dwtb.in button:nth-child(2) { animation-delay: .07s } .dwtb.in button:nth-child(3) { animation-delay: .10s } .dwtb.in button:nth-child(4) { animation-delay: .13s }
+.dwtb.in button:nth-child(5) { animation-delay: .16s } .dwtb.in button:nth-child(6) { animation-delay: .19s } .dwtb.in button:nth-child(7) { animation-delay: .22s } .dwtb.in button:nth-child(8) { animation-delay: .25s }
+.dwtb.in button:nth-child(n+10) { animation-delay: .29s }
+.dwtb button { transition: background .18s, color .18s, transform .15s; } .dwtb button:active { transform: scale(.9); }
+.dwab.in { animation: dwAb .28s cubic-bezier(.2,.9,.3,1.15) both; }
+.dwab .dwc { transition: transform .15s, border-color .15s; } .dwab .dwc:active { transform: scale(.85); } .dwab .dwc.on { transform: scale(1.12); }
+.dwhint:not([hidden]) { animation: dwHn .26s cubic-bezier(.2,.9,.3,1.1) both; }
+@keyframes dwTb { from { opacity: 0; transform: translateY(14px) scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes dwOut { to { opacity: 0; transform: translateY(10px) scale(.9); } }
+@keyframes dwBt { from { opacity: 0; transform: translateX(-10px) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes dwAb { from { opacity: 0; transform: translate(-50%, 12px) scale(.94); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes dwHn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .dwtb.in, .dwtb.in button, .dwab.in, .dwhint:not([hidden]) { animation: none; } }
+.dwab .dwc { opacity: .92; }
+.dwab .dwfs { font-weight: 700; font-size: 14px; width: auto; min-width: 34px; padding: 0 6px; display: inline-flex; align-items: baseline; justify-content: center; gap: 1px; }
+.dwab .dwfs small { font-size: 10px; }
 </style>
 </head>
 <body>
@@ -1777,9 +1803,9 @@ function analyze(c, tf, L) {
 /* ===== Công cụ vẽ dùng chung (biểu đồ chính + các ô đa biểu đồ) =====
    Lưu theo (thời gian, giá) nên hiện đúng ở mọi khung giờ của cùng một mã. */
 var DRW = (function () {
-  var KEY = "ictDraw", HK = "ictDrawHide", MK = "ictDrawMag", COLORS = ["#f3cd72", "#4aa8ff", "#16c784", "#ea3943", "#c084fc", "#ffffff"], store = null, uid = 0;
+  var KEY = "ictDraw", HK = "ictDrawHide", MK = "ictDrawMag", COLORS = ["#e4c988", "#86aee0", "#7cc4a4", "#dd8b96", "#b4a3e0", "#e6e0d2"], LEG = { "#f3cd72": "#e4c988", "#4aa8ff": "#86aee0", "#16c784": "#7cc4a4", "#ea3943": "#dd8b96", "#c084fc": "#b4a3e0", "#ffffff": "#e6e0d2" }, NF = function (ob) { return "500 " + (ob.fs || 12) + "px 'Be Vietnam Pro', Inter, system-ui, sans-serif"; }, store = null, uid = 0;
   var FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-  function ld() { if (store) return store; try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; } return store; }
+  function ld() { if (store) return store; try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; } Object.keys(store).forEach(function (k) { (store[k] || []).forEach(function (o) { if (LEG[o.c]) o.c = LEG[o.c]; }); }); return store; }
   function sv() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   function list(sym) { var s = ld(); return s[sym] || (s[sym] = []); }
   function nid() { return Date.now().toString(36) + (uid++); }
@@ -1790,6 +1816,7 @@ var DRW = (function () {
     del: "<path d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/>", x: "<path d='M6 6l12 12M18 6L6 18'/>", pen: "<path d='M4 20l4-1 11-11-3-3L5 16z'/>", eye: "<path d='M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z'/><circle cx='12' cy='12' r='2.5'/>",
     ext: "<path d='M4 17L20 7M16 5l4 2-2 4'/>",
     mag: "<path d='M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3z'/><path d='M6 7h4M14 7h4'/>", note: "<path d='M5 5h14v10H10l-4 4v-4H5z'/>",
+    vt: "<path d='M4 4h16'/><path d='M12 8v12M9 11l3-3 3 3'/>", vm: "<path d='M4 12h16'/><path d='M12 4v5M9 6l3 3 3-3M12 20v-5M9 18l3-3 3 3'/>", vb: "<path d='M4 20h16'/><path d='M12 4v12M9 13l3 3 3-3'/>",
     al: "<path d='M4 6h16M4 12h10M4 18h14'/>", ac: "<path d='M4 6h16M7 12h10M5 18h14'/>", ar: "<path d='M4 6h16M10 12h10M6 18h14'/>"
   };
   function svg(n) { return "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + IC[n] + "</svg>"; }
@@ -1798,6 +1825,7 @@ var DRW = (function () {
   function segD(px, py, a, b) { var dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l)) : 0, qx = a.x + t * dx, qy = a.y + t * dy; return Math.hypot(px - qx, py - qy); }
   function dur(ms) { ms = Math.abs(ms); var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? d + "n " + h + "g" : h ? h + "g " + m + "p" : m + "p"; }
 
+  try { if (document.fonts && document.fonts.load) document.fonts.load("500 12px 'Be Vietnam Pro'").then(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }); } catch (e) {}
   function create(o) {
     var I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: COLORS[0], cs: null, cp: null, mag: 1 }, tb = null, ab = null, hb = null, hidden = false;
     try { var mv = localStorage.getItem(MK); if (mv !== null) I.mag = +mv || 0; } catch (e) {}
@@ -1826,19 +1854,20 @@ var DRW = (function () {
     }
     /* ---------- ghi chú trên nét vẽ ---------- */
     function drawNote(x, ob, pts, m) {
-      if (!ob.nt) return; var a = pts[0], b = pts[1] || a, al = ob.na || "c", pw = m.pw, ph = m.ph, k = ob.k, xl, xr, px, py, rot = false;
+      if (!ob.nt) return; var a = pts[0], b = pts[1] || a, al = ob.na || "c", nv = ob.nv || "t", pw = m.pw, ph = m.ph, k = ob.k, xl, xr, px, py, rot = false;
       xl = Math.min(a.x, b.x); xr = Math.max(a.x, b.x);
       if (k === "hl") { xl = 6; xr = pw - 66; }
       if (k === "hr") { xl = Math.max(6, a.x + 4); xr = pw - 66; }
       if (k === "tl" && ob.ext) { xl = Math.max(xl, 6); xr = pw - 6; }
-      px = al === "l" ? xl + 5 : al === "r" ? xr - 5 : (xl + xr) / 2;
-      if (k === "tl") { var sl = Math.abs(b.x - a.x) > .5 ? (b.y - a.y) / (b.x - a.x) : 0; py = a.y + sl * (px - a.x) - 7; }
-      else if (k === "hl" || k === "hr") py = a.y - 6;
-      else if (k === "vl") { rot = true; px = a.x - 5; py = al === "l" ? ph - 8 : al === "r" ? 8 : ph / 2; }
-      else py = Math.min(a.y, b.y) + (k === "rc" ? 15 : -7);
+      px = al === "l" ? xl + 6 : al === "r" ? xr - 6 : (xl + xr) / 2;
+      var dy = nv === "t" ? -8 : nv === "m" ? 4 : 17;
+      if (k === "tl") { var sl = Math.abs(b.x - a.x) > .5 ? (b.y - a.y) / (b.x - a.x) : 0; py = a.y + sl * (px - a.x) + dy; }
+      else if (k === "hl" || k === "hr") py = a.y + dy;
+      else if (k === "vl") { rot = true; px = a.x + (nv === "t" ? -6 : nv === "m" ? 4 : 17); py = al === "l" ? ph - 10 : al === "r" ? 10 : ph / 2; }
+      else { var y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y); py = nv === "t" ? (k === "rc" ? y0 + 17 : y0 - 8) : nv === "m" ? (y0 + y1) / 2 + 4 : (k === "rc" ? y1 - 8 : y1 + 17); }
       py = Math.max(12, Math.min(ph - 4, py));
-      x.save(); x.font = "600 12px Inter, sans-serif"; x.textAlign = rot ? (al === "l" ? "left" : al === "r" ? "right" : "center") : (al === "l" ? "left" : al === "r" ? "right" : "center");
-      x.lineJoin = "round"; x.lineWidth = 3; x.strokeStyle = "rgba(12,10,8,.9)"; x.fillStyle = ob.c;
+      x.save(); x.font = NF(ob); try { x.letterSpacing = "0.15px"; } catch (z) {} x.textAlign = al === "l" ? "left" : al === "r" ? "right" : "center";
+      x.lineJoin = "round"; x.lineWidth = nv === "m" ? 6 : 3.5; x.strokeStyle = "rgba(12,10,8,.82)"; x.fillStyle = ob.c;
       if (rot) { x.translate(px, py); x.rotate(-Math.PI / 2); px = 0; py = 0; }
       x.strokeText(ob.nt, px, py); x.fillText(ob.nt, px, py); x.restore();
     }
@@ -1858,8 +1887,8 @@ var DRW = (function () {
         var rx = Math.min(a.x, b.x), ry = Math.min(a.y, b.y), rw = Math.abs(b.x - a.x), rh = Math.abs(b.y - a.y);
         x.globalAlpha = .1; x.fillRect(rx, ry, rw, rh); x.globalAlpha = 1; x.lineWidth = 1; x.strokeRect(rx, ry, rw, rh);
       } else if (ob.k === "tx") {
-        var tw = x.measureText(ob.tx || "").width + 12; x.fillStyle = "rgba(12,10,8,.88)"; x.fillRect(a.x, a.y - 11, tw, 22); x.strokeStyle = c; x.lineWidth = 1; x.strokeRect(a.x + .5, a.y - 10.5, tw - 1, 21);
-        x.fillStyle = c; x.fillText(ob.tx || "", a.x + 6, a.y + 4);
+        x.font = NF(ob); var fz = ob.fs || 12, bh = fz + 12, tw = x.measureText(ob.tx || "").width + 18; x.fillStyle = "rgba(14,12,9,.9)"; x.beginPath(); if (x.roundRect) x.roundRect(a.x, a.y - bh / 2, tw, bh, 8); else x.rect(a.x, a.y - bh / 2, tw, bh); x.fill(); x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 1; x.stroke(); x.globalAlpha = 1;
+        x.fillStyle = c; x.fillText(ob.tx || "", a.x + 9, a.y + fz * .35);
       } else if (ob.k === "fb") {
         var v0 = ob.p[0].v, v1 = (ob.p[1] || ob.p[0]).v, xl = Math.min(a.x, b.x), xr = ob.ext ? pw : Math.max(a.x, b.x), prev = null;
         for (i = 0; i < FIB.length; i++) {
@@ -1870,7 +1899,7 @@ var DRW = (function () {
         }
         x.setLineDash([3, 3]); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.setLineDash([]);
       } else if (ob.k === "ms") {
-        var up = ob.p[1].v >= ob.p[0].v, col = up ? "#16c784" : "#ea3943", rx2 = Math.min(a.x, b.x), ry2 = Math.min(a.y, b.y);
+        var up = ob.p[1].v >= ob.p[0].v, col = up ? "#79c9a1" : "#df8a94", rx2 = Math.min(a.x, b.x), ry2 = Math.min(a.y, b.y);
         x.fillStyle = col; x.strokeStyle = col; x.globalAlpha = .13; x.fillRect(rx2, ry2, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); x.globalAlpha = 1;
         x.lineWidth = 1; x.setLineDash([4, 3]); x.strokeRect(rx2, ry2, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); x.setLineDash([]);
         x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
@@ -1906,7 +1935,7 @@ var DRW = (function () {
       if (k === "hr") return Math.abs(py - a.y) < T && px > a.x - 14;
       if (k === "vl") return Math.abs(px - a.x) < T;
       if (k === "rc" || k === "ms") { var x0 = Math.min(a.x, b.x) - 8, x1 = Math.max(a.x, b.x) + 8, y0 = Math.min(a.y, b.y) - 8, y1 = Math.max(a.y, b.y) + 8; return px >= x0 && px <= x1 && py >= y0 && py <= y1; }
-      if (k === "tx") return px >= a.x - 6 && px <= a.x + 14 + (ob.tx || "").length * 7 && Math.abs(py - a.y) < 16;
+      if (k === "tx") return px >= a.x - 6 && px <= a.x + 20 + (ob.tx || "").length * 7 * (ob.fs || 12) / 12 && Math.abs(py - a.y) < 8 + (ob.fs || 12);
       if (k === "fb") { var xl = Math.min(a.x, b.x) - 8, xr = (ob.ext ? m.pw : Math.max(a.x, b.x)) + 8; if (px < xl || px > xr) return false; for (var i = 0; i < FIB.length; i++) if (Math.abs(py - m.ty(ob.p[1].v - (ob.p[1].v - ob.p[0].v) * FIB[i])) < T) return true; return segD(px, py, a, p[1]) < T; }
       return false;
     }
@@ -1968,10 +1997,10 @@ var DRW = (function () {
       var host = o.el, pen = document.createElement("button");
       pen.type = "button"; pen.className = "dwpen"; pen.setAttribute("aria-label", "Công cụ vẽ"); pen.innerHTML = svg("pen"); host.appendChild(pen);
       tb = document.createElement("div"); tb.className = "dwtb"; tb.hidden = true;
-      tb.innerHTML = TOOLS.map(function (t) { return btn("dwt" + (t[0] === "sel" ? " on" : ""), t[1], t[0], "data-t='" + t[0] + "'"); }).join("") + "<i class='dws'></i>" + btn("dwe", "Nam châm", "mag", "data-a='mag'") + btn("dwe", "Ẩn/hiện nét vẽ", "eye", "data-a='eye'") + btn("dwe", "Xoá hết nét vẽ của mã này", "del", "data-a='clr'") + btn("dwe", "Đóng", "x", "data-a='close'");
+      tb.setAttribute("data-new", "1"); tb.innerHTML = TOOLS.map(function (t) { return btn("dwt" + (t[0] === "sel" ? " on" : ""), t[1], t[0], "data-t='" + t[0] + "'"); }).join("") + "<i class='dws'></i>" + btn("dwe", "Nam châm", "mag", "data-a='mag'") + btn("dwe", "Ẩn/hiện nét vẽ", "eye", "data-a='eye'") + btn("dwe", "Xoá hết nét vẽ của mã này", "del", "data-a='clr'") + btn("dwe", "Đóng", "x", "data-a='close'");
       host.appendChild(tb);
       ab = document.createElement("div"); ab.className = "dwab"; ab.hidden = true;
-      ab.innerHTML = COLORS.map(function (c) { return "<button type='button' class='dwc' style='background:" + c + "' data-c='" + c + "' aria-label='Màu'></button>"; }).join("") + "<i class='dwbr'></i><button type='button' class='dwx' data-a='note' title='Ghi chú'>" + svg("note") + "</button><button type='button' class='dwx' data-a='al-l' title='Chữ bên trái'>" + svg("al") + "</button><button type='button' class='dwx' data-a='al-c' title='Chữ ở giữa'>" + svg("ac") + "</button><button type='button' class='dwx' data-a='al-r' title='Chữ bên phải'>" + svg("ar") + "</button><button type='button' class='dwx' data-a='ext' title='Kéo dài'>" + svg("ext") + "</button><button type='button' class='dwx' data-a='del' title='Xoá'>" + svg("del") + "</button>";
+      ab.innerHTML = COLORS.map(function (c) { return "<button type='button' class='dwc' style='background:" + c + "' data-c='" + c + "' aria-label='Màu'></button>"; }).join("") + "<i class='dwbr'></i><button type='button' class='dwx' data-a='note' title='Ghi chú'>" + svg("note") + "</button><button type='button' class='dwx' data-a='al-l' title='Chữ bên trái'>" + svg("al") + "</button><button type='button' class='dwx' data-a='al-c' title='Chữ ở giữa'>" + svg("ac") + "</button><button type='button' class='dwx' data-a='al-r' title='Chữ bên phải'>" + svg("ar") + "</button><button type='button' class='dwx dwfs' data-a='fs-' title='Chữ nhỏ lại'>A<small>−</small></button><button type='button' class='dwx dwfs' data-a='fs+' title='Chữ to lên'>A<small>+</small></button><i class='dwbr'></i><button type='button' class='dwx' data-a='nv-t' title='Chữ phía trên nét'>" + svg("vt") + "</button><button type='button' class='dwx' data-a='nv-m' title='Chữ ngay trên nét (giữa)'>" + svg("vm") + "</button><button type='button' class='dwx' data-a='nv-b' title='Chữ phía dưới nét'>" + svg("vb") + "</button><button type='button' class='dwx' data-a='ext' title='Kéo dài'>" + svg("ext") + "</button><button type='button' class='dwx' data-a='del' title='Xoá'>" + svg("del") + "</button>";
       host.appendChild(ab);
       hb = document.createElement("div"); hb.className = "dwhint"; hb.hidden = true; hb.innerHTML = "<span></span><button type='button' aria-label='Huỷ'>" + svg("x") + "</button>"; host.appendChild(hb);
       hb.lastChild.addEventListener("click", function () { setTool("sel"); R(); });
@@ -1989,22 +2018,26 @@ var DRW = (function () {
         if (c) { ob.c = c; I.col = c; sv(); syncAb(); R(); }
         else if (a === "note") { var nt = null; try { nt = window.prompt(ob.k === "tx" ? "Nội dung:" : "Ghi chú trên nét vẽ (để trống = xoá):", (ob.k === "tx" ? ob.tx : ob.nt) || ""); } catch (z) {} if (nt !== null) { nt = nt.slice(0, 60); if (ob.k === "tx") { if (nt) ob.tx = nt; } else ob.nt = nt; sv(); syncAb(); R(); } }
         else if (a && a.indexOf("al-") === 0) { ob.na = a.slice(3); sv(); syncAb(); R(); }
+        else if (a === "fs-" || a === "fs+") { ob.fs = Math.max(9, Math.min(28, (ob.fs || 12) + (a === "fs+" ? 2 : -2))); sv(); syncAb(); R(); hint("Cỡ chữ " + ob.fs); }
+        else if (a && a.indexOf("nv-") === 0) { ob.nv = a.slice(3); sv(); syncAb(); R(); }
         else if (a === "ext") { ob.ext = !ob.ext; sv(); syncAb(); R(); }
         else if (a === "del") { var arr = L(); arr.splice(arr.indexOf(ob), 1); sv(); I.sel = null; syncAb(); R(); }
       });
       [pen, tb, ab, hb].forEach(function (el) { ["pointerdown", "pointerup", "pointermove", "wheel"].forEach(function (n) { el.addEventListener(n, function (e) { e.stopPropagation(); }); }); });
     }
-    function setOpen(v) { build(); I.open = v; tb.hidden = !v; if (!v) { I.sel = null; I.cur = null; I.pend = null; I.dg = null; setTool("sel"); } syncAb(); o.el.classList.toggle("dwon", v); R(); }
+    function setOpen(v) { build(); I.open = v; if (v) { tb.hidden = false; tb.classList.remove("out"); tb.classList.remove("in"); void tb.offsetWidth; tb.classList.add("in"); } else if (!tb.hidden) { tb.classList.remove("in"); tb.classList.add("out"); setTimeout(function () { if (!I.open) { tb.hidden = true; tb.classList.remove("out"); } }, 190); } if (!v) { I.sel = null; I.cur = null; I.pend = null; I.dg = null; setTool("sel"); } syncAb(); o.el.classList.toggle("dwon", v); R(); }
     function setTool(t) { build(); I.tool = t; I.pend = null; I.cur = null; I.cs = null; I.cp = null; Array.prototype.forEach.call(tb.querySelectorAll(".dwt"), function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); }); if (t !== "sel") { I.sel = null; syncAb(); } hintBar(); R(); }
     function syncMag() { var b = tb && tb.querySelector("[data-a=mag]"); if (!b) return; b.setAttribute("data-m", I.mag); b.classList.toggle("on", I.mag > 0); }
     function syncAb() {
-      if (!ab) return; var ob = I.open && I.sel && find(I.sel); ab.hidden = !ob; if (!ob) return;
+      if (!ab) return; var ob = I.open && I.sel && find(I.sel), was = ab.hidden; ab.hidden = !ob; if (!ob) return; if (was) { ab.classList.remove("in"); void ab.offsetWidth; ab.classList.add("in"); }
       Array.prototype.forEach.call(ab.querySelectorAll(".dwc"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); });
+      Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=nv-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "nv-" + (ob.nv || "t")); });
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=al-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "al-" + (ob.na || "c")); });
+      Array.prototype.forEach.call(ab.querySelectorAll(".dwfs"), function (b) { b.hidden = !(ob.k === "tx" || ob.nt); });
       var ex = ab.querySelector("[data-a=ext]"); ex.hidden = !(ob.k === "tl" || ob.k === "fb"); ex.classList.toggle("on", !!ob.ext);
     }
     build(); syncMag();
-    return { render: render, down: down, move: move, up: up, busy: function () { return !!I.dg; }, active: function () { return I.open; }, deselect: function () { if (I.sel) { I.sel = null; syncAb(); R(); } }, setOpen: setOpen, isOpen: function () { return I.open; } };
+    return { render: render, down: down, move: move, up: up, busy: function () { return !!I.dg; }, active: function () { return I.open; }, deselect: function () { if (I.tool === "sel") setOpen(false); else if (I.sel) { I.sel = null; syncAb(); R(); } }, setOpen: setOpen, isOpen: function () { return I.open; } };
   }
   return { create: create, list: list };
 })();
@@ -2018,7 +2051,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.35";
+  var VER = "2026-11-28.37";
   var ST = lsGet("ictState", {});
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
   (function () { var fx = lsGet("ictFx", 0); document.documentElement.className = fx ? "lite" : ""; var el = document.getElementById("fxm"); if (el) { el.value = String(fx ? 1 : 0); el.addEventListener("change", function () { var v = +el.value; lsSet("ictFx", v); document.documentElement.className = v ? "lite" : ""; toast(v ? "Đã bật hiệu ứng nhẹ" : "Đã bật hiệu ứng đầy đủ"); }); } })();
@@ -2805,7 +2838,7 @@ var DRW = (function () {
   });
   function up(e) {
     if (MAINDR && MAINDR.busy() && e.pointerId === dwId) { MAINDR.up(e, posOf(e)); dwId = -1; return; }
-    if (drag && !drag.moved && !drag.sl && MAINDR && MAINDR.active()) MAINDR.deselect();
+    if (drag && !drag.moved && !drag.sl && !drag.ch && MAINDR && MAINDR.active()) MAINDR.deselect();
     if (drag && drag.sl) { delete ptrs[e.pointerId]; var vv = SLD; drag = null; SLD = null; fwSetMs(vv); draw(); return; }
     var one = Object.keys(ptrs).length === 1;
     if (drag) clearTimeout(drag.tm);
