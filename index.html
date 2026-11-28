@@ -822,6 +822,8 @@ html[data-theme="hc"] .lv > div, html[data-theme="hc"] .stat4 div, html[data-the
 body.multi .top .row2, body.multi .top .status { display: none; }
 body.multi .nav, body.multi .tabs { }
 #mcBtn { right: 120px; }
+.mcA { position: absolute; right: 6px; bottom: 22px; z-index: 3; width: 28px; height: 28px; border-radius: 9px; background: var(--card2); color: var(--dim); font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+.mcA.on { color: var(--acc); }
 </style>
 </head>
 <body>
@@ -2016,7 +2018,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.34";
+  var VER = "2026-11-28.35";
   var ST = lsGet("ictState", {});
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
   (function () { var fx = lsGet("ictFx", 0); document.documentElement.className = fx ? "lite" : ""; var el = document.getElementById("fxm"); if (el) { el.value = String(fx ? 1 : 0); el.addEventListener("change", function () { var v = +el.value; lsSet("ictFx", v); document.documentElement.className = v ? "lite" : ""; toast(v ? "Đã bật hiệu ứng nhẹ" : "Đã bật hiệu ứng đầy đủ"); }); } })();
@@ -4790,9 +4792,10 @@ var DRW = (function () {
   function mcCell(i, host) {
     var st = MC.st[i], c = { i: i, s: st.s, tf: st.tf, C: [], A: null, D: {}, snap: true, S: { sym: st.s, tf: st.tf, lim: 500, sw: S.sw }, V: { start: 0, bars: 60, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G: null, hv: -1, hy: -1, tm: null, dr: null, err: "" };
     var el = document.createElement("div"); el.className = "mcc";
-    el.innerHTML = "<div class=\"mch\"><button class=\"mcs\"></button><div class=\"mct\"></div><b class=\"mcp\"></b></div><div class=\"mcw2\"><canvas></canvas></div>";
+    el.innerHTML = "<div class=\"mch\"><button class=\"mcs\"></button><div class=\"mct\"></div><b class=\"mcp\"></b></div><div class=\"mcw2\"><canvas></canvas><button class=\"mcA on\" aria-label=\"Tự động co giãn giá\">A</button></div>";
     host.appendChild(el); c.el = el;
-    var cv = el.querySelector("canvas"), wrap = el.querySelector(".mcw2"), sb = el.querySelector(".mcs"), tb = el.querySelector(".mct"), pe = el.querySelector(".mcp");
+    var cv = el.querySelector("canvas"), wrap = el.querySelector(".mcw2"), sb = el.querySelector(".mcs"), tb = el.querySelector(".mct"), pe = el.querySelector(".mcp"), ab2 = el.querySelector(".mcA");
+    ab2.addEventListener("click", function () { c.V.auto = true; syncA(); draw(); });
     ["1m", "5m", "15m", "1h", "4h", "1d"].forEach(function (k) {
       var b = document.createElement("button"); b.textContent = k; b.dataset.tf = k;
       b.addEventListener("click", function () { c.tf = k; st.tf = k; mcSave(); mark(); c.C = []; go(); }); tb.appendChild(b);
@@ -4832,38 +4835,60 @@ var DRW = (function () {
     /* cảm ứng: kéo = lăn, 2 ngón = thu phóng, chạm giữ = hiện nến */
     var P = {}, drag = null, pin = null, dwId = -1, lt = 0;
     function pos(e) { var r = wrap.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    var lastTap = 0;
+    function manual() { if (c.V.auto && c.G) { c.V.auto = false; c.V.yc = (c.G.mn + c.G.mx) / 2; c.V.yr = c.G.mx - c.G.mn; syncA(); } }
+    function syncA() { ab2.className = "mcA" + (c.V.auto ? " on" : ""); }
     wrap.addEventListener("pointerdown", function (e) {
-      if (e.target.closest && e.target.closest(".dwpen,.dwtb,.dwab")) return;
+      if (e.target.closest && e.target.closest(".dwpen,.dwtb,.dwab,.dwhint,.mcA")) return;
       if (c.dr.active() && Object.keys(P).length === 0 && c.dr.down(e, pos(e))) { try { wrap.setPointerCapture(e.pointerId); } catch (z) {} dwId = e.pointerId; return; }
       P[e.pointerId] = pos(e); try { wrap.setPointerCapture(e.pointerId); } catch (z) {}
-      var ks = Object.keys(P);
-      if (ks.length === 2) { var a1 = P[ks[0]], b1 = P[ks[1]]; pin = { d: Math.hypot(a1.x - b1.x, a1.y - b1.y), bars: c.V.bars, start: c.V.start }; drag = null; }
-      else { drag = { x: pos(e).x, start: c.V.start, moved: false }; var xx = pos(e).x; clearTimeout(lt); lt = setTimeout(function () { if (drag && !drag.moved && c.G) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((xx - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = pos(e).y; drag.hold = true; draw(); } }, 380); }
+      var ks = Object.keys(P), q = pos(e);
+      if (ks.length === 2) { var a1 = P[ks[0]], b1 = P[ks[1]]; pin = { d: Math.abs(a1.x - b1.x), bars: c.V.bars, start: c.V.start }; drag = null; clearTimeout(lt); }
+      else {
+        drag = { axis: !!(c.G && q.x > c.G.pw), sx: q.x, sy: q.y, lx: q.x, ly: q.y, moved: false, touch: e.pointerType !== "mouse" };
+        if (drag.axis) { var nw = performance.now(); if (nw - lastTap < 320) { c.V.auto = true; syncA(); draw(); } lastTap = nw; }
+        else if (!drag.touch && c.G) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((q.x - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = q.y; draw(); }
+        else { var d0 = drag; clearTimeout(lt); lt = setTimeout(function () { if (drag === d0 && !d0.moved && c.G) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((q.x - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = q.y; d0.hold = true; try { navigator.vibrate && navigator.vibrate(12); } catch (z) {} draw(); } }, 350); }
+      }
     });
     wrap.addEventListener("pointermove", function (e) {
       if (c.dr.busy() && e.pointerId === dwId) { c.dr.move(e, pos(e)); return; }
-      if (!(e.pointerId in P)) return; P[e.pointerId] = pos(e); var ks = Object.keys(P);
-      if (ks.length === 2 && pin) { var a1 = P[ks[0]], b1 = P[ks[1]], d = Math.hypot(a1.x - b1.x, a1.y - b1.y), nb = Math.max(10, Math.min(400, pin.bars * pin.d / Math.max(10, d))); c.V.start = pin.start + (pin.bars - nb); c.V.bars = nb; draw(); }
+      var q = pos(e);
+      if (!(e.pointerId in P)) { if (e.pointerType === "mouse" && c.G && !c.dr.active()) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((q.x - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = q.y; draw(); } return; }
+      P[e.pointerId] = q; var ks = Object.keys(P);
+      if (ks.length === 2 && pin) { var a1 = P[ks[0]], b1 = P[ks[1]], d = Math.abs(a1.x - b1.x); if (d > 10) { var nb = Math.max(20, Math.min(400, pin.bars * pin.d / d)); c.V.start = pin.start + (pin.bars - nb); c.V.bars = nb; draw(); } }
       else if (drag && c.G) {
-        var dx = pos(e).x - drag.x; if (Math.abs(dx) > 4) { drag.moved = true; clearTimeout(lt); }
-        if (drag.hold) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((pos(e).x - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = pos(e).y; draw(); }
-        else if (drag.moved) { c.V.start = drag.start - dx / c.G.bw; draw(); }
+        var dx = q.x - drag.lx, dy = q.y - drag.ly; drag.lx = q.x; drag.ly = q.y;
+        if (drag.hold) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((q.x - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = Math.max(0, q.y); draw(); return; }
+        if (!drag.moved && Math.abs(q.x - drag.sx) + Math.abs(q.y - drag.sy) > 9) { drag.moved = true; clearTimeout(lt); if (drag.touch) { c.hv = -1; c.hy = -1; } }
+        if (drag.touch && !drag.moved) return;
+        if (drag.axis) { manual(); c.V.yr = Math.max(c.V.yr * Math.exp(dy * 0.006), Math.abs(c.D.c || 1) * 1e-5); }
+        else if (drag.moved || !drag.touch) {
+          c.V.start -= dx / c.G.bw; if (!c.V.auto) c.V.yc += dy / (c.G.ph - 30) * c.V.yr;
+          if (!drag.touch) { c.hv = Math.max(0, Math.min(c.C.length - 1, Math.round((q.x - c.G.bw / 2) / c.G.bw + c.V.start))); c.hy = q.y; }
+        }
+        draw();
       }
     });
     function up(e) {
       clearTimeout(lt);
       if (c.dr.busy() && e.pointerId === dwId) { c.dr.up(e, pos(e)); dwId = -1; return; }
       var tap = drag && !drag.moved && !drag.hold; delete P[e.pointerId]; pin = null;
-      if (tap && c.dr.active()) c.dr.deselect(); if (drag && drag.hold) { c.hv = -1; c.hy = -1; draw(); } drag = null;
+      if (tap && c.dr.active()) c.dr.deselect();
+      if (drag && drag.touch && !drag.axis && !drag.moved && !drag.hold && c.hv >= 0) { c.hv = -1; c.hy = -1; draw(); }
+      if (drag && drag.hold) { c.hv = -1; c.hy = -1; draw(); } drag = null;
     }
     wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
-    wrap.addEventListener("wheel", function (e) { e.preventDefault(); var nb = Math.max(10, Math.min(400, c.V.bars * (e.deltaY > 0 ? 1.12 : .89))); c.V.start += (c.V.bars - nb); c.V.bars = nb; draw(); }, { passive: false });
+    wrap.addEventListener("wheel", function (e) { e.preventDefault(); var q = pos(e), dn = e.deltaY > 0;
+      if (c.G && q.x > c.G.pw) { manual(); c.V.yr = Math.max(Math.abs(c.D.c || 1) * 1e-5, c.V.yr * (dn ? 1.1 : 0.9)); }
+      else { var nb = Math.max(20, Math.min(400, c.V.bars * (dn ? 1.1 : .91))); c.V.start += (c.V.bars - nb); c.V.bars = nb; }
+      draw(); }, { passive: false });
     async function go() {
       var my = c.s + c.tf; c.err = ""; draw();
       try {
         var r = await mcFetch(c, c.s.indexOf("FX:") === 0 ? 500 : 500); if (my !== c.s + c.tf) return;
         r.forEach(function (k) { k.ny = ny(k.t); }); c.S = { sym: c.s, tf: c.tf, lim: 500, sw: S.sw }; c.C = r; c.A = analyze(r, TFMS[c.tf], S.sw); c.D = {}; c.snap = true; c.hv = -1;
-        c.V.auto = true; c.V.bars = Math.min(r.length, window.innerWidth < 640 ? 60 : 120); c.V.start = r.length + 25 - c.V.bars;
+        c.V.auto = true; syncA(); c.V.bars = Math.min(r.length, window.innerWidth < 640 ? 60 : 120); c.V.start = r.length + 25 - c.V.bars;
       }
       catch (e) { c.err = e.message === "NOKEY" ? "Forex cần key Twelve Data" : "Lỗi tải: " + e.message; c.C = []; c.A = null; }
       draw();
