@@ -875,22 +875,22 @@ body.multi .nav, body.multi .tabs { }
 .dwed-f .pri { background: var(--acc); color: #1a1406; }
 
 /* ===== thanh đáy kiểu TradingView ===== */
-#v-chart { --dkh: 56px; }
+#v-chart { --dkh: 78px; }
 #v-chart .cwrap { bottom: var(--dkh); }
 #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + var(--dkh)); }
 #v-chart .sigbar { bottom: var(--dkh); }
 .dock { position: absolute; left: 0; right: 0; bottom: 0; height: var(--dkh); z-index: 5; display: flex; align-items: stretch; gap: 6px; padding: 0 8px 0 10px; background: linear-gradient(180deg, rgba(20,17,12,.98), rgba(10,8,6,.99)); border-top: 1px solid var(--line); animation: dkIn .5s cubic-bezier(.2,.9,.3,1) both; }
 @keyframes dkIn { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
 .dock .dsp { flex: 1; }
-.drum { position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%); }
+.drum { position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.12) 0, #000 38%, #000 62%, rgba(0,0,0,.12) 100%); mask-image: linear-gradient(180deg, rgba(0,0,0,.12) 0, #000 38%, #000 62%, rgba(0,0,0,.12) 100%); }
 .drum::-webkit-scrollbar { display: none; }
 .dsym { flex: 0 0 112px; } .dtf { flex: 0 0 64px; }
-.drum .di { padding: 14px 0; }
+.drum .di { padding: 25px 0; }
 .drum .dit { height: 28px; display: flex; align-items: center; scroll-snap-align: center; font-weight: 700; font-size: 16px; color: var(--dim); letter-spacing: .01em; transform-origin: 0 50%; will-change: transform, opacity; cursor: pointer; white-space: nowrap; }
 .drum .dit small { font-size: 10px; font-weight: 600; margin-left: 5px; opacity: .55; }
 .drum .dit.c { color: var(--fg); }
 .dtf .dit { justify-content: center; transform-origin: 50% 50%; }
-.dockhl { position: absolute; left: 6px; width: 188px; top: 50%; height: 30px; margin-top: -15px; border-radius: 10px; background: rgba(255,255,255,.045); pointer-events: none; }
+.dockhl { position: absolute; left: 6px; width: 188px; top: 50%; height: 34px; margin-top: -17px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.035)); border: 1px solid rgba(255,255,255,.06); pointer-events: none; }
 .dpen { position: relative; align-self: center; width: 44px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--fg); background: rgba(255,255,255,.05); border: 1px solid var(--line); transition: transform .25s cubic-bezier(.2,.9,.3,1.3), background .2s, color .2s, box-shadow .25s; }
 .dpen:active { transform: scale(.9); }
 .dpen svg { transition: transform .3s cubic-bezier(.2,.9,.3,1.3); }
@@ -940,6 +940,15 @@ body[data-tab="sig"] .top .row2, body[data-tab="mkt"] .top .row2, body[data-tab=
 #v-chart .cwrap.ohc:not(.peek) .ohlc { opacity: 0; transform: translateY(-6px); pointer-events: none; }
 #v-chart .cwrap.ohc .ohlcT svg { transform: rotate(-90deg); }
 #v-chart .cwrap.ohc .ohlcT { color: var(--acc); }
+
+.drum .dit { font-family: "Be Vietnam Pro", "Inter", system-ui, sans-serif; font-weight: 600; font-size: 15.5px; letter-spacing: 0; padding-left: 8px; }
+.drum .dit.c { font-weight: 700; }
+.drum .dit small { font-weight: 500; font-size: 9.5px; letter-spacing: .08em; margin-left: 6px; }
+.dtf .dit { padding-left: 0; }
+.dock .drum::before { content: ""; }
+.dock { position: absolute; }
+.dock .dhint { position: absolute; left: 0; width: 188px; height: 10px; display: grid; place-items: center; color: var(--dim); opacity: .55; pointer-events: none; z-index: 2; font-size: 8px; line-height: 1; }
+.dock .dhint.u { top: 3px; } .dock .dhint.d { bottom: 3px; }
 </style>
 </head>
 <body>
@@ -968,7 +977,7 @@ body[data-tab="sig"] .top .row2, body[data-tab="mkt"] .top .row2, body[data-tab=
         <button class="fab" id="reset" aria-label="Về nến mới nhất"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7"/><path d="M14 5l7 7-7 7"/></svg></button>
       </div>
       <div class="dock" id="dock">
-        <div class="dockhl"></div>
+        <div class="dhint u">▲</div><div class="dhint d">▼</div><div class="dockhl"></div>
         <div class="drum dsym" id="dsym" aria-label="Chọn mã"></div>
         <div class="drum dtf" id="dtf" aria-label="Chọn khung giờ"></div>
         <div class="dsp"></div>
@@ -2213,7 +2222,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.44";
+  var VER = "2026-11-28.45";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv");
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
