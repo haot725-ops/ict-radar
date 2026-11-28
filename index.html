@@ -1009,6 +1009,15 @@ html.lightbg #v-chart .ohlc span { color: #131722; }
 html.lightbg #v-chart .ohlc b { color: #5b6070; }
 html.lightbg .ohlcT { color: #4b5160; }
 html.lightbg .top .bchip { filter: brightness(.6) saturate(1.4); }
+
+.dwab .dwcp { background: conic-gradient(#f23645, #ff9800, #ffeb3b, #4caf50, #00bcd4, #2962ff, #9c27b0, #f23645) !important; }
+.dwab .dwtc { font-weight: 800; font-size: 15px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dwpp { position: absolute; left: 10px; right: 10px; bottom: 118px; max-width: 380px; margin: 0 auto; z-index: 6; padding: 12px; border-radius: 16px; background: #1e222d; border: 1px solid #2f3442; box-shadow: 0 14px 36px rgba(0,0,0,.6); }
+.dwpp.in { animation: dwUp .2s ease-out; } @keyframes dwUp { from { opacity: 0; transform: translateY(10px); } }
+.dwpr, .dwed-p .dwpr { display: flex; gap: 5px; margin-bottom: 5px; } .dwpr.gap { margin-top: 9px; }
+.dwpr button { flex: 1; aspect-ratio: 1; border-radius: 5px; border: 1px solid rgba(255,255,255,.12); padding: 0; } .dwpr button:active { transform: scale(.86); }
+.dwed-p { margin-top: 10px; padding: 10px; border-radius: 12px; background: #1e222d; }
+.dwed-tc { width: 34px !important; height: 30px !important; border-radius: 9px !important; border: 1px solid #4a4944 !important; background: #0c0b09 !important; color: #f2efe8; font-weight: 800; font-size: 15px; text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--tc, #fff); text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -1972,8 +1981,22 @@ function analyze(c, tf, L) {
 /* ===== Công cụ vẽ dùng chung (biểu đồ chính + các ô đa biểu đồ) =====
    Lưu theo (thời gian, giá) nên hiện đúng ở mọi khung giờ của cùng một mã. */
 var DRW = (function () {
-  var KEY = "ictDraw", HK = "ictDrawHide", MK = "ictDrawMag", COLORS = ["#e4c988", "#86aee0", "#7cc4a4", "#dd8b96", "#b4a3e0", "#e6e0d2"], LEG = { "#f3cd72": "#e4c988", "#4aa8ff": "#86aee0", "#16c784": "#7cc4a4", "#ea3943": "#dd8b96", "#c084fc": "#b4a3e0", "#ffffff": "#e6e0d2" }, NF = function (ob, sz) { return (ob.bd ? "700 " : "500 ") + (sz || ob.fs || 12) + "px 'Be Vietnam Pro', Inter, system-ui, sans-serif"; }, store = null, uid = 0;
+  var KEY = "ictDraw", HK = "ictDrawHide", MK = "ictDrawMag", COLORS = ["#e0b454", "#5b97e3", "#4fb78a", "#e06b7c", "#9a80e0", "#e8e2d4"], LEG = { "#f3cd72": "#e4c988", "#4aa8ff": "#86aee0", "#16c784": "#7cc4a4", "#ea3943": "#dd8b96", "#c084fc": "#b4a3e0", "#ffffff": "#e6e0d2" }, NF = function (ob, sz) { return (ob.bd ? "700 " : "500 ") + (sz || ob.fs || 12) + "px 'Be Vietnam Pro', Inter, system-ui, sans-serif"; }, store = null, uid = 0;
   var FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  function pHsl(h) { var r = parseInt(h.substr(1, 2), 16) / 255, g = parseInt(h.substr(3, 2), 16) / 255, b = parseInt(h.substr(5, 2), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, hh = 0, ss = 0; if (d) { ss = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; } return [hh, ss, l]; }
+  function pHex(h, s2, l) { var c = (1 - Math.abs(2 * l - 1)) * s2, x2 = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x2; } else if (h < 120) { r = x2; g = c; } else if (h < 180) { g = c; b = x2; } else if (h < 240) { g = x2; b = c; } else if (h < 300) { r = x2; b = c; } else { r = c; b = x2; } function q(v) { var n = Math.round((v + m) * 255).toString(16); return n.length < 2 ? "0" + n : n; } return "#" + q(r) + q(g) + q(b); }
+  var PBASE = [
+    ["#FFFFFF", "#DBDBDB", "#B2B5BE", "#9598A1", "#787B86", "#5D606B", "#434651", "#2A2E39", "#131722", "#000000"],
+    ["#F23645", "#FF9800", "#FFEB3B", "#4CAF50", "#089981", "#00BCD4", "#2962FF", "#673AB7", "#9C27B0", "#E91E63"],
+    ["#FCCBCD", "#FFE0B2", "#FFF9C4", "#C8E6C9", "#ACE5DC", "#B2EBF2", "#BBD9FB", "#D1C4E9", "#E1BEE7", "#F8BBD0"],
+    ["#FAA1A4", "#FFCC80", "#FFF59D", "#A5D6A7", "#70CCBD", "#80DEEA", "#90BFF9", "#B39DDB", "#CE93D8", "#F48FB1"],
+    ["#F77C80", "#FFB74D", "#FFF176", "#81C784", "#42BDA8", "#4DD0E1", "#5B9CF6", "#9575CD", "#BA68C8", "#F06292"],
+    ["#F7525F", "#FFA726", "#FFEE58", "#66BB6A", "#22AB94", "#26C6DA", "#3179F5", "#7E57C2", "#AB47BC", "#EC407A"],
+    ["#B22833", "#F57C00", "#FBC02D", "#388E3C", "#056656", "#0097A7", "#1848CC", "#512DA8", "#7B1FA2", "#C2185B"],
+    ["#801922", "#E65100", "#F57F17", "#1B5E20", "#00332A", "#006064", "#0C3299", "#311B92", "#4A148C", "#880E4F"]
+  ];
+  var PDEEP = PBASE.map(function (r, ri) { return ri === 0 ? r : r.map(function (c) { var q = pHsl(c); return pHex(q[0], q[1], ri === 1 ? q[2] : q[2] * [0, 0, .9, .92, .94, .95, .96, .97][ri]); }); });
+  function palHtml() { return PDEEP.map(function (r, ri) { return "<div class='dwpr" + (ri === 2 ? " gap" : "") + "'>" + r.map(function (c) { return "<button type='button' data-p='" + c + "' style='background:" + c + "'></button>"; }).join("") + "</div>"; }).join(""); }
   function ld() { if (store) return store; try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; } Object.keys(store).forEach(function (k) { (store[k] || []).forEach(function (o) { if (LEG[o.c]) o.c = LEG[o.c]; }); }); return store; }
   function sv() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   function list(sym) { var s = ld(); return s[sym] || (s[sym] = []); }
@@ -1996,7 +2019,7 @@ var DRW = (function () {
 
   try { if (document.fonts && document.fonts.load) document.fonts.load("500 12px 'Be Vietnam Pro'").then(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }); } catch (e) {}
   function create(o) {
-    var I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: COLORS[0], cs: null, cp: null, mag: 1 }, tb = null, ab = null, hb = null, hidden = false;
+    var pp = null, ppT = 'c', I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: COLORS[0], cs: null, cp: null, mag: 1 }, tb = null, ab = null, hb = null, hidden = false;
     try { var mv = localStorage.getItem(MK); if (mv !== null) I.mag = +mv || 0; } catch (e) {}
     try { hidden = localStorage.getItem(HK) === "1"; } catch (e) {}
     function L() { return list(o.sym()); }
@@ -2043,7 +2066,7 @@ var DRW = (function () {
           if (tw1 + 12 > span) { if (xr + 8 + tw1 < pw - 4) { px = xr + 8; x.textAlign = "left"; } else { px = xl - 8; x.textAlign = "right"; } if (k === "rc") py = Math.min(a.y, b.y) + fzu + 4; }
         }
       }
-      x.lineJoin = "round"; x.lineWidth = nv === "m" ? 6 : 3.5; x.strokeStyle = window.ICTHALO || "rgba(12,10,8,.82)"; x.fillStyle = ob.c;
+      x.lineJoin = "round"; x.lineWidth = nv === "m" ? 6 : 3.5; x.strokeStyle = window.ICTHALO || "rgba(12,10,8,.82)"; x.fillStyle = ob.tc || ob.c;
       if (rot) { x.translate(px, py); x.rotate(-Math.PI / 2); px = 0; py = 0; }
       var ln = String(ob.nt).split("\n"), lh = fzu * 1.32, y0n = nv === "t" ? py - (ln.length - 1) * lh : nv === "m" ? py - (ln.length - 1) * lh / 2 : py;
       ln.forEach(function (t, i) { x.strokeText(t, px, y0n + i * lh); x.fillText(t, px, y0n + i * lh); }); x.restore();
@@ -2190,8 +2213,10 @@ var DRW = (function () {
       tb.setAttribute("data-new", "1"); tb.innerHTML = TOOLS.map(function (t) { return btn("dwt" + (t[0] === "sel" ? " on" : ""), t[1], t[0], "data-t='" + t[0] + "'"); }).join("") + "<i class='dws'></i>" + btn("dwe", "Nam châm", "mag", "data-a='mag'") + btn("dwe", "Ẩn/hiện nét vẽ", "eye", "data-a='eye'") + btn("dwe", "Xoá hết nét vẽ của mã này", "del", "data-a='clr'") + btn("dwe", "Đóng", "x", "data-a='close'");
       host.appendChild(tb);
       ab = document.createElement("div"); ab.className = "dwab"; ab.hidden = true;
-      ab.innerHTML = COLORS.map(function (c) { return "<button type='button' class='dwc' style='background:" + c + "' data-c='" + c + "' aria-label='Màu'></button>"; }).join("") + "<i class='dwbr'></i><button type='button' class='dwx' data-a='note' title='Ghi chú'>" + svg("note") + "</button><button type='button' class='dwx' data-a='al-l' title='Chữ bên trái'>" + svg("al") + "</button><button type='button' class='dwx' data-a='al-c' title='Chữ ở giữa'>" + svg("ac") + "</button><button type='button' class='dwx' data-a='al-r' title='Chữ bên phải'>" + svg("ar") + "</button><button type='button' class='dwx dwfs' data-a='fs-' title='Chữ nhỏ lại'>A<small>−</small></button><button type='button' class='dwx dwfs' data-a='fs+' title='Chữ to lên'>A<small>+</small></button><i class='dwbr'></i><button type='button' class='dwx' data-a='nv-t' title='Chữ phía trên nét'>" + svg("vt") + "</button><button type='button' class='dwx' data-a='nv-m' title='Chữ ngay trên nét (giữa)'>" + svg("vm") + "</button><button type='button' class='dwx' data-a='nv-b' title='Chữ phía dưới nét'>" + svg("vb") + "</button><button type='button' class='dwx' data-a='ext' title='Kéo dài'>" + svg("ext") + "</button><button type='button' class='dwx' data-a='del' title='Xoá'>" + svg("del") + "</button>";
+      ab.innerHTML = COLORS.map(function (c) { return "<button type='button' class='dwc' style='background:" + c + "' data-c='" + c + "' aria-label='Màu'></button>"; }).join("") + "<button type='button' class='dwc dwcp' data-a='pal' aria-label='Bảng màu'></button><button type='button' class='dwx dwtc' data-a='palt' title='Màu chữ' aria-label='Màu chữ'>A</button><i class='dwbr'></i><button type='button' class='dwx' data-a='note' title='Ghi chú'>" + svg("note") + "</button><button type='button' class='dwx' data-a='al-l' title='Chữ bên trái'>" + svg("al") + "</button><button type='button' class='dwx' data-a='al-c' title='Chữ ở giữa'>" + svg("ac") + "</button><button type='button' class='dwx' data-a='al-r' title='Chữ bên phải'>" + svg("ar") + "</button><button type='button' class='dwx dwfs' data-a='fs-' title='Chữ nhỏ lại'>A<small>−</small></button><button type='button' class='dwx dwfs' data-a='fs+' title='Chữ to lên'>A<small>+</small></button><i class='dwbr'></i><button type='button' class='dwx' data-a='nv-t' title='Chữ phía trên nét'>" + svg("vt") + "</button><button type='button' class='dwx' data-a='nv-m' title='Chữ ngay trên nét (giữa)'>" + svg("vm") + "</button><button type='button' class='dwx' data-a='nv-b' title='Chữ phía dưới nét'>" + svg("vb") + "</button><button type='button' class='dwx' data-a='ext' title='Kéo dài'>" + svg("ext") + "</button><button type='button' class='dwx' data-a='del' title='Xoá'>" + svg("del") + "</button>";
       host.appendChild(ab);
+      pp = document.createElement('div'); pp.className = 'dwpp'; pp.hidden = true; pp.innerHTML = palHtml(); host.appendChild(pp);
+      pp.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-p]'); var ob = I.sel && find(I.sel); if (!b || !ob) return; ob[ppT] = b.getAttribute('data-p'); if (ppT === 'c') I.col = ob.c; sv(); pp.hidden = true; syncAb(); R(); });
       hb = document.createElement("div"); hb.className = "dwhint"; hb.hidden = true; hb.innerHTML = "<span></span><button type='button' aria-label='Huỷ'>" + svg("x") + "</button>"; host.appendChild(hb);
       hb.lastChild.addEventListener("click", function () { setTool("sel"); R(); });
       pen.addEventListener("click", function () { setOpen(!I.open); });
@@ -2205,7 +2230,9 @@ var DRW = (function () {
       });
       ab.addEventListener("click", function (ev) {
         var b = ev.target.closest("button"); if (!b) return; var ob = I.sel && find(I.sel); if (!ob) return; var c = b.getAttribute("data-c"), a = b.getAttribute("data-a");
-        if (c) { ob.c = c; I.col = c; sv(); syncAb(); R(); }
+        if (pp && a !== 'pal' && a !== 'palt') pp.hidden = true;
+        if (c) { ob.c = c; delete ob.tc; I.col = c; sv(); syncAb(); R(); }
+        else if (a === 'pal' || a === 'palt') { var tgt = a === 'pal' ? 'c' : 'tc'; if (!pp.hidden && ppT === tgt) { pp.hidden = true; } else { ppT = tgt; pp.hidden = false; pp.classList.remove('in'); void pp.offsetWidth; pp.classList.add('in'); } }
         else if (a === "note") { openEd(ob, false); }
         else if (a && a.indexOf("al-") === 0) { ob.na = a.slice(3); sv(); syncAb(); R(); }
         else if (a === "fs-" || a === "fs+") { ob.fs = Math.max(9, Math.min(28, (ob.fs || 12) + (a === "fs+" ? 2 : -2))); sv(); syncAb(); R(); hint("Cỡ chữ " + ob.fs); }
@@ -2223,7 +2250,7 @@ var DRW = (function () {
     function edBuild() {
       if (ed) return; ed = document.createElement("div"); ed.className = "dwed"; ed.hidden = true;
       ed.innerHTML = "<div class='dwed-h'><b>Ghi chú</b><button type='button' data-e='x' aria-label='Đóng'>" + svg("x") + "</button></div><textarea rows='3' maxlength='300' placeholder='Nhập ghi chú…' enterkeyhint='enter' autocapitalize='sentences' spellcheck='false'></textarea>" +
-        "<div class='dwed-r'><div class='dwed-sz'><button type='button' data-e='s-'>A<small>−</small></button><span>12</span><button type='button' data-e='s+'>A<small>+</small></button></div><button type='button' class='dwed-b' data-e='b'><b>B</b></button><div class='dwed-c'>" + COLORS.map(function (c) { return "<button type='button' data-e='c' data-c='" + c + "' style='background:" + c + "'></button>"; }).join("") + "</div></div>" +
+        "<div class='dwed-r'><div class='dwed-sz'><button type='button' data-e='s-'>A<small>−</small></button><span>12</span><button type='button' data-e='s+'>A<small>+</small></button></div><button type='button' class='dwed-b' data-e='b'><b>B</b></button><div class='dwed-c'><button type='button' class='dwed-tc' data-e='tcb' title='Màu chữ'>A</button></div></div><div class='dwed-p' hidden>" + palHtml() + "</div>" +
         "<div class='dwed-f'><button type='button' data-e='del'>Xoá chữ</button><button type='button' data-e='ok' class='pri'>Xong</button></div>";
       o.el.appendChild(ed);
       ["pointerdown", "pointerup", "pointermove", "wheel", "touchstart"].forEach(function (n) { ed.addEventListener(n, function (e) { e.stopPropagation(); }); });
@@ -2231,10 +2258,10 @@ var DRW = (function () {
     function edPos() { if (!ed || ed.hidden) return; var vv = window.visualViewport; if (!vv) return; var hostB = o.el.getBoundingClientRect().bottom, bot = Math.max(0, hostB - (vv.offsetTop + vv.height)); ed.style.bottom = bot + "px"; }
     if (window.visualViewport) { window.visualViewport.addEventListener("resize", edPos); window.visualViewport.addEventListener("scroll", edPos); }
     function openEd(ob, isNew) {
-      edBuild(); var key = ob.k === "tx" ? "tx" : "nt", snap0 = { t: ob[key], fs: ob.fs, c: ob.c, bd: ob.bd }, ta = ed.querySelector("textarea"), sz = ed.querySelector(".dwed-sz span");
-      function sync() { sz.textContent = ob.fs || 12; ed.querySelector(".dwed-b").classList.toggle("on", !!ob.bd); Array.prototype.forEach.call(ed.querySelectorAll("[data-e=c]"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); }); }
+      edBuild(); var key = ob.k === "tx" ? "tx" : "nt", snap0 = { t: ob[key], fs: ob.fs, c: ob.c, tc: ob.tc, bd: ob.bd }, ta = ed.querySelector("textarea"), sz = ed.querySelector(".dwed-sz span");
+      function sync() { var tb2 = ed.querySelector('.dwed-tc'); if (tb2) tb2.style.setProperty('--tc', ob.tc || ob.c); sz.textContent = ob.fs || 12; ed.querySelector(".dwed-b").classList.toggle("on", !!ob.bd); Array.prototype.forEach.call(ed.querySelectorAll("[data-e=c]"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); }); }
       function close(keep) {
-        if (!keep) { ob[key] = snap0.t; ob.fs = snap0.fs; ob.c = snap0.c; ob.bd = snap0.bd; }
+        if (!keep) { ob[key] = snap0.t; ob.fs = snap0.fs; ob.c = snap0.c; if (snap0.tc) ob.tc = snap0.tc; else delete ob.tc; ob.bd = snap0.bd; }
         if (!ob[key] || !String(ob[key]).trim()) { if (ob.k === "tx") { var arr = L(), ix = arr.indexOf(ob); if (ix >= 0) arr.splice(ix, 1); I.sel = null; } else { delete ob[key]; } }
         ed.hidden = true; sv(); syncAb(); R(); try { ta.blur(); } catch (z) {}
       }
@@ -2242,17 +2269,18 @@ var DRW = (function () {
       ta.oninput = function () { ob[key] = ta.value; R(); };
       ed.onclick = function (ev) {
         var b = ev.target.closest("button"); if (!b) return; var a = b.getAttribute("data-e");
+        if (b.hasAttribute('data-p')) { ob.tc = b.getAttribute('data-p'); ed.querySelector('.dwed-p').hidden = true; sync(); R(); return; }
+        if (a === 'tcb') { var pd = ed.querySelector('.dwed-p'); pd.hidden = !pd.hidden; return; }
         if (a === "x") close(false); else if (a === "ok") close(true);
         else if (a === "del") { ta.value = ""; ob[key] = ""; close(true); }
         else if (a === "s+" || a === "s-") { ob.fs = Math.max(9, Math.min(32, (ob.fs || 12) + (a === "s+" ? 2 : -2))); sync(); R(); }
         else if (a === "b") { ob.bd = !ob.bd; sync(); R(); }
-        else if (a === "c") { ob.c = b.getAttribute("data-c"); I.col = ob.c; sync(); R(); }
       };
       setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (z) {} }, 60);
     }
     function syncAb() {
       if (!ab) return; var ob = I.open && I.sel && find(I.sel), was = ab.hidden; ab.hidden = !ob; if (!ob) return; if (was) { ab.classList.remove("in"); void ab.offsetWidth; ab.classList.add("in"); }
-      Array.prototype.forEach.call(ab.querySelectorAll(".dwc"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); });
+      Array.prototype.forEach.call(ab.querySelectorAll(".dwc"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); }); var tcb = ab.querySelector('.dwtc'); if (tcb) { tcb.hidden = !(ob.k === 'tx' || ob.nt); tcb.style.color = ob.tc || ob.c; } if (pp && !ob) pp.hidden = true;
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=nv-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "nv-" + (ob.nv || "t")); });
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=al-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "al-" + (ob.na || "c")); });
       Array.prototype.forEach.call(ab.querySelectorAll(".dwfs"), function (b) { b.hidden = !(ob.k === "tx" || ob.nt); });
@@ -2282,7 +2310,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.52";
+  var VER = "2026-11-28.53";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2895,7 +2923,7 @@ var DRW = (function () {
     for (i = i0; i <= i1; i++) {
       var k = kc(i), up = (STY.pc && i > 0 && kc(i - 1)) ? k.c >= kc(i - 1).c : k.c >= k.o, cx = X(i);
       var yH = Y(k.h), yL = Y(k.l), yO = Y(k.o), yC = Y(k.c), yT = Math.min(yO, yC), yB = Math.max(yO, yC);
-      var wwd = d >= 2 ? 2 : 1, cxd = wwd % 2 ? Math.floor(cx * d) + .5 : Math.round(cx * d), bdv = Math.floor(bw * d * 0.86); if (bdv % 2 !== wwd % 2) bdv -= 1; bdv = Math.max(wwd, bdv);
+      var wwd = d >= 2 ? 2 : 1, cxd = wwd % 2 ? Math.floor(cx * d) + .5 : Math.round(cx * d), bdv = bw * d < 8 ? Math.floor(bw * d) - 1 : Math.floor(bw * d * 0.86); if (bdv % 2 !== wwd % 2) bdv -= 1; bdv = Math.max(wwd, bdv);
       var bodyW = bdv / d, bx = (cxd - bdv / 2) / d;
       if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || COL.up) : (STY.wd || COL.down); x.fillRect((cxd - wwd / 2) / d, yH, wwd / d, Math.max(0.6, yL - yH)); }
       if (STY.bo !== 0) { x.fillStyle = up ? (STY.bu || COL.up) : (STY.bd || COL.down); x.fillRect(bx, yT, bodyW, Math.max(1 / d, yB - yT)); }
