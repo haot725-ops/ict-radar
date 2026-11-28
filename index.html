@@ -780,13 +780,13 @@ html[data-theme="hc"] .lv > div, html[data-theme="hc"] .stat4 div, html[data-the
 .dwpen, .dwtb button, .dwab button { font: inherit; }
 .dwpen { position: absolute; left: 8px; bottom: 28px; z-index: 4; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line); color: var(--dim); cursor: pointer; }
 .dwon .dwpen { color: var(--cyan); border-color: rgba(var(--accrgb), .55); }
-.dwtb { position: absolute; left: 8px; bottom: 72px; z-index: 5; display: flex; flex-direction: column; gap: 6px; max-height: calc(100% - 150px); overflow-y: auto; padding: 6px; border-radius: 14px; background: rgba(12,10,8,.9); border: 1px solid var(--line); scrollbar-width: none; }
+.dwtb { position: absolute; left: 52px; right: 8px; bottom: 28px; z-index: 5; display: flex; flex-direction: row; align-items: center; gap: 4px; height: 44px; overflow-x: auto; overflow-y: hidden; padding: 4px 6px; border-radius: 14px; background: rgba(12,10,8,.92); border: 1px solid var(--line); scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x; }
 .dwtb[hidden], .dwab[hidden], .dwab [hidden] { display: none !important; }
 .dwtb::-webkit-scrollbar { display: none; }
 .dwtb button { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: transparent; border: 1px solid transparent; color: var(--dim); cursor: pointer; }
 .dwtb button.on { color: var(--onacc, #1a1406); background: var(--cyan); }
-.dwtb .dws { flex: none; height: 1px; background: var(--line); margin: 2px 4px; }
-.dwab { position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(12,10,8,.94); border: 1px solid var(--line); max-width: calc(100% - 110px); }
+.dwtb .dws { flex: none; width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.dwab { position: absolute; left: 50%; transform: translateX(-50%); bottom: 82px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(12,10,8,.94); border: 1px solid var(--line); max-width: calc(100% - 20px); }
 .dwab .dwc { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
 .dwab .dwc.on { border-color: #fff; }
 .dwab .dwx { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line); color: var(--dim); cursor: pointer; }
@@ -831,6 +831,7 @@ body.multi .nav, body.multi .tabs { }
 .dwon .dwpen svg { transform: rotate(-14deg) scale(1.08); }
 .dwpen:active { transform: scale(.92); }
 .dwtb { transform-origin: 0 100%; }
+.dwon .fab, .dwon .mcA { opacity: 0; pointer-events: none; transition: opacity .2s; }
 .dwtb.in { animation: dwTb .3s cubic-bezier(.2,.9,.3,1.15) both; }
 .dwtb.out { animation: dwOut .18s ease-in both; pointer-events: none; }
 .dwtb.in button { animation: dwBt .34s cubic-bezier(.2,.9,.3,1.3) both; }
@@ -841,9 +842,9 @@ body.multi .nav, body.multi .tabs { }
 .dwab.in { animation: dwAb .28s cubic-bezier(.2,.9,.3,1.15) both; }
 .dwab .dwc { transition: transform .15s, border-color .15s; } .dwab .dwc:active { transform: scale(.85); } .dwab .dwc.on { transform: scale(1.12); }
 .dwhint:not([hidden]) { animation: dwHn .26s cubic-bezier(.2,.9,.3,1.1) both; }
-@keyframes dwTb { from { opacity: 0; transform: translateY(14px) scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes dwTb { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes dwOut { to { opacity: 0; transform: translateY(10px) scale(.9); } }
-@keyframes dwBt { from { opacity: 0; transform: translateX(-10px) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes dwBt { from { opacity: 0; transform: translateY(10px) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes dwAb { from { opacity: 0; transform: translate(-50%, 12px) scale(.94); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes dwHn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .dwtb.in, .dwtb.in button, .dwab.in, .dwhint:not([hidden]) { animation: none; } }
@@ -1826,7 +1827,7 @@ function analyze(c, tf, L) {
 /* ===== Công cụ vẽ dùng chung (biểu đồ chính + các ô đa biểu đồ) =====
    Lưu theo (thời gian, giá) nên hiện đúng ở mọi khung giờ của cùng một mã. */
 var DRW = (function () {
-  var KEY = "ictDraw", HK = "ictDrawHide", MK = "ictDrawMag", COLORS = ["#e4c988", "#86aee0", "#7cc4a4", "#dd8b96", "#b4a3e0", "#e6e0d2"], LEG = { "#f3cd72": "#e4c988", "#4aa8ff": "#86aee0", "#16c784": "#7cc4a4", "#ea3943": "#dd8b96", "#c084fc": "#b4a3e0", "#ffffff": "#e6e0d2" }, NF = function (ob) { return (ob.bd ? "700 " : "500 ") + (ob.fs || 12) + "px 'Be Vietnam Pro', Inter, system-ui, sans-serif"; }, store = null, uid = 0;
+  var KEY = "ictDraw", HK = "ictDrawHide", MK = "ictDrawMag", COLORS = ["#e4c988", "#86aee0", "#7cc4a4", "#dd8b96", "#b4a3e0", "#e6e0d2"], LEG = { "#f3cd72": "#e4c988", "#4aa8ff": "#86aee0", "#16c784": "#7cc4a4", "#ea3943": "#dd8b96", "#c084fc": "#b4a3e0", "#ffffff": "#e6e0d2" }, NF = function (ob, sz) { return (ob.bd ? "700 " : "500 ") + (sz || ob.fs || 12) + "px 'Be Vietnam Pro', Inter, system-ui, sans-serif"; }, store = null, uid = 0;
   var FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
   function ld() { if (store) return store; try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; } Object.keys(store).forEach(function (k) { (store[k] || []).forEach(function (o) { if (LEG[o.c]) o.c = LEG[o.c]; }); }); return store; }
   function sv() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
@@ -1889,10 +1890,17 @@ var DRW = (function () {
       else if (k === "vl") { rot = true; px = a.x + (nv === "t" ? -6 : nv === "m" ? 4 : 17); py = al === "l" ? ph - 10 : al === "r" ? 10 : ph / 2; }
       else { var y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y); py = nv === "t" ? (k === "rc" ? y0 + 17 : y0 - 8) : nv === "m" ? (y0 + y1) / 2 + 4 : (k === "rc" ? y1 - 8 : y1 + 17); }
       py = Math.max(12, Math.min(ph - 4, py));
-      x.save(); x.font = NF(ob); try { x.letterSpacing = "0.15px"; } catch (z) {} x.textAlign = al === "l" ? "left" : al === "r" ? "right" : "center";
+      x.save(); var fz0 = ob.fs || 12, fzu = fz0; x.font = NF(ob); try { x.letterSpacing = "0.15px"; } catch (z) {} x.textAlign = al === "l" ? "left" : al === "r" ? "right" : "center";
+      if (!rot && (k === "rc" || k === "fb" || k === "ms" || (k === "tl" && !ob.ext))) {
+        var span = xr - xl, tw0 = 0; String(ob.nt).split("\n").forEach(function (t) { tw0 = Math.max(tw0, x.measureText(t).width); });
+        if (tw0 + 12 > span) {
+          fzu = Math.max(9, Math.floor(fz0 * Math.max(0, span - 12) / tw0)); x.font = NF(ob, fzu); var tw1 = 0; String(ob.nt).split("\n").forEach(function (t) { tw1 = Math.max(tw1, x.measureText(t).width); });
+          if (tw1 + 12 > span) { if (xr + 8 + tw1 < pw - 4) { px = xr + 8; x.textAlign = "left"; } else { px = xl - 8; x.textAlign = "right"; } if (k === "rc") py = Math.min(a.y, b.y) + fzu + 4; }
+        }
+      }
       x.lineJoin = "round"; x.lineWidth = nv === "m" ? 6 : 3.5; x.strokeStyle = "rgba(12,10,8,.82)"; x.fillStyle = ob.c;
       if (rot) { x.translate(px, py); x.rotate(-Math.PI / 2); px = 0; py = 0; }
-      var ln = String(ob.nt).split("\n"), lh = (ob.fs || 12) * 1.32, y0n = nv === "t" ? py - (ln.length - 1) * lh : nv === "m" ? py - (ln.length - 1) * lh / 2 : py;
+      var ln = String(ob.nt).split("\n"), lh = fzu * 1.32, y0n = nv === "t" ? py - (ln.length - 1) * lh : nv === "m" ? py - (ln.length - 1) * lh / 2 : py;
       ln.forEach(function (t, i) { x.strokeText(t, px, y0n + i * lh); x.fillText(t, px, y0n + i * lh); }); x.restore();
     }
     /* ---------- vẽ ---------- */
@@ -1934,7 +1942,8 @@ var DRW = (function () {
         cy = Math.max(12, Math.min(ph - 12, cy)); x.fillStyle = "rgba(12,10,8,.92)"; x.fillRect(cx - w2 / 2, cy - 10, w2, 20); x.strokeStyle = col; x.lineWidth = 1; x.strokeRect(cx - w2 / 2 + .5, cy - 9.5, w2 - 1, 19); x.fillStyle = col; x.textAlign = "center"; x.fillText(tx, cx, cy + 4); x.textAlign = "left";
       }
       if (ob.k !== "tx") drawNote(x, ob, pts, m);
-      if (sel) { x.fillStyle = "#14100a"; x.strokeStyle = c; x.lineWidth = 1.5; x.setLineDash([]); pts.forEach(function (p) { x.beginPath(); x.arc(p.x, p.y, 4.5, 0, 6.2832); x.fill(); x.stroke(); }); }
+      if (sel) { x.fillStyle = "#14100a"; x.strokeStyle = c; x.lineWidth = 1.5; x.setLineDash([]); pts.forEach(function (p) { x.beginPath(); x.arc(p.x, p.y, 4.5, 0, 6.2832); x.fill(); x.stroke(); });
+        sideH(ob, m).forEach(function (h) { var w = h.v ? 7 : 22, hh = h.v ? 22 : 7; x.beginPath(); if (x.roundRect) x.roundRect(h.x - w / 2, h.y - hh / 2, w, hh, 3.5); else x.rect(h.x - w / 2, h.y - hh / 2, w, hh); x.fill(); x.stroke(); }); }
     }
     function render(x) {
       var m = M(); if (!m || hidden) return;
@@ -1963,7 +1972,14 @@ var DRW = (function () {
       if (k === "fb") { var xl = Math.min(a.x, b.x) - 8, xr = (ob.ext ? m.pw : Math.max(a.x, b.x)) + 8; if (px < xl || px > xr) return false; for (var i = 0; i < FIB.length; i++) if (Math.abs(py - m.ty(ob.p[1].v - (ob.p[1].v - ob.p[0].v) * FIB[i])) < T) return true; return segD(px, py, a, p[1]) < T; }
       return false;
     }
-    function hitHandle(ob, px, py, m) { for (var i = 0; i < ob.p.length; i++) { var q = P(ob.p[i], m); if (Math.hypot(px - q.x, py - q.y) < 22) return i; } return -1; }
+    function sideH(ob, m) {
+      if (ob.k !== "rc") return []; var a = P(ob.p[0], m), b = P(ob.p[1] || ob.p[0], m), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      return [{ h: 10, x: x0, y: cy, v: 1 }, { h: 11, x: x1, y: cy, v: 1 }, { h: 12, x: cx, y: y0, v: 0 }, { h: 13, x: cx, y: y1, v: 0 }];
+    }
+    function hitHandle(ob, px, py, m) {
+      for (var i = 0; i < ob.p.length; i++) { var q = P(ob.p[i], m); if (Math.hypot(px - q.x, py - q.y) < 22) return i; }
+      var sh = sideH(ob, m), best = -1, bd = 24; sh.forEach(function (s2) { var d2 = Math.hypot(px - s2.x, py - s2.y); if (d2 < bd) { bd = d2; best = s2.h; } }); return best;
+    }
     function snapPts(ob, m) { return ob.p.map(function (q) { return P(q, m); }); }
 
     function npts() { return ONE[I.tool] ? 1 : 2; }
@@ -1995,7 +2011,12 @@ var DRW = (function () {
         R(); return true;
       }
       var ob = find(g.id); if (!ob) return true;
-      if (g.mode === "handle") { var sp = mag(p.x, p.y, m), q = Q(sp.x, sp.y, m); ob.p[g.h] = q; if (ob.k === "hl" || ob.k === "hr" || ob.k === "vl" || ob.k === "tx") ob.p[0] = q; }
+      if (g.mode === "handle" && g.h >= 10) {
+        var qa = P(ob.p[0], m), qb = P(ob.p[1], m), sq = Q(p.x, p.y, m), i0 = qa.x <= qb.x ? 0 : 1, j0 = qa.y <= qb.y ? 0 : 1;
+        if (g.h === 10) ob.p[i0] = { t: sq.t, v: ob.p[i0].v }; else if (g.h === 11) ob.p[1 - i0] = { t: sq.t, v: ob.p[1 - i0].v };
+        else if (g.h === 12) ob.p[j0] = { t: ob.p[j0].t, v: sq.v }; else ob.p[1 - j0] = { t: ob.p[1 - j0].t, v: sq.v };
+      }
+      else if (g.mode === "handle") { var sp = mag(p.x, p.y, m), q = Q(sp.x, sp.y, m); ob.p[g.h] = q; if (ob.k === "hl" || ob.k === "hr" || ob.k === "vl" || ob.k === "tx") ob.p[0] = q; }
       else if (g.mode === "move") { var dx = p.x - g.sx, dy = p.y - g.sy; ob.p = g.orig.map(function (q2) { return Q(q2.x + dx, q2.y + dy, m); }); }
       g.moved = true; R(); return true;
     }
@@ -2108,7 +2129,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.40";
+  var VER = "2026-11-28.41";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv");
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
