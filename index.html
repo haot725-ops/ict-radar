@@ -1000,6 +1000,13 @@ html.custbg #v-chart .cwrap, html.custbg .cwrap, html.custbg .mcc { background: 
 .sty .pcu { display: flex; align-items: center; gap: 10px; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; color: var(--dim); }
 .sty .pc2 { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #555; display: grid; place-items: center; font-size: 20px; position: relative; overflow: hidden; color: #eee; }
 .sty .pc2 input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+
+html.lightbg body[data-tab="chart"] .top .px b { text-shadow: none; color: #131722 !important; }
+html.lightbg .top .symblk, html.lightbg .top .icon, html.lightbg .top .bchip { background: rgba(255,255,255,.7) !important; border-color: rgba(0,0,0,.12) !important; color: #131722; }
+html.lightbg .top .symtx b, html.lightbg .top .icon svg { color: #131722; stroke: #131722; }
+html.lightbg #v-chart .ohlc span { background: rgba(255,255,255,.75); color: #131722; border-color: rgba(0,0,0,.1); }
+html.lightbg #v-chart .ohlc b { color: #5b6070; }
+html.lightbg .ohlcT { background: rgba(255,255,255,.75); border-color: rgba(0,0,0,.12); color: #4b5160; }
 </style>
 </head>
 <body>
@@ -2034,7 +2041,7 @@ var DRW = (function () {
           if (tw1 + 12 > span) { if (xr + 8 + tw1 < pw - 4) { px = xr + 8; x.textAlign = "left"; } else { px = xl - 8; x.textAlign = "right"; } if (k === "rc") py = Math.min(a.y, b.y) + fzu + 4; }
         }
       }
-      x.lineJoin = "round"; x.lineWidth = nv === "m" ? 6 : 3.5; x.strokeStyle = "rgba(12,10,8,.82)"; x.fillStyle = ob.c;
+      x.lineJoin = "round"; x.lineWidth = nv === "m" ? 6 : 3.5; x.strokeStyle = window.ICTHALO || "rgba(12,10,8,.82)"; x.fillStyle = ob.c;
       if (rot) { x.translate(px, py); x.rotate(-Math.PI / 2); px = 0; py = 0; }
       var ln = String(ob.nt).split("\n"), lh = fzu * 1.32, y0n = nv === "t" ? py - (ln.length - 1) * lh : nv === "m" ? py - (ln.length - 1) * lh / 2 : py;
       ln.forEach(function (t, i) { x.strokeText(t, px, y0n + i * lh); x.fillText(t, px, y0n + i * lh); }); x.restore();
@@ -2273,7 +2280,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.50";
+  var VER = "2026-11-28.51";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2887,10 +2894,11 @@ var DRW = (function () {
     for (i = i0; i <= i1; i++) {
       var k = kc(i), up = (STY.pc && i > 0 && kc(i - 1)) ? k.c >= kc(i - 1).c : k.c >= k.o, cx = X(i);
       var yH = Y(k.h), yL = Y(k.l), yO = Y(k.o), yC = Y(k.c), yT = Math.min(yO, yC), yB = Math.max(yO, yC);
-      var bodyW = Math.max(1, Math.min(bw * 0.8, Math.max(1, bw - 1.25)));
-      if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || COL.up) : (STY.wd || COL.down); x.fillRect(cx - 0.5, yH, 1, Math.max(0.6, yL - yH)); }
-      if (STY.bo !== 0) { x.fillStyle = up ? (STY.bu || COL.up) : (STY.bd || COL.down); x.fillRect(cx - bodyW / 2, yT, bodyW, Math.max(0.8, yB - yT)); }
-      if (STY.eo !== 0 && bodyW >= 3 && yB - yT >= 2) { x.strokeStyle = up ? (STY.eu || "rgba(0,0,0,.6)") : (STY.ed || "rgba(0,0,0,.6)"); x.lineWidth = 1; x.strokeRect(Math.round(cx - bodyW / 2) + .5, Math.round(yT) + .5, Math.round(bodyW) - 1, Math.max(1, Math.round(yB - yT) - 1)); }
+      var cxd = Math.floor(cx * d) + .5, bdv = Math.max(1, Math.floor(bw * d * 0.72)); if (bdv % 2 === 0) bdv -= 1; bdv = Math.max(1, bdv);
+      var bodyW = bdv / d, bx = (cxd - bdv / 2) / d;
+      if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || COL.up) : (STY.wd || COL.down); x.fillRect((cxd - .5) / d, yH, 1 / d, Math.max(0.6, yL - yH)); }
+      if (STY.bo !== 0) { x.fillStyle = up ? (STY.bu || COL.up) : (STY.bd || COL.down); x.fillRect(bx, yT, bodyW, Math.max(1 / d, yB - yT)); }
+      if (STY.eo !== 0 && bdv >= 9 && yB - yT >= 3) { x.strokeStyle = up ? (STY.eu || "rgba(0,0,0,.6)") : (STY.ed || "rgba(0,0,0,.6)"); x.lineWidth = 1; x.strokeRect(bx + .5 / d, yT + .5 / d, bodyW - 1 / d, Math.max(1 / d, yB - yT - 1 / d)); }
     }
     if (PLB.length && !(SIGLV && SIGLV.sym === S.sym)) {
       x.save(); x.beginPath(); x.rect(0, 0, pw + 2, ph); x.clip(); x.font = "700 10px Inter, sans-serif";
@@ -2932,7 +2940,7 @@ var DRW = (function () {
     }
     x.restore();
 
-    x.save(); x.strokeStyle = "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.moveTo(Math.round(pw) + .5, 0); x.lineTo(Math.round(pw) + .5, ph); x.moveTo(0, Math.round(ph) + .5); x.lineTo(W, Math.round(ph) + .5); x.stroke(); x.restore();
+    x.save(); x.strokeStyle = LB ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.moveTo(Math.round(pw) + .5, 0); x.lineTo(Math.round(pw) + .5, ph); x.moveTo(0, Math.round(ph) + .5); x.lineTo(W, Math.round(ph) + .5); x.stroke(); x.restore();
     x.fillStyle = COL.dim; x.textAlign = "left"; x.strokeStyle = COL.line;
     var axf = 9.5; x.font = axf + "px Inter, sans-serif"; var axw = x.measureText(fmtD(mx)).width; if (axw > AX - 7) { axf = Math.max(7, axf * (AX - 7) / axw); x.font = axf + "px Inter, sans-serif"; }
     for (i = 0; i <= 6; i++) { var pr = mx - (mx - mn) * i / 6; x.fillText(fmtD(pr), pw + 3, Math.min(ph - 2, Math.max(10, Y(pr) + 3))); }
@@ -5241,7 +5249,17 @@ var DRW = (function () {
   })();
   /* ===== bảng màu nền + nến (bấm đè trục giá) ===== */
   var STYD = { bu: "#16c784", bd: "#ea3943", eu: "#000000", ed: "#000000", wu: "#16c784", wd: "#ea3943" };
+  var LB = false, COL0 = { dim: COL.dim, line: COL.line, fg: COL.fg };
+  function colAdapt() {
+    var bg = STY.bg || "", r = 0, g = 0, b = 0, m;
+    if (bg) { var t = document.createElement("canvas").getContext("2d"); t.fillStyle = bg; var hx = t.fillStyle; if ((m = /^#([0-9a-f]{6})$/i.exec(hx))) { r = parseInt(m[1].substr(0, 2), 16); g = parseInt(m[1].substr(2, 2), 16); b = parseInt(m[1].substr(4, 2), 16); } }
+    LB = !!bg && (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+    COL.dim = LB ? "#4b5160" : COL0.dim; COL.fg = LB ? "#131722" : COL0.fg; COL.line = LB ? "rgba(0,0,0,.1)" : COL0.line;
+    window.ICTHALO = bg ? "rgba(" + r + "," + g + "," + b + ",.88)" : null;
+    document.documentElement.classList.toggle("lightbg", LB);
+  }
   function styApply() {
+    colAdapt();
     var h = document.documentElement;
     if (STY.bg) { h.classList.add("custbg"); h.style.setProperty("--cbg", STY.bg); } else h.classList.remove("custbg");
     try { draw(); } catch (e) {} try { MC.cells.forEach(function (c) { c.draw(); }); } catch (e) {}
