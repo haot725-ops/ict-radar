@@ -949,6 +949,27 @@ body[data-tab="sig"] .top .row2, body[data-tab="mkt"] .top .row2, body[data-tab=
 .dock { position: absolute; }
 .dock .dhint { position: absolute; left: 0; width: 188px; height: 10px; display: grid; place-items: center; color: var(--dim); opacity: .55; pointer-events: none; z-index: 2; font-size: 8px; line-height: 1; }
 .dock .dhint.u { top: 3px; } .dock .dhint.d { bottom: 3px; }
+
+/* ===== biểu đồ tràn màn hình: đầu trang thành lớp phủ nhỏ ===== */
+body[data-tab="chart"] .top { position: absolute; top: 0; left: 0; right: 0; z-index: 8; padding: 6px 0 0; background: none; border: 0; pointer-events: none; display: block; height: 0; }
+body[data-tab="chart"] .top > .row1 { position: absolute; inset: 0 auto auto 0; width: 100%; min-height: 0; height: 0; display: block; }
+body[data-tab="chart"] .top .symblk { pointer-events: auto; position: absolute; left: 8px; top: 8px; gap: 6px; padding: 3px 9px 3px 3px; border-radius: 11px; background: rgba(20,22,28,.78); border: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body[data-tab="chart"] .top .av { width: 20px; height: 20px; font-size: 7px; }
+body[data-tab="chart"] .top .av img, body[data-tab="chart"] .top .av svg { width: 100%; height: 100%; }
+body[data-tab="chart"] .top .symtx b { font-size: 12.5px; font-weight: 700; }
+body[data-tab="chart"] .top .symtx b::after { font-size: 8px; margin-left: 4px; }
+body[data-tab="chart"] .top .px { position: absolute; left: 12px; top: 40px; gap: 6px; pointer-events: none; }
+body[data-tab="chart"] .top .px b { font-size: 13px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+body[data-tab="chart"] .top .pill { font-size: 9.5px; padding: 2px 5px; border-radius: 6px; }
+body[data-tab="chart"] .top .icon { pointer-events: auto; position: absolute; top: 8px; right: 56px; width: 28px; height: 28px; border-radius: 9px; background: rgba(20,22,28,.78); border: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body[data-tab="chart"] .top .icon svg { width: 15px; height: 15px; }
+body[data-tab="chart"] .top .row2 { display: block; right: 92px; top: 8px; bottom: auto; pointer-events: auto; }
+body[data-tab="chart"] .top .row2 .bchip { height: 28px; border-radius: 9px; font-size: 9.5px; padding: 0 8px; background: rgba(20,22,28,.78); backdrop-filter: blur(8px); }
+body[data-tab="chart"] .top .status { display: none; }
+body[data-tab="chart"] .top .status.err { display: block; position: absolute; left: 150px; right: 62px; top: 44px; padding: 3px 8px; border-radius: 8px; font-size: 9px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(40,14,18,.82); border: 1px solid rgba(221,100,110,.35); pointer-events: none; min-height: 0; }
+body[data-tab="chart"] .ohlcT { top: 62px; }
+body[data-tab="chart"] #v-chart .cwrap .ohlc, #v-chart .cwrap .ohlc { top: 62px; }
+body.multi .top .symblk, body.multi .top .px, body.multi .top .row2 { display: none !important; }
 </style>
 </head>
 <body>
@@ -2222,7 +2243,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.45";
+  var VER = "2026-11-28.46";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv");
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -5185,7 +5206,7 @@ var DRW = (function () {
     cw.classList.toggle("ohc", !!on);
     bt.addEventListener("click", function () { on = on ? 0 : 1; cw.classList.toggle("ohc", !!on); lsSet("ictOhlcC", on); try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} });
   })();
-  loadSymbols(); if (tab !== "chart") setTab(tab); load();
+  document.body.setAttribute("data-tab", tab); loadSymbols(); if (tab !== "chart") setTab(tab); load();
 })();
 </script>
 <script>
