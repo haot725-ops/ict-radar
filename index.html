@@ -792,7 +792,7 @@ html[data-theme="hc"] .lv > div, html[data-theme="hc"] .stat4 div, html[data-the
 .dwab .dwx { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line); color: var(--dim); cursor: pointer; }
 .dwab .dwx.on { color: var(--cyan); border-color: rgba(var(--accrgb), .55); }
 
-.dwhint { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 6px 8px 6px 12px; border-radius: 12px; background: rgba(28,28,30,.94); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dwhint { position: absolute; top: auto; bottom: 66px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 6px 8px 6px 12px; border-radius: 12px; background: rgba(28,28,30,.94); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .dwhint[hidden] { display: none; }
 .dwhint button { flex: none; width: 26px; height: 26px; display: grid; place-items: center; color: #ddd; border-radius: 8px; }
 .dwab { flex-wrap: wrap; justify-content: center; row-gap: 6px; width: max-content; }
@@ -1002,13 +1002,13 @@ html.custbg #v-chart .cwrap, html.custbg .cwrap, html.custbg .mcc { background: 
 .sty .pc2 input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
 
 html.lightbg body[data-tab="chart"] .top .px b { text-shadow: none; color: #131722 !important; }
-html.custbg .top .symblk, html.custbg .top .icon, html.custbg .top .bchip, html.custbg .ohlcT, html.custbg #v-chart .ohlc span { background: var(--cbga) !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; }
-html.custbg .top .bchip { padding-left: 4px; }
-html.lightbg .top .symtx b, html.lightbg .top .icon svg { color: #131722; stroke: #131722; }
+html.custbg body[data-tab="chart"] .top .symblk, html.custbg body[data-tab="chart"] .top .icon, html.custbg body[data-tab="chart"] .top .bchip, html.custbg .ohlcT, html.custbg #v-chart .ohlc span { background: var(--cbga) !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; }
+html.custbg body[data-tab="chart"] .top .bchip { padding-left: 4px; }
+html.lightbg body[data-tab="chart"] .top .symtx b, html.lightbg body[data-tab="chart"] .top .icon svg { color: #131722; stroke: #131722; }
 html.lightbg #v-chart .ohlc span { color: #131722; }
 html.lightbg #v-chart .ohlc b { color: #5b6070; }
 html.lightbg .ohlcT { color: #4b5160; }
-html.lightbg .top .bchip { filter: brightness(.6) saturate(1.4); }
+html.lightbg body[data-tab="chart"] .top .bchip { filter: brightness(.6) saturate(1.4); }
 
 .dwab .dwcp { background: conic-gradient(#f23645, #ff9800, #ffeb3b, #4caf50, #00bcd4, #2962ff, #9c27b0, #f23645) !important; }
 .dwab .dwtc { font-weight: 800; font-size: 15px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -2120,9 +2120,9 @@ var DRW = (function () {
       if (I.open && I.tool !== "sel") {
         if (!I.cs) I.cs = { x: m.pw / 2, y: m.ph / 2 };
         var cp = sn(I.cs.x, I.cs.y, m); I.cp = cp;
-        x.strokeStyle = "rgba(214,228,237,.4)"; x.lineWidth = 1; x.setLineDash([3, 3]);
+        x.strokeStyle = window.ICTLB ? "rgba(0,0,0,.7)" : "rgba(214,228,237,.4)"; x.lineWidth = 1; x.setLineDash([3, 3]);
         x.beginPath(); x.moveTo(0, Math.round(cp.y) + .5); x.lineTo(m.pw, Math.round(cp.y) + .5); x.moveTo(Math.round(cp.x) + .5, 0); x.lineTo(Math.round(cp.x) + .5, m.ph); x.stroke(); x.setLineDash([]);
-        x.strokeStyle = "rgba(214,228,237,.7)"; x.beginPath(); x.arc(cp.x, cp.y, I.mag ? 4 : 2, 0, 6.2832); x.stroke();
+        x.strokeStyle = window.ICTLB ? "#000" : "rgba(214,228,237,.7)"; x.beginPath(); x.arc(cp.x, cp.y, I.mag ? 4 : 2, 0, 6.2832); x.stroke();
       }
       x.restore();
     }
@@ -2310,7 +2310,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.53";
+  var VER = "2026-11-28.54";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2963,7 +2963,7 @@ var DRW = (function () {
     }
     if (MAINDR) MAINDR.render(x);
     if (hover >= 0 && hover < n) {
-      x.strokeStyle = "rgba(214,228,237,.4)"; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(Math.round(X(hover)) + .5, 0); x.lineTo(Math.round(X(hover)) + .5, ph); x.stroke();
+      x.strokeStyle = LB ? "rgba(0,0,0,.7)" : "rgba(214,228,237,.4)"; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(Math.round(X(hover)) + .5, 0); x.lineTo(Math.round(X(hover)) + .5, ph); x.stroke();
       if (hy > 0 && hy < ph) { x.beginPath(); x.moveTo(0, Math.round(hy) + .5); x.lineTo(pw, Math.round(hy) + .5); x.stroke(); }
       x.setLineDash([]);
     }
@@ -5285,6 +5285,7 @@ var DRW = (function () {
     LB = !!bg && (0.299 * r + 0.587 * g + 0.114 * b) > 150;
     COL.dim = LB ? "#000" : COL0.dim; COL.fg = LB ? "#131722" : COL0.fg; COL.line = LB ? "rgba(0,0,0,.1)" : COL0.line;
     document.documentElement.style.setProperty("--cbga", bg ? "rgba(" + r + "," + g + "," + b + ",.72)" : "transparent");
+    window.ICTLB = LB;
     window.ICTHALO = bg ? "rgba(" + r + "," + g + "," + b + ",.88)" : null;
     document.documentElement.classList.toggle("lightbg", LB);
   }
