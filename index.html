@@ -2312,7 +2312,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.56";
+  var VER = "2026-11-28.57";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2922,14 +2922,23 @@ var DRW = (function () {
         x.fillStyle = col; x.fillText(q.type + (q.swept !== null ? " ✓" : ""), Math.max(xa + 3, 3), y - 3); x.globalAlpha = 1;
       });
     }
+    var bdr = Math.max(1, Math.floor(d)), wkW = Math.min(Math.max(Math.floor(d), 1), Math.max(1, Math.floor(bw * d))), bdW;
+    (function () { var f = 2.5, t2 = 4, bsp = bw; if (bsp >= f && bsp <= t2) bdW = Math.floor(3 * d); else { var red = 1 - 0.2 * Math.atan(Math.max(t2 - bsp, 0) / (t2 - f)); bdW = Math.min(Math.floor(bsp * red * d), Math.floor(bsp * d)); } bdW = Math.max(Math.floor(d), bdW); if (bdW % 2 !== wkW % 2) bdW--; bdW = Math.max(1, bdW); })();
+    var wkOff = Math.floor(wkW / 2), bdOff = Math.floor(bdW / 2);
     for (i = i0; i <= i1; i++) {
       var k = kc(i), up = (STY.pc && i > 0 && kc(i - 1)) ? k.c >= kc(i - 1).c : k.c >= k.o, cx = X(i);
       var yH = Y(k.h), yL = Y(k.l), yO = Y(k.o), yC = Y(k.c), yT = Math.min(yO, yC), yB = Math.max(yO, yC);
-      var wwd = d >= 2 ? 2 : 1, cxd = wwd % 2 ? Math.floor(cx * d) + .5 : Math.round(cx * d), bdv = Math.round(bw * d * (bw * d < 9 ? 0.64 : 0.78)); if (bdv % 2 !== wwd % 2) bdv -= 1; bdv = Math.max(wwd, bdv);
-      var bodyW = bdv / d, bx = (cxd - bdv / 2) / d;
-      if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || COL.up) : (STY.wd || COL.down); x.fillRect((cxd - wwd / 2) / d, yH, wwd / d, Math.max(0.6, yL - yH)); }
-      if (STY.bo !== 0) { x.fillStyle = up ? (STY.bu || COL.up) : (STY.bd || COL.down); x.fillRect(bx, yT, bodyW, Math.max(1 / d, yB - yT)); }
-      if (STY.eo !== 0 && bdv >= 5 && yB - yT >= 3) { x.strokeStyle = up ? (STY.eu || shade(STY.bu || COL.up)) : (STY.ed || shade(STY.bd || COL.down)); x.lineWidth = 1; x.strokeRect(bx + .5 / d, yT + .5 / d, bodyW - 1 / d, Math.max(1 / d, yB - yT - 1 / d)); }
+      var cxd = Math.round(Math.round(cx * 1) * d), yHd = Math.round(yH * d), yLd = Math.round(yL * d), yTd = Math.round(yT * d), yBd = Math.max(Math.round(yB * d), Math.round(yT * d) + 1);
+      var bcl = up ? (STY.bu || COL.up) : (STY.bd || COL.down);
+      if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || STY.bu || COL.up) : (STY.wd || STY.bd || COL.down); x.fillRect((cxd - wkOff) / d, yHd / d, wkW / d, Math.max(1, yLd - yHd) / d); }
+      if (STY.bo !== 0 || STY.eo !== 0) {
+        var bl = cxd - bdOff, bwid = bdW;
+        if (STY.eo !== 0 && bdW <= bdr * 2) { x.fillStyle = up ? (STY.eu || shade(bcl)) : (STY.ed || shade(bcl)); x.fillRect(bl / d, yTd / d, bwid / d, (yBd - yTd) / d); }
+        else {
+          if (STY.bo !== 0) { x.fillStyle = bcl; x.fillRect(bl / d, yTd / d, bwid / d, (yBd - yTd) / d); }
+          if (STY.eo !== 0) { x.fillStyle = up ? (STY.eu || shade(bcl)) : (STY.ed || shade(bcl)); var hh2 = yBd - yTd; if (hh2 <= bdr * 2) x.fillRect(bl / d, yTd / d, bwid / d, hh2 / d); else { x.fillRect(bl / d, yTd / d, bwid / d, bdr / d); x.fillRect(bl / d, (yBd - bdr) / d, bwid / d, bdr / d); x.fillRect(bl / d, (yTd + bdr) / d, bdr / d, (hh2 - 2 * bdr) / d); x.fillRect((bl + bwid - bdr) / d, (yTd + bdr) / d, bdr / d, (hh2 - 2 * bdr) / d); } }
+        }
+      }
     }
     if (PLB.length && !(SIGLV && SIGLV.sym === S.sym)) {
       x.save(); x.beginPath(); x.rect(0, 0, pw + 2, ph); x.clip(); x.font = "700 10px Inter, sans-serif";
