@@ -1018,6 +1018,12 @@ html.lightbg body[data-tab="chart"] .top .bchip { filter: brightness(.6) saturat
 .dwpr button { flex: 1; aspect-ratio: 1; border-radius: 5px; border: 1px solid rgba(255,255,255,.12); padding: 0; } .dwpr button:active { transform: scale(.86); }
 .dwed-p { margin-top: 10px; padding: 10px; border-radius: 12px; background: #1e222d; }
 .dwed-tc { width: 34px !important; height: 30px !important; border-radius: 9px !important; border: 1px solid #4a4944 !important; background: #0c0b09 !important; color: #f2efe8; font-weight: 800; font-size: 15px; text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--tc, #fff); text-underline-offset: 3px; }
+
+.fbp .fbr { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+.fbp .fbr .sl { flex: none; }
+.fbp .fbn { flex: 1; height: 38px; border-radius: 11px; border: 1px solid #4a4944; background: #0c0b09; color: #f2efe8; padding: 0 12px; font-size: 14px; width: 100%; min-width: 0; }
+.fbp .fbpal { padding: 10px; margin: 2px 0 8px; border-radius: 12px; background: #1e222d; border: 1px solid #2f3442; }
+.fbp .sbox { max-height: 82vh; }
 </style>
 </head>
 <body>
@@ -1999,8 +2005,17 @@ var DRW = (function () {
   function palHtml() { return PDEEP.map(function (r, ri) { return "<div class='dwpr" + (ri === 2 ? " gap" : "") + "'>" + r.map(function (c) { return "<button type='button' data-p='" + c + "' style='background:" + c + "'></button>"; }).join("") + "</div>"; }).join(""); }
   function ctr(c) { var m = /^#([0-9a-f]{6})$/i.exec(String(c)); if (!m) { var t = document.createElement("canvas").getContext("2d"); t.fillStyle = c; m = /^#([0-9a-f]{6})$/i.exec(t.fillStyle); } if (!m) return "#fff"; var r = parseInt(m[1].substr(0, 2), 16), g = parseInt(m[1].substr(2, 2), 16), b = parseInt(m[1].substr(4, 2), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#0b0d12" : "#ffffff"; }
   window.ICTCTR = ctr;
-  function ld() { if (store) return store; try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; } Object.keys(store).forEach(function (k) { (store[k] || []).forEach(function (o) { if (LEG[o.c]) o.c = LEG[o.c]; }); }); return store; }
-  function sv() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+  function ld() { if (store) return store; try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; } Object.keys(store).forEach(function (k) { (store[k] || []).forEach(function (o) { if (LEG[o.c]) o.c = LEG[o.c]; }); }); HLAST = JSON.stringify(store); return store; }
+  var PK = "ictDrawPref", PREF = {}, HIS = [], HRE = [], HLAST = null;
+  try { PREF = JSON.parse(localStorage.getItem(PK) || "{}") || {}; } catch (e) { PREF = {}; }
+  function savePref() { try { localStorage.setItem(PK, JSON.stringify(PREF)); } catch (e) {} }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+  function sv() { var j = JSON.stringify(store); try { localStorage.setItem(KEY, j); } catch (e) {} if (HLAST !== null && j !== HLAST) { HIS.push(HLAST); if (HIS.length > 40) HIS.shift(); HRE = []; } HLAST = j; }
+  function undoH() { if (!HIS.length) return false; HRE.push(HLAST); HLAST = HIS.pop(); store = JSON.parse(HLAST); persist(); return true; }
+  function redoH() { if (!HRE.length) return false; HIS.push(HLAST); HLAST = HRE.pop(); store = JSON.parse(HLAST); persist(); return true; }
+  var FDEF = [[0, "#787B86", 1], [0.236, "#F23645", 1], [0.382, "#FF9800", 1], [0.5, "#4CAF50", 1], [0.618, "#089981", 1], [0.786, "#00BCD4", 1], [1, "#787B86", 1], [1.272, "#9C27B0", 0], [1.618, "#2962FF", 0], [2.618, "#E91E63", 0], [3.618, "#673AB7", 0]].map(function (q) { return { v: q[0], c: q[1], on: q[2] }; });
+  function fibL(ob) { return ob.fl || (PREF.fib && PREF.fib.fl) || FDEF; }
+  function mkn(ob) { if (PREF.tc) ob.tc = PREF.tc; if (PREF.fs) ob.fs = PREF.fs; if (PREF.bd) ob.bd = 1; if (ob.k === "fb" && PREF.fib) { var f = PREF.fib; ob.fl = JSON.parse(JSON.stringify(f.fl)); ["fp", "fbg", "ftl", "fr", "ext"].forEach(function (k) { if (f[k] !== undefined) ob[k] = f[k]; }); } return ob; }
   function list(sym) { var s = ld(); return s[sym] || (s[sym] = []); }
   function nid() { return Date.now().toString(36) + (uid++); }
   var IC = {
@@ -2011,6 +2026,7 @@ var DRW = (function () {
     ext: "<path d='M4 17L20 7M16 5l4 2-2 4'/>",
     mag: "<path d='M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3z'/><path d='M6 7h4M14 7h4'/>", note: "<path d='M5 5h14v10H10l-4 4v-4H5z'/>",
     vt: "<path d='M4 4h16'/><path d='M12 8v12M9 11l3-3 3 3'/>", vm: "<path d='M4 12h16'/><path d='M12 4v5M9 6l3 3 3-3M12 20v-5M9 18l3-3 3 3'/>", vb: "<path d='M4 20h16'/><path d='M12 4v12M9 13l3 3 3-3'/>",
+    gear: "<circle cx='12' cy='12' r='3'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1'/>", undo: "<path d='M9 14L4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/>", redo: "<path d='M15 14l5-5-5-5'/><path d='M20 9H10a6 6 0 0 0 0 12h3'/>",
     al: "<path d='M4 6h16M4 12h10M4 18h14'/>", ac: "<path d='M4 6h16M7 12h10M5 18h14'/>", ar: "<path d='M4 6h16M10 12h10M6 18h14'/>"
   };
   function svg(n) { return "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + IC[n] + "</svg>"; }
@@ -2021,7 +2037,7 @@ var DRW = (function () {
 
   try { if (document.fonts && document.fonts.load) document.fonts.load("500 12px 'Be Vietnam Pro'").then(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }); } catch (e) {}
   function create(o) {
-    var pp = null, ppT = 'c', I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: COLORS[0], cs: null, cp: null, mag: 1 }, tb = null, ab = null, hb = null, hidden = false;
+    var pp = null, ppT = 'c', I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: PREF.c || COLORS[0], cs: null, cp: null, mag: 1 }, tb = null, ab = null, hb = null, hidden = false;
     try { var mv = localStorage.getItem(MK); if (mv !== null) I.mag = +mv || 0; } catch (e) {}
     try { hidden = localStorage.getItem(HK) === "1"; } catch (e) {}
     function L() { return list(o.sym()); }
@@ -2089,21 +2105,23 @@ var DRW = (function () {
         x.globalAlpha = .1; x.fillRect(rx, ry, rw, rh); x.globalAlpha = 1; x.lineWidth = 1; x.strokeRect(Math.round(rx) + .5, Math.round(ry) + .5, Math.round(rx + rw) - Math.round(rx), Math.round(ry + rh) - Math.round(ry));
       } else if (ob.k === "tx") {
         x.font = NF(ob); var fz = ob.fs || 12, lh2 = fz * 1.32, tl = String(ob.tx || "").split("\n"), bh = tl.length * lh2 + 10, tw = 18; tl.forEach(function (t) { tw = Math.max(tw, x.measureText(t).width + 18); });
-        x.fillStyle = "rgba(14,12,9,.9)"; x.beginPath(); if (x.roundRect) x.roundRect(a.x, a.y - bh / 2, tw, bh, 8); else x.rect(a.x, a.y - bh / 2, tw, bh); x.fill(); x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 1; x.stroke(); x.globalAlpha = 1;
+        x.fillStyle = "rgba(14,12,9,.9)"; var tbx = Math.round(a.x) + .5, tby = Math.round(a.y - bh / 2) + .5; x.beginPath(); if (x.roundRect) x.roundRect(tbx, tby, tw, bh, 8); else x.rect(tbx, tby, tw, bh); x.fill(); x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 1; x.stroke(); x.globalAlpha = 1;
         x.fillStyle = c; tl.forEach(function (t, i) { x.fillText(t, a.x + 9, a.y - bh / 2 + 5 + lh2 * (i + 1) - fz * .3); });
       } else if (ob.k === "fb") {
-        var v0 = ob.p[0].v, v1 = (ob.p[1] || ob.p[0]).v, xl = Math.min(a.x, b.x), xr = ob.ext ? pw : Math.max(a.x, b.x), prev = null;
-        for (i = 0; i < FIB.length; i++) {
-          var pr = v1 - (v1 - v0) * FIB[i], y = m.ty(pr);
-          if (prev !== null && i % 2 === 1) { x.globalAlpha = .07; x.fillRect(xl, Math.min(prev, y), xr - xl, Math.abs(y - prev)); x.globalAlpha = 1; }
-          x.lineWidth = 1; x.globalAlpha = FIB[i] === 0 || FIB[i] === 1 ? 1 : .7; x.beginPath(); x.moveTo(xl, y); x.lineTo(xr, y); x.stroke(); x.globalAlpha = 1;
-          x.fillText(FIB[i] + " (" + m.fmt(pr) + ")", xl + 3, y - 3); prev = y;
-        }
-        x.setLineDash([3, 3]); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.setLineDash([]);
+        var v0 = ob.p[0].v, v1 = (ob.p[1] || ob.p[0]).v, xl = Math.round(Math.min(a.x, b.x)), xr = Math.round(ob.ext ? pw : Math.max(a.x, b.x)), prev = null, prevC = null, fl = fibL(ob);
+        x.font = "10.5px Inter, sans-serif"; x.lineWidth = 1;
+        fl.forEach(function (lv) {
+          if (!lv.on) return;
+          var pr = ob.fr ? v0 - (v0 - v1) * lv.v : v1 - (v1 - v0) * lv.v, y = Math.round(m.ty(pr)) + .5;
+          if (prev !== null && ob.fbg !== 0) { x.globalAlpha = .13; x.fillStyle = lv.c; x.fillRect(xl, Math.min(prev, y), xr - xl, Math.abs(y - prev)); x.globalAlpha = 1; }
+          x.strokeStyle = lv.c; x.beginPath(); x.moveTo(xl, y); x.lineTo(xr, y); x.stroke();
+          x.fillStyle = lv.c; x.textAlign = "left"; x.fillText(lv.v + (ob.fp !== 0 ? " (" + m.fmt(pr) + ")" : ""), xl + 4, y - 4); prev = y;
+        });
+        if (ob.ftl !== 0) { x.strokeStyle = c; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.setLineDash([]); }
       } else if (ob.k === "ms") {
         var up = ob.p[1].v >= ob.p[0].v, col = up ? "#79c9a1" : "#df8a94", rx2 = Math.min(a.x, b.x), ry2 = Math.min(a.y, b.y);
         x.fillStyle = col; x.strokeStyle = col; x.globalAlpha = .13; x.fillRect(rx2, ry2, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); x.globalAlpha = 1;
-        x.lineWidth = 1; x.setLineDash([4, 3]); x.strokeRect(rx2, ry2, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); x.setLineDash([]);
+        x.lineWidth = 1; x.setLineDash([4, 3]); x.strokeRect(Math.round(rx2) + .5, Math.round(ry2) + .5, Math.round(rx2 + Math.abs(b.x - a.x)) - Math.round(rx2), Math.round(ry2 + Math.abs(b.y - a.y)) - Math.round(ry2)); x.setLineDash([]);
         x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
         var ang = Math.atan2(b.y - a.y, b.x - a.x); x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - 9 * Math.cos(ang - .4), b.y - 9 * Math.sin(ang - .4)); x.lineTo(b.x - 9 * Math.cos(ang + .4), b.y - 9 * Math.sin(ang + .4)); x.closePath(); x.fill();
         var d = ob.p[1].v - ob.p[0].v, pc = d / ob.p[0].v * 100, nb = Math.round(m.ix(ob.p[1].t) - m.ix(ob.p[0].t)), tx = (pc >= 0 ? "+" : "") + pc.toFixed(2) + "% · " + (d >= 0 ? "+" : "") + m.fmt(d) + " · " + Math.abs(nb) + " nến · " + dur(ob.p[1].t - ob.p[0].t);
@@ -2138,7 +2156,7 @@ var DRW = (function () {
       if (k === "vl") return Math.abs(px - a.x) < T;
       if (k === "rc" || k === "ms") { var x0 = Math.min(a.x, b.x) - 8, x1 = Math.max(a.x, b.x) + 8, y0 = Math.min(a.y, b.y) - 8, y1 = Math.max(a.y, b.y) + 8; return px >= x0 && px <= x1 && py >= y0 && py <= y1; }
       if (k === "tx") { var tl2 = String(ob.tx || "").split("\n"), ml = 0; tl2.forEach(function (t) { ml = Math.max(ml, t.length); }); return px >= a.x - 6 && px <= a.x + 20 + ml * 7.2 * (ob.fs || 12) / 12 && Math.abs(py - a.y) < 8 + tl2.length * (ob.fs || 12) * .7 + 4; };
-      if (k === "fb") { var xl = Math.min(a.x, b.x) - 8, xr = (ob.ext ? m.pw : Math.max(a.x, b.x)) + 8; if (px < xl || px > xr) return false; for (var i = 0; i < FIB.length; i++) if (Math.abs(py - m.ty(ob.p[1].v - (ob.p[1].v - ob.p[0].v) * FIB[i])) < T) return true; return segD(px, py, a, p[1]) < T; }
+      if (k === "fb") { var xl = Math.min(a.x, b.x) - 8, xr = (ob.ext ? m.pw : Math.max(a.x, b.x)) + 8; if (px < xl || px > xr) return false; var flh = fibL(ob); for (var i = 0; i < flh.length; i++) if (flh[i].on && Math.abs(py - m.ty(ob.fr ? ob.p[0].v - (ob.p[0].v - ob.p[1].v) * flh[i].v : ob.p[1].v - (ob.p[1].v - ob.p[0].v) * flh[i].v)) < T) return true; return segD(px, py, a, p[1]) < T; }
       return false;
     }
     function sideH(ob, m) {
@@ -2195,11 +2213,11 @@ var DRW = (function () {
         if (g.moved || !m) { R(); return true; }
         var cp = I.cp || sn(I.cs.x, I.cs.y, m), pt = qs(cp, m);
         if (ONE[I.tool]) {
-          var ob = { id: nid(), k: I.tool, p: [pt], c: I.col };
+          var ob = mkn({ id: nid(), k: I.tool, p: [pt], c: I.col });
           if (I.tool === "tx") { ob.tx = ""; finish(ob); openEd(ob, true); return true; }
           finish(ob); return true;
         }
-        if (!I.cur) { I.cur = { id: nid(), k: I.tool, p: [pt, pt], c: I.col }; hintBar(); R(); return true; }
+        if (!I.cur) { I.cur = mkn({ id: nid(), k: I.tool, p: [pt, pt], c: I.col }); hintBar(); R(); return true; }
         I.cur.p[1] = pt; finish(I.cur); return true;
       }
       sv(); R(); return true;
@@ -2212,13 +2230,13 @@ var DRW = (function () {
       var host = o.el, pen = document.createElement("button");
       pen.type = "button"; pen.className = "dwpen"; pen.setAttribute("aria-label", "Công cụ vẽ"); pen.innerHTML = svg("pen"); host.appendChild(pen);
       tb = document.createElement("div"); tb.className = "dwtb"; tb.hidden = true;
-      tb.setAttribute("data-new", "1"); tb.innerHTML = TOOLS.map(function (t) { return btn("dwt" + (t[0] === "sel" ? " on" : ""), t[1], t[0], "data-t='" + t[0] + "'"); }).join("") + "<i class='dws'></i>" + btn("dwe", "Nam châm", "mag", "data-a='mag'") + btn("dwe", "Ẩn/hiện nét vẽ", "eye", "data-a='eye'") + btn("dwe", "Xoá hết nét vẽ của mã này", "del", "data-a='clr'") + btn("dwe", "Đóng", "x", "data-a='close'");
+      tb.setAttribute("data-new", "1"); tb.innerHTML = TOOLS.map(function (t) { return btn("dwt" + (t[0] === "sel" ? " on" : ""), t[1], t[0], "data-t='" + t[0] + "'"); }).join("") + "<i class='dws'></i>" + btn("dwe", "Nam châm", "mag", "data-a='mag'") + btn("dwe", "Ẩn/hiện nét vẽ", "eye", "data-a='eye'") + btn("dwe", "Hoàn tác", "undo", "data-a='undo'") + btn("dwe", "Làm lại", "redo", "data-a='redo'") + btn("dwe", "Xoá hết nét vẽ của mã này", "del", "data-a='clr'") + btn("dwe", "Đóng", "x", "data-a='close'");
       host.appendChild(tb);
       ab = document.createElement("div"); ab.className = "dwab"; ab.hidden = true;
-      ab.innerHTML = COLORS.map(function (c) { return "<button type='button' class='dwc' style='background:" + c + "' data-c='" + c + "' aria-label='Màu'></button>"; }).join("") + "<button type='button' class='dwc dwcp' data-a='pal' aria-label='Bảng màu'></button><button type='button' class='dwx dwtc' data-a='palt' title='Màu chữ' aria-label='Màu chữ'>A</button><i class='dwbr'></i><button type='button' class='dwx' data-a='note' title='Ghi chú'>" + svg("note") + "</button><button type='button' class='dwx' data-a='al-l' title='Chữ bên trái'>" + svg("al") + "</button><button type='button' class='dwx' data-a='al-c' title='Chữ ở giữa'>" + svg("ac") + "</button><button type='button' class='dwx' data-a='al-r' title='Chữ bên phải'>" + svg("ar") + "</button><button type='button' class='dwx dwfs' data-a='fs-' title='Chữ nhỏ lại'>A<small>−</small></button><button type='button' class='dwx dwfs' data-a='fs+' title='Chữ to lên'>A<small>+</small></button><i class='dwbr'></i><button type='button' class='dwx' data-a='nv-t' title='Chữ phía trên nét'>" + svg("vt") + "</button><button type='button' class='dwx' data-a='nv-m' title='Chữ ngay trên nét (giữa)'>" + svg("vm") + "</button><button type='button' class='dwx' data-a='nv-b' title='Chữ phía dưới nét'>" + svg("vb") + "</button><button type='button' class='dwx' data-a='ext' title='Kéo dài'>" + svg("ext") + "</button><button type='button' class='dwx' data-a='del' title='Xoá'>" + svg("del") + "</button>";
+      ab.innerHTML = COLORS.map(function (c) { return "<button type='button' class='dwc' style='background:" + c + "' data-c='" + c + "' aria-label='Màu'></button>"; }).join("") + "<button type='button' class='dwc dwcp' data-a='pal' aria-label='Bảng màu'></button><button type='button' class='dwx dwtc' data-a='palt' title='Màu chữ' aria-label='Màu chữ'>A</button><i class='dwbr'></i><button type='button' class='dwx' data-a='fbset' title='Cài đặt Fibonacci' hidden>" + svg("gear") + "</button><button type='button' class='dwx' data-a='undo' title='Hoàn tác'>" + svg("undo") + "</button><button type='button' class='dwx' data-a='note' title='Ghi chú'>" + svg("note") + "</button><button type='button' class='dwx' data-a='al-l' title='Chữ bên trái'>" + svg("al") + "</button><button type='button' class='dwx' data-a='al-c' title='Chữ ở giữa'>" + svg("ac") + "</button><button type='button' class='dwx' data-a='al-r' title='Chữ bên phải'>" + svg("ar") + "</button><button type='button' class='dwx dwfs' data-a='fs-' title='Chữ nhỏ lại'>A<small>−</small></button><button type='button' class='dwx dwfs' data-a='fs+' title='Chữ to lên'>A<small>+</small></button><i class='dwbr'></i><button type='button' class='dwx' data-a='nv-t' title='Chữ phía trên nét'>" + svg("vt") + "</button><button type='button' class='dwx' data-a='nv-m' title='Chữ ngay trên nét (giữa)'>" + svg("vm") + "</button><button type='button' class='dwx' data-a='nv-b' title='Chữ phía dưới nét'>" + svg("vb") + "</button><button type='button' class='dwx' data-a='ext' title='Kéo dài'>" + svg("ext") + "</button><button type='button' class='dwx' data-a='del' title='Xoá'>" + svg("del") + "</button>";
       host.appendChild(ab);
       pp = document.createElement('div'); pp.className = 'dwpp'; pp.hidden = true; pp.innerHTML = palHtml(); host.appendChild(pp);
-      pp.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-p]'); var ob = I.sel && find(I.sel); if (!b || !ob) return; ob[ppT] = b.getAttribute('data-p'); if (ppT === 'c') I.col = ob.c; sv(); pp.hidden = true; syncAb(); R(); });
+      pp.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-p]'); var ob = I.sel && find(I.sel); if (!b || !ob) return; ob[ppT] = b.getAttribute('data-p'); if (ppT === 'c') { I.col = ob.c; PREF.c = ob.c; delete PREF.tc; } else { PREF.tc = ob.tc; } savePref(); sv(); pp.hidden = true; syncAb(); R(); });
       hb = document.createElement("div"); hb.className = "dwhint"; hb.hidden = true; hb.innerHTML = "<span></span><button type='button' aria-label='Huỷ'>" + svg("x") + "</button>"; host.appendChild(hb);
       hb.lastChild.addEventListener("click", function () { setTool("sel"); R(); });
       pen.addEventListener("click", function () { setOpen(!I.open); });
@@ -2228,21 +2246,50 @@ var DRW = (function () {
         if (a === "close") setOpen(false);
         else if (a === "mag") { I.mag = (I.mag + 1) % 3; try { localStorage.setItem(MK, String(I.mag)); } catch (z) {} syncMag(); hint("Nam châm: " + ["tắt", "nhẹ", "mạnh"][I.mag]); R(); }
         else if (a === "eye") { hidden = !hidden; try { localStorage.setItem(HK, hidden ? "1" : "0"); } catch (z) {} hint(hidden ? "Đã ẩn nét vẽ" : "Đã hiện nét vẽ"); R(); }
+        else if (a === "undo" || a === "redo") { doUR(a === "undo"); }
         else if (a === "clr") { if (L().length && window.confirm("Xoá hết " + L().length + " nét vẽ của mã này?")) { ld()[o.sym()] = []; sv(); I.sel = null; syncAb(); R(); } }
       });
       ab.addEventListener("click", function (ev) {
         var b = ev.target.closest("button"); if (!b) return; var ob = I.sel && find(I.sel); if (!ob) return; var c = b.getAttribute("data-c"), a = b.getAttribute("data-a");
         if (pp && a !== 'pal' && a !== 'palt') pp.hidden = true;
-        if (c) { ob.c = c; delete ob.tc; I.col = c; sv(); syncAb(); R(); }
+        if (c) { ob.c = c; delete ob.tc; I.col = c; PREF.c = c; delete PREF.tc; savePref(); sv(); syncAb(); R(); }
         else if (a === 'pal' || a === 'palt') { var tgt = a === 'pal' ? 'c' : 'tc'; if (!pp.hidden && ppT === tgt) { pp.hidden = true; } else { ppT = tgt; pp.hidden = false; pp.classList.remove('in'); void pp.offsetWidth; pp.classList.add('in'); } }
         else if (a === "note") { openEd(ob, false); }
+        else if (a === "undo") { doUR(true); }
+        else if (a === "fbset") { openFb(ob); }
         else if (a && a.indexOf("al-") === 0) { ob.na = a.slice(3); sv(); syncAb(); R(); }
-        else if (a === "fs-" || a === "fs+") { ob.fs = Math.max(9, Math.min(28, (ob.fs || 12) + (a === "fs+" ? 2 : -2))); sv(); syncAb(); R(); hint("Cỡ chữ " + ob.fs); }
+        else if (a === "fs-" || a === "fs+") { ob.fs = Math.max(9, Math.min(28, (ob.fs || 12) + (a === "fs+" ? 2 : -2))); PREF.fs = ob.fs; savePref(); sv(); syncAb(); R(); hint("Cỡ chữ " + ob.fs); }
         else if (a && a.indexOf("nv-") === 0) { ob.nv = a.slice(3); sv(); syncAb(); R(); }
         else if (a === "ext") { ob.ext = !ob.ext; sv(); syncAb(); R(); }
         else if (a === "del") { var arr = L(); arr.splice(arr.indexOf(ob), 1); sv(); I.sel = null; syncAb(); R(); }
       });
       [pen, tb, ab, hb].forEach(function (el) { ["pointerdown", "pointerup", "pointermove", "wheel"].forEach(function (n) { el.addEventListener(n, function (e) { e.stopPropagation(); }); }); });
+    }
+    function doUR(un) { var ok = un ? undoH() : redoH(); if (!ok) { hint(un ? "Không còn gì để hoàn tác" : "Không còn gì để làm lại"); return; } if (I.sel && !find(I.sel)) I.sel = null; I.cur = null; syncAb(); R(); hint(un ? "Đã hoàn tác" : "Đã làm lại"); }
+    function openFb(ob) {
+      if (document.getElementById("fbp")) return; var snap = JSON.stringify(ob), W = ob.fl ? JSON.parse(JSON.stringify(ob.fl)) : JSON.parse(JSON.stringify(fibL(ob))), openI = -1, ov = document.createElement("div"); ov.id = "fbp"; ov.className = "sty fbp"; ob.fl = W;
+      function opt(k, lab) { var on = (k === "ext" || k === "fr") ? !!ob[k] : ob[k] !== 0; return "<label class='sr'><input type='checkbox' data-o='" + k + "'" + (on ? " checked" : "") + "><i></i><span>" + lab + "</span></label>"; }
+      function render() {
+        var rows = W.map(function (lv, i) { return "<div class='fbr'><label class='sl'><input type='checkbox' data-i='" + i + "'" + (lv.on ? " checked" : "") + "><i></i></label><input class='fbn' type='number' step='0.001' inputmode='decimal' data-n='" + i + "' value='" + lv.v + "'><button type='button' class='ssw' data-s='" + i + "'><b style='background:" + lv.c + "'></b></button></div>" + (openI === i ? "<div class='fbpal'>" + palHtml() + "</div>" : ""); }).join("");
+        ov.innerHTML = "<div class='sbox'><div class='sh'><b>Cài đặt Fibonacci</b><button class='sx' data-a='x'>✕</button></div><div class='sg'>CÁC MỨC</div>" + rows + "<div class='sg'>TÙY CHỌN</div>" + opt("fp", "Hiện giá cạnh mức") + opt("fbg", "Tô nền giữa các mức") + opt("ftl", "Đường nối hai điểm") + opt("ext", "Kéo dài sang phải") + opt("fr", "Đảo chiều") + "<div class='sfo'><button class='sb2' data-a='rs'>Mặc định</button><span style='flex:1'></span><button class='sb2' data-a='x'>Hủy bỏ</button><button class='sb2 ok' data-a='ok'>Ok</button></div></div>";
+      }
+      function keep() { var bx = ov.querySelector(".sbox"), sc = bx ? bx.scrollTop : 0; render(); ov.querySelector(".sbox").scrollTop = sc; R(); }
+      function close() { ov.classList.add("out"); setTimeout(function () { ov.remove(); }, 200); }
+      ov.addEventListener("click", function (e) {
+        var t = e.target, pc = t.closest("button[data-p]"), sw = t.closest("[data-s]"), a = t.closest("[data-a]");
+        if (pc && openI >= 0) { W[openI].c = pc.getAttribute("data-p"); openI = -1; keep(); return; }
+        if (sw) { var i = +sw.getAttribute("data-s"); openI = openI === i ? -1 : i; keep(); return; }
+        if (!a) return; var ac = a.getAttribute("data-a");
+        if (ac === "x") { var old = JSON.parse(snap); Object.keys(ob).forEach(function (k) { delete ob[k]; }); Object.keys(old).forEach(function (k) { ob[k] = old[k]; }); R(); close(); }
+        else if (ac === "ok") { PREF.fib = { fl: JSON.parse(JSON.stringify(W)), fp: ob.fp, fbg: ob.fbg, ftl: ob.ftl, fr: ob.fr, ext: ob.ext }; Object.keys(PREF.fib).forEach(function (k) { if (PREF.fib[k] === undefined) delete PREF.fib[k]; }); savePref(); sv(); syncAb(); R(); close(); }
+        else if (ac === "rs") { W = JSON.parse(JSON.stringify(FDEF)); ob.fl = W; ["fp", "fbg", "ftl", "fr"].forEach(function (k) { delete ob[k]; }); delete ob.ext; openI = -1; keep(); }
+      });
+      ov.addEventListener("change", function (e) {
+        var t = e.target; if (t.hasAttribute("data-i")) { W[+t.getAttribute("data-i")].on = t.checked ? 1 : 0; R(); }
+        else if (t.hasAttribute("data-n")) { var v = parseFloat(t.value); if (isFinite(v)) W[+t.getAttribute("data-n")].v = v; R(); }
+        else if (t.hasAttribute("data-o")) { var k = t.getAttribute("data-o"); if (k === "ext" || k === "fr") ob[k] = t.checked; else ob[k] = t.checked ? 1 : 0; R(); }
+      });
+      render(); document.body.appendChild(ov);
     }
     function setOpen(v) { build(); I.open = v; if (v) { tb.hidden = false; tb.classList.remove("out"); tb.classList.remove("in"); void tb.offsetWidth; tb.classList.add("in"); } else if (!tb.hidden) { tb.classList.remove("in"); tb.classList.add("out"); setTimeout(function () { if (!I.open) { tb.hidden = true; tb.classList.remove("out"); } }, 190); } if (!v) { I.sel = null; I.cur = null; I.pend = null; I.dg = null; setTool("sel"); } syncAb(); o.el.classList.toggle("dwon", v); R(); }
     function setTool(t) { build(); I.tool = t; I.pend = null; I.cur = null; I.cs = null; I.cp = null; Array.prototype.forEach.call(tb.querySelectorAll(".dwt"), function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); }); if (t !== "sel") { I.sel = null; syncAb(); } hintBar(); R(); }
@@ -2271,12 +2318,12 @@ var DRW = (function () {
       ta.oninput = function () { ob[key] = ta.value; R(); };
       ed.onclick = function (ev) {
         var b = ev.target.closest("button"); if (!b) return; var a = b.getAttribute("data-e");
-        if (b.hasAttribute('data-p')) { ob.tc = b.getAttribute('data-p'); ed.querySelector('.dwed-p').hidden = true; sync(); R(); return; }
+        if (b.hasAttribute('data-p')) { ob.tc = b.getAttribute('data-p'); PREF.tc = ob.tc; savePref(); ed.querySelector('.dwed-p').hidden = true; sync(); R(); return; }
         if (a === 'tcb') { var pd = ed.querySelector('.dwed-p'); pd.hidden = !pd.hidden; return; }
         if (a === "x") close(false); else if (a === "ok") close(true);
         else if (a === "del") { ta.value = ""; ob[key] = ""; close(true); }
-        else if (a === "s+" || a === "s-") { ob.fs = Math.max(9, Math.min(32, (ob.fs || 12) + (a === "s+" ? 2 : -2))); sync(); R(); }
-        else if (a === "b") { ob.bd = !ob.bd; sync(); R(); }
+        else if (a === "s+" || a === "s-") { ob.fs = Math.max(9, Math.min(32, (ob.fs || 12) + (a === "s+" ? 2 : -2))); PREF.fs = ob.fs; savePref(); sync(); R(); }
+        else if (a === "b") { ob.bd = !ob.bd; if (ob.bd) PREF.bd = 1; else delete PREF.bd; savePref(); sync(); R(); }
       };
       setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (z) {} }, 60);
     }
@@ -2286,7 +2333,7 @@ var DRW = (function () {
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=nv-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "nv-" + (ob.nv || "t")); });
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=al-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "al-" + (ob.na || "c")); });
       Array.prototype.forEach.call(ab.querySelectorAll(".dwfs"), function (b) { b.hidden = !(ob.k === "tx" || ob.nt); });
-      var ex = ab.querySelector("[data-a=ext]"); ex.hidden = !(ob.k === "tl" || ob.k === "fb"); ex.classList.toggle("on", !!ob.ext);
+      var fbs = ab.querySelector('[data-a=fbset]'); if (fbs) fbs.hidden = ob.k !== 'fb'; var ex = ab.querySelector("[data-a=ext]"); ex.hidden = !(ob.k === "tl" || ob.k === "fb"); ex.classList.toggle("on", !!ob.ext);
     }
     build(); syncMag();
     function axis(x, aw, pw, ph) {
@@ -2312,7 +2359,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.58";
+  var VER = "2026-11-28.59";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
