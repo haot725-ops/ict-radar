@@ -2044,7 +2044,7 @@ var DRW = (function () {
 
   try { if (document.fonts && document.fonts.load) document.fonts.load("500 12px 'Be Vietnam Pro'").then(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }); } catch (e) {}
   function create(o) {
-    var pp = null, ppT = 'c', I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: PREF.c || COLORS[0], cs: null, cp: null, mag: 1 }, tb = null, ab = null, hb = null, hidden = false;
+    var pp = null, ppT = 'c', I = { tool: "sel", open: false, sel: null, cur: null, pend: null, dg: null, col: PREF.c || COLORS[0], cs: null, cp: null, mag: 1, pinfo: null }, tb = null, ab = null, hb = null, hidden = false;
     try { var mv = localStorage.getItem(MK); if (mv !== null) I.mag = +mv || 0; } catch (e) {}
     try { hidden = localStorage.getItem(HK) === "1"; } catch (e) {}
     function L() { return list(o.sym()); }
@@ -2132,9 +2132,11 @@ var DRW = (function () {
         var rr0 = Math.abs(e0 - slv) > 1e-12 ? Math.abs(tpv - e0) / Math.abs(e0 - slv) : 0, pcT = (tpv - e0) / e0 * 100, pcS = (slv - e0) / e0 * 100;
         x.font = "600 10.5px Inter, sans-serif"; x.textAlign = "left";
         function pill(tx2, yy, col, below) { var w2 = x.measureText(tx2).width + 12, px2 = Math.max(2, Math.min(pw - w2 - 2, (xa + xb) / 2 - w2 / 2)), py2 = below ? yy + 4 : yy - 20; if (py2 < 52) py2 = yy + 4; x.fillStyle = col; x.beginPath(); if (x.roundRect) x.roundRect(px2, py2, w2, 16, 5); else x.rect(px2, py2, w2, 16); x.fill(); x.fillStyle = "#fff"; x.fillText(tx2, px2 + 6, py2 + 12); }
+        if (sel && I.pinfo === ob.id) {
         pill("Mục tiêu " + m.fmt(tpv) + " (" + (pcT >= 0 ? "+" : "") + pcT.toFixed(2) + "%)", yTP, TPC, tpv < e0);
         pill("Cắt lỗ " + m.fmt(slv) + " (" + (pcS >= 0 ? "+" : "") + pcS.toFixed(2) + "%)", ySL, SLC, slv < e0);
         pill((ob.k === "lp" ? "Mua" : "Bán") + " · Tỉ lệ 1:" + rr0.toFixed(2), yE, "#5D606B", Math.abs(yTP - yE) < Math.abs(ySL - yE) ? tpv < e0 : slv < e0);
+        }
       } else if (ob.k === "ms") {
         var up = ob.p[1].v >= ob.p[0].v, col = up ? "#79c9a1" : "#df8a94", rx2 = Math.min(a.x, b.x), ry2 = Math.min(a.y, b.y);
         x.fillStyle = col; x.strokeStyle = col; x.globalAlpha = .13; x.fillRect(rx2, ry2, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); x.globalAlpha = 1;
@@ -2152,7 +2154,7 @@ var DRW = (function () {
     function render(x) {
       var m = M(); if (!m || hidden) { I.tags = []; return; }
       I.tags = [];
-      x.save(); L().forEach(function (ob) { paint(x, ob, m, ob.id === I.sel && I.open); if ((ob.k === "hl" || ob.k === "hr") && ob.p[0]) I.tags.push({ y: Math.round(P(ob.p[0], m).y) + .5, t: m.fmt(ob.p[0].v), c: ob.c, d: 1 }); });
+      x.save(); L().forEach(function (ob) { paint(x, ob, m, ob.id === I.sel); if ((ob.k === "hl" || ob.k === "hr") && ob.p[0]) I.tags.push({ y: Math.round(P(ob.p[0], m).y) + .5, t: m.fmt(ob.p[0].v), c: ob.c, d: 1 }); });
       if (I.cur) paint(x, I.cur, m, true);
       if (I.open && I.tool !== "sel") {
         if (!I.cs) I.cs = { x: m.pw / 2, y: m.ph / 2 };
@@ -2193,17 +2195,17 @@ var DRW = (function () {
       if (!hb) return; var on = I.open && I.tool !== "sel"; hb.hidden = !on; if (!on) return;
       hb.firstChild.textContent = ONE[I.tool] ? "Kéo để di chuyển con trỏ · chạm để đặt" : (I.cur ? "2 của 2 · kéo để di chuyển · chạm đặt điểm cuối" : "1 của 2 · kéo để di chuyển · chạm đặt điểm đầu");
     }
-    function finish(ob) { L().push(ob); sv(); I.cur = null; setTool("sel"); I.sel = ob.id; syncAb(); R(); }
+    function finish(ob) { L().push(ob); sv(); I.cur = null; setTool("sel"); I.sel = ob.id; I.pinfo = null; syncAb(); R(); }
     function down(e, p) {
-      if (!I.open) return false; var m = M(); if (!m) return false;
+      if (!I.open && (hidden || !L().length)) return false; var m = M(); if (!m) return false;
       if (ed && !ed.hidden) { var okb = ed.querySelector("[data-e=ok]"); if (okb) okb.click(); }
       if (p.x > m.pw || p.y > m.ph) return false;
       if (I.tool !== "sel") { if (!I.cs) I.cs = { x: m.pw / 2, y: m.ph / 2 }; I.dg = { mode: "cur", lx: p.x, ly: p.y, sx: p.x, sy: p.y, moved: false }; return true; }
       /* chế độ chọn: ưu tiên chấm kéo của đối tượng đang chọn */
       var so = I.sel && find(I.sel), h = so ? hitHandle(so, p.x, p.y, m) : -1;
-      if (so && h >= 0) { I.dg = { mode: "handle", id: so.id, h: h, sx: p.x, sy: p.y }; R(); return true; }
+      if (so && h >= 0) { I.pinfo = so.id; I.dg = { mode: "handle", id: so.id, h: h, sx: p.x, sy: p.y }; R(); return true; }
       var a = L(), i;
-      for (i = a.length - 1; i >= 0; i--) if (hitBody(a[i], p.x, p.y, m)) { I.sel = a[i].id; I.dg = { mode: "move", id: a[i].id, sx: p.x, sy: p.y, orig: snapPts(a[i], m), slY: (a[i].k === "lp" || a[i].k === "sp") ? m.ty(slOf(a[i])) : null }; syncAb(); R(); return true; }
+      for (i = a.length - 1; i >= 0; i--) if (hitBody(a[i], p.x, p.y, m)) { I.sel = a[i].id; I.pinfo = a[i].id; I.dg = { mode: "move", id: a[i].id, sx: p.x, sy: p.y, orig: snapPts(a[i], m), slY: (a[i].k === "lp" || a[i].k === "sp") ? m.ty(slOf(a[i])) : null }; syncAb(); R(); return true; }
       if (I.sel) { I.sel = null; syncAb(); R(); }
       return false;
     }
@@ -2353,7 +2355,7 @@ var DRW = (function () {
       setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (z) {} }, 60);
     }
     function syncAb() {
-      if (!ab) return; var ob = I.open && I.sel && find(I.sel), was = ab.hidden; ab.hidden = !ob; if (!ob) return; if (was) { ab.classList.remove("in"); void ab.offsetWidth; ab.classList.add("in"); }
+      if (!ab) return; var ob = I.sel && find(I.sel), was = ab.hidden; ab.hidden = !ob; if (!ob) return; if (was) { ab.classList.remove("in"); void ab.offsetWidth; ab.classList.add("in"); }
       Array.prototype.forEach.call(ab.querySelectorAll(".dwc"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); }); var tcb = ab.querySelector('.dwtc'); if (tcb) { tcb.hidden = !(ob.k === 'tx' || ob.nt); tcb.style.color = ob.tc || ob.c; } if (pp && !ob) pp.hidden = true;
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=nv-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "nv-" + (ob.nv || "t")); });
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=al-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "al-" + (ob.na || "c")); });
@@ -2370,7 +2372,7 @@ var DRW = (function () {
         x.fillStyle = ctr(a.c); x.textAlign = "left"; x.fillText(a.t, pw + 4, a.y + 3.5);
       });
     }
-    return { axis: axis, render: render, down: down, move: move, up: up, busy: function () { return !!I.dg; }, active: function () { return I.open; }, deselect: function () { if (I.tool === "sel") setOpen(false); else if (I.sel) { I.sel = null; syncAb(); R(); } }, setOpen: setOpen, isOpen: function () { return I.open; } };
+    return { axis: axis, render: render, down: down, move: move, up: up, busy: function () { return !!I.dg; }, active: function () { return I.open || !!I.sel || (!hidden && L().length > 0); }, deselect: function () { if (!I.open) { if (I.sel) { I.sel = null; syncAb(); R(); } } else if (I.tool === "sel") setOpen(false); else if (I.sel) { I.sel = null; syncAb(); R(); } }, setOpen: setOpen, isOpen: function () { return I.open; } };
   }
   return { create: create, list: list };
 })();
@@ -2384,7 +2386,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.61";
+  var VER = "2026-11-29.63";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
