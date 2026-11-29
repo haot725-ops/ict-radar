@@ -2079,7 +2079,7 @@ var DRW = (function () {
       x.strokeStyle = c; x.fillStyle = c; x.lineWidth = 1.25; x.setLineDash([]); x.font = "11px Inter, sans-serif"; x.textAlign = "left";
       if (ob.k === "tl") {
         var e = b; if (ob.ext && Math.abs(b.x - a.x) > .5) { var s = (b.y - a.y) / (b.x - a.x), xe = b.x > a.x ? pw + 60 : -60; e = { x: xe, y: a.y + s * (xe - a.x) }; }
-        x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(e.x, e.y); x.stroke();
+        var ya = a.y, ye2 = e.y; if (Math.abs(ye2 - ya) < 1.2) { ya = ye2 = Math.round((ya + ye2) / 2) + .5; } x.lineWidth = 1; x.beginPath(); x.moveTo(a.x, ya); x.lineTo(e.x, ye2); x.stroke();
       } else if (ob.k === "hl" || ob.k === "hr") {
         var yy = Math.round(a.y) + .5; x.lineWidth = 1; x.beginPath(); x.moveTo(ob.k === "hr" ? a.x : 0, yy); x.lineTo(pw, yy); x.stroke();
       } else if (ob.k === "vl") {
@@ -2312,7 +2312,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.55";
+  var VER = "2026-11-28.56";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2929,7 +2929,7 @@ var DRW = (function () {
       var bodyW = bdv / d, bx = (cxd - bdv / 2) / d;
       if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || COL.up) : (STY.wd || COL.down); x.fillRect((cxd - wwd / 2) / d, yH, wwd / d, Math.max(0.6, yL - yH)); }
       if (STY.bo !== 0) { x.fillStyle = up ? (STY.bu || COL.up) : (STY.bd || COL.down); x.fillRect(bx, yT, bodyW, Math.max(1 / d, yB - yT)); }
-      if (STY.eo !== 0 && bdv >= 9 && yB - yT >= 3) { x.strokeStyle = up ? (STY.eu || "rgba(0,0,0,.6)") : (STY.ed || "rgba(0,0,0,.6)"); x.lineWidth = 1; x.strokeRect(bx + .5 / d, yT + .5 / d, bodyW - 1 / d, Math.max(1 / d, yB - yT - 1 / d)); }
+      if (STY.eo !== 0 && bdv >= 5 && yB - yT >= 3) { x.strokeStyle = up ? (STY.eu || shade(STY.bu || COL.up)) : (STY.ed || shade(STY.bd || COL.down)); x.lineWidth = 1; x.strokeRect(bx + .5 / d, yT + .5 / d, bodyW - 1 / d, Math.max(1 / d, yB - yT - 1 / d)); }
     }
     if (PLB.length && !(SIGLV && SIGLV.sym === S.sym)) {
       x.save(); x.beginPath(); x.rect(0, 0, pw + 2, ph); x.clip(); x.font = "700 10px Inter, sans-serif";
@@ -5290,6 +5290,13 @@ var DRW = (function () {
     window.ICTLB = LB;
     window.ICTHALO = bg ? "rgba(" + r + "," + g + "," + b + ",.88)" : null;
     document.documentElement.classList.toggle("lightbg", LB);
+  }
+  var SHC = {};
+  function shade(c) {
+    if (SHC[c]) return SHC[c];
+    var t = document.createElement("canvas").getContext("2d"); t.fillStyle = c; var h = t.fillStyle, m = /^#([0-9a-f]{6})$/i.exec(h), o = "rgba(0,0,0,.35)";
+    if (m) { var f = .68; o = "rgb(" + Math.round(parseInt(m[1].substr(0, 2), 16) * f) + "," + Math.round(parseInt(m[1].substr(2, 2), 16) * f) + "," + Math.round(parseInt(m[1].substr(4, 2), 16) * f) + ")"; }
+    return (SHC[c] = o);
   }
   function styApply() {
     colAdapt();
