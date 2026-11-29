@@ -2312,7 +2312,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.57";
+  var VER = "2026-11-28.58";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2923,12 +2923,12 @@ var DRW = (function () {
       });
     }
     var bdr = Math.max(1, Math.floor(d)), wkW = Math.min(Math.max(Math.floor(d), 1), Math.max(1, Math.floor(bw * d))), bdW;
-    (function () { var f = 2.5, t2 = 4, bsp = bw; if (bsp >= f && bsp <= t2) bdW = Math.floor(3 * d); else { var red = 1 - 0.2 * Math.atan(Math.max(t2 - bsp, 0) / (t2 - f)); bdW = Math.min(Math.floor(bsp * red * d), Math.floor(bsp * d)); } bdW = Math.max(Math.floor(d), bdW); if (bdW % 2 !== wkW % 2) bdW--; bdW = Math.max(1, bdW); })();
+    (function () { var f = 2.5, t2 = 4, bsp = bw; if (bsp >= f && bsp <= t2) bdW = Math.floor(3 * d); else { var red = 1 - 0.2 * Math.atan(Math.max(t2 - bsp, 0) / (t2 - f)); bdW = Math.min(Math.floor(bsp * red * d * (bsp > 4 ? 0.8 : 1)), Math.floor(bsp * d)); } if (bsp * d >= 8) bdW = Math.min(bdW, Math.floor(bsp * d) - 3); bdW = Math.max(Math.floor(d), bdW); if (bdW % 2 !== wkW % 2) bdW--; bdW = Math.max(1, bdW); })();
     var wkOff = Math.floor(wkW / 2), bdOff = Math.floor(bdW / 2);
     for (i = i0; i <= i1; i++) {
       var k = kc(i), up = (STY.pc && i > 0 && kc(i - 1)) ? k.c >= kc(i - 1).c : k.c >= k.o, cx = X(i);
       var yH = Y(k.h), yL = Y(k.l), yO = Y(k.o), yC = Y(k.c), yT = Math.min(yO, yC), yB = Math.max(yO, yC);
-      var cxd = Math.round(Math.round(cx * 1) * d), yHd = Math.round(yH * d), yLd = Math.round(yL * d), yTd = Math.round(yT * d), yBd = Math.max(Math.round(yB * d), Math.round(yT * d) + 1);
+      var cxd = Math.round(cx * d), yHd = Math.round(yH * d), yLd = Math.round(yL * d), yTd = Math.round(yT * d), yBd = Math.max(Math.round(yB * d), Math.round(yT * d) + 1);
       var bcl = up ? (STY.bu || COL.up) : (STY.bd || COL.down);
       if (STY.wo !== 0) { x.fillStyle = up ? (STY.wu || STY.bu || COL.up) : (STY.wd || STY.bd || COL.down); x.fillRect((cxd - wkOff) / d, yHd / d, wkW / d, Math.max(1, yLd - yHd) / d); }
       if (STY.bo !== 0 || STY.eo !== 0) {
