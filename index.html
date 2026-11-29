@@ -1024,6 +1024,11 @@ html.lightbg body[data-tab="chart"] .top .bchip { filter: brightness(.6) saturat
 .fbp .fbn { flex: 1; height: 38px; border-radius: 11px; border: 1px solid #4a4944; background: #0c0b09; color: #f2efe8; padding: 0 12px; font-size: 14px; width: 100%; min-width: 0; }
 .fbp .fbpal { padding: 10px; margin: 2px 0 8px; border-radius: 12px; background: #1e222d; border: 1px solid #2f3442; }
 .fbp .sbox { max-height: 82vh; }
+
+html.custbg body[data-tab="chart"] .top .bchip { background: none !important; box-shadow: none; padding: 0 4px; }
+html.lightbg body[data-tab="chart"] .top .bchip { filter: none; }
+html.lightbg body[data-tab="chart"] .top .bchip.neu { color: #8a5a00; } html.lightbg body[data-tab="chart"] .top .bchip.bull { color: #0a7a4f; } html.lightbg body[data-tab="chart"] .top .bchip.bear { color: #b3202c; }
+html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
 </style>
 </head>
 <body>
@@ -2026,12 +2031,14 @@ var DRW = (function () {
     ext: "<path d='M4 17L20 7M16 5l4 2-2 4'/>",
     mag: "<path d='M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3z'/><path d='M6 7h4M14 7h4'/>", note: "<path d='M5 5h14v10H10l-4 4v-4H5z'/>",
     vt: "<path d='M4 4h16'/><path d='M12 8v12M9 11l3-3 3 3'/>", vm: "<path d='M4 12h16'/><path d='M12 4v5M9 6l3 3 3-3M12 20v-5M9 18l3-3 3 3'/>", vb: "<path d='M4 20h16'/><path d='M12 4v12M9 13l3 3 3-3'/>",
+    lp: "<rect x='4' y='4' width='16' height='8' rx='1' fill='rgba(8,153,129,.35)'/><rect x='4' y='12' width='16' height='6' rx='1' fill='rgba(242,54,69,.3)'/>", sp: "<rect x='4' y='12' width='16' height='8' rx='1' fill='rgba(8,153,129,.35)'/><rect x='4' y='6' width='16' height='6' rx='1' fill='rgba(242,54,69,.3)'/>",
     gear: "<circle cx='12' cy='12' r='3'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1'/>", undo: "<path d='M9 14L4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/>", redo: "<path d='M15 14l5-5-5-5'/><path d='M20 9H10a6 6 0 0 0 0 12h3'/>",
     al: "<path d='M4 6h16M4 12h10M4 18h14'/>", ac: "<path d='M4 6h16M7 12h10M5 18h14'/>", ar: "<path d='M4 6h16M10 12h10M6 18h14'/>"
   };
   function svg(n) { return "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + IC[n] + "</svg>"; }
-  var TOOLS = [["sel", "Chọn / kéo"], ["tl", "Đường xu hướng"], ["hl", "Đường ngang"], ["hr", "Tia ngang (kéo dài sang phải)"], ["vl", "Đường dọc"], ["rc", "Hộp chữ nhật"], ["tx", "Ghi chú"], ["fb", "Fibonacci"], ["ms", "Đo khoảng cách"]];
+  var TOOLS = [["sel", "Chọn / kéo"], ["tl", "Đường xu hướng"], ["hl", "Đường ngang"], ["hr", "Tia ngang (kéo dài sang phải)"], ["vl", "Đường dọc"], ["rc", "Hộp chữ nhật"], ["tx", "Ghi chú"], ["fb", "Fibonacci"], ["ms", "Đo khoảng cách"], ["lp", "Vị thế mua"], ["sp", "Vị thế bán"]];
   var ONE = { hl: 1, hr: 1, vl: 1, tx: 1 };
+  function slOf(ob) { return ob.sl !== undefined ? ob.sl : 2 * ob.p[0].v - (ob.p[1] || ob.p[0]).v; }
   function segD(px, py, a, b) { var dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l)) : 0, qx = a.x + t * dx, qy = a.y + t * dy; return Math.hypot(px - qx, py - qy); }
   function dur(ms) { ms = Math.abs(ms); var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? d + "n " + h + "g" : h ? h + "g " + m + "p" : m + "p"; }
 
@@ -2054,7 +2061,7 @@ var DRW = (function () {
       if (c0) { var a = P(c0, m); if (Math.abs(r.y - a.y) < 8) { r = { x: r.x, y: a.y, ah: 1 }; } else if (Math.abs(r.x - a.x) < 8) { r = { x: a.x, y: r.y, av: 1 }; } }
       return r;
     }
-    function qs(cp, m) { var q = Q(cp.x, cp.y, m); if (cp.ah) q.v = I.cur.p[0].v; if (cp.av) q.t = I.cur.p[0].t; return q; }
+    function qs(cp, m) { var q = Q(cp.x, cp.y, m); if (cp.ah && I.tool !== "lp" && I.tool !== "sp") q.v = I.cur.p[0].v; if (cp.av) q.t = I.cur.p[0].t; return q; }
     function mag(x, y, m) {
       if (!I.mag || !m.cd) return { x: x, y: y };
       var k = m.cd(x); if (!k) return { x: x, y: y };
@@ -2118,6 +2125,16 @@ var DRW = (function () {
           x.fillStyle = lv.c; x.textAlign = "left"; x.fillText(lv.v + (ob.fp !== 0 ? " (" + m.fmt(pr) + ")" : ""), xl + 4, y - 4); prev = y;
         });
         if (ob.ftl !== 0) { x.strokeStyle = c; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.setLineDash([]); }
+      } else if (ob.k === "lp" || ob.k === "sp") {
+        var xa = Math.round(Math.min(a.x, b.x)), xb = Math.max(Math.round(Math.max(a.x, b.x)), xa + 30), e0 = ob.p[0].v, tpv = ob.p[1].v, slv = slOf(ob), yE = Math.round(a.y) + .5, yTP = Math.round(m.ty(tpv)) + .5, ySL = Math.round(m.ty(slv)) + .5, TPC = "#089981", SLC = "#F23645";
+        x.globalAlpha = .17; x.fillStyle = TPC; x.fillRect(xa, Math.min(yE, yTP), xb - xa, Math.abs(yTP - yE)); x.fillStyle = SLC; x.fillRect(xa, Math.min(yE, ySL), xb - xa, Math.abs(ySL - yE)); x.globalAlpha = 1;
+        x.lineWidth = 1; x.strokeStyle = TPC; x.beginPath(); x.moveTo(xa, yTP); x.lineTo(xb, yTP); x.stroke(); x.strokeStyle = SLC; x.beginPath(); x.moveTo(xa, ySL); x.lineTo(xb, ySL); x.stroke(); x.strokeStyle = "#787B86"; x.beginPath(); x.moveTo(xa, yE); x.lineTo(xb, yE); x.stroke();
+        var rr0 = Math.abs(e0 - slv) > 1e-12 ? Math.abs(tpv - e0) / Math.abs(e0 - slv) : 0, pcT = (tpv - e0) / e0 * 100, pcS = (slv - e0) / e0 * 100;
+        x.font = "600 10.5px Inter, sans-serif"; x.textAlign = "left";
+        function pill(tx2, yy, col, below) { var w2 = x.measureText(tx2).width + 12, px2 = Math.max(2, Math.min(pw - w2 - 2, (xa + xb) / 2 - w2 / 2)), py2 = below ? yy + 4 : yy - 20; if (py2 < 52) py2 = yy + 4; x.fillStyle = col; x.beginPath(); if (x.roundRect) x.roundRect(px2, py2, w2, 16, 5); else x.rect(px2, py2, w2, 16); x.fill(); x.fillStyle = "#fff"; x.fillText(tx2, px2 + 6, py2 + 12); }
+        pill("Mục tiêu " + m.fmt(tpv) + " (" + (pcT >= 0 ? "+" : "") + pcT.toFixed(2) + "%)", yTP, TPC, tpv < e0);
+        pill("Cắt lỗ " + m.fmt(slv) + " (" + (pcS >= 0 ? "+" : "") + pcS.toFixed(2) + "%)", ySL, SLC, slv < e0);
+        pill((ob.k === "lp" ? "Mua" : "Bán") + " · Tỉ lệ 1:" + rr0.toFixed(2), yE, "#5D606B", Math.abs(yTP - yE) < Math.abs(ySL - yE) ? tpv < e0 : slv < e0);
       } else if (ob.k === "ms") {
         var up = ob.p[1].v >= ob.p[0].v, col = up ? "#79c9a1" : "#df8a94", rx2 = Math.min(a.x, b.x), ry2 = Math.min(a.y, b.y);
         x.fillStyle = col; x.strokeStyle = col; x.globalAlpha = .13; x.fillRect(rx2, ry2, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); x.globalAlpha = 1;
@@ -2155,11 +2172,13 @@ var DRW = (function () {
       if (k === "hr") return Math.abs(py - a.y) < T && px > a.x - 14;
       if (k === "vl") return Math.abs(px - a.x) < T;
       if (k === "rc" || k === "ms") { var x0 = Math.min(a.x, b.x) - 8, x1 = Math.max(a.x, b.x) + 8, y0 = Math.min(a.y, b.y) - 8, y1 = Math.max(a.y, b.y) + 8; return px >= x0 && px <= x1 && py >= y0 && py <= y1; }
+      if (k === "lp" || k === "sp") { var ys = [a.y, b.y, m.ty(slOf(ob))], x0p = Math.min(a.x, b.x) - 8, x1p = Math.max(a.x, b.x) + 8; return px >= x0p && px <= x1p && py >= Math.min.apply(null, ys) - 8 && py <= Math.max.apply(null, ys) + 8; }
       if (k === "tx") { var tl2 = String(ob.tx || "").split("\n"), ml = 0; tl2.forEach(function (t) { ml = Math.max(ml, t.length); }); return px >= a.x - 6 && px <= a.x + 20 + ml * 7.2 * (ob.fs || 12) / 12 && Math.abs(py - a.y) < 8 + tl2.length * (ob.fs || 12) * .7 + 4; };
       if (k === "fb") { var xl = Math.min(a.x, b.x) - 8, xr = (ob.ext ? m.pw : Math.max(a.x, b.x)) + 8; if (px < xl || px > xr) return false; var flh = fibL(ob); for (var i = 0; i < flh.length; i++) if (flh[i].on && Math.abs(py - m.ty(ob.fr ? ob.p[0].v - (ob.p[0].v - ob.p[1].v) * flh[i].v : ob.p[1].v - (ob.p[1].v - ob.p[0].v) * flh[i].v)) < T) return true; return segD(px, py, a, p[1]) < T; }
       return false;
     }
     function sideH(ob, m) {
+      if (ob.k === "lp" || ob.k === "sp") { var pa = P(ob.p[0], m), pb = P(ob.p[1] || ob.p[0], m); return [{ h: 20, x: Math.max(pa.x, pb.x), y: m.ty(slOf(ob)), v: 0 }]; }
       if (ob.k !== "rc") return []; var a = P(ob.p[0], m), b = P(ob.p[1] || ob.p[0], m), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       return [{ h: 10, x: x0, y: cy, v: 1 }, { h: 11, x: x1, y: cy, v: 1 }, { h: 12, x: cx, y: y0, v: 0 }, { h: 13, x: cx, y: y1, v: 0 }];
     }
@@ -2184,7 +2203,7 @@ var DRW = (function () {
       var so = I.sel && find(I.sel), h = so ? hitHandle(so, p.x, p.y, m) : -1;
       if (so && h >= 0) { I.dg = { mode: "handle", id: so.id, h: h, sx: p.x, sy: p.y }; R(); return true; }
       var a = L(), i;
-      for (i = a.length - 1; i >= 0; i--) if (hitBody(a[i], p.x, p.y, m)) { I.sel = a[i].id; I.dg = { mode: "move", id: a[i].id, sx: p.x, sy: p.y, orig: snapPts(a[i], m) }; syncAb(); R(); return true; }
+      for (i = a.length - 1; i >= 0; i--) if (hitBody(a[i], p.x, p.y, m)) { I.sel = a[i].id; I.dg = { mode: "move", id: a[i].id, sx: p.x, sy: p.y, orig: snapPts(a[i], m), slY: (a[i].k === "lp" || a[i].k === "sp") ? m.ty(slOf(a[i])) : null }; syncAb(); R(); return true; }
       if (I.sel) { I.sel = null; syncAb(); R(); }
       return false;
     }
@@ -2198,13 +2217,14 @@ var DRW = (function () {
         R(); return true;
       }
       var ob = find(g.id); if (!ob) return true;
-      if (g.mode === "handle" && g.h >= 10) {
+      if (g.mode === "handle" && g.h === 20) { var sp2 = mag(p.x, p.y, m), q4 = Q(sp2.x, sp2.y, m); ob.sl = q4.v; }
+      else if (g.mode === "handle" && g.h >= 10) {
         var qa = P(ob.p[0], m), qb = P(ob.p[1], m), sq = Q(p.x, p.y, m), i0 = qa.x <= qb.x ? 0 : 1, j0 = qa.y <= qb.y ? 0 : 1;
         if (g.h === 10) ob.p[i0] = { t: sq.t, v: ob.p[i0].v }; else if (g.h === 11) ob.p[1 - i0] = { t: sq.t, v: ob.p[1 - i0].v };
         else if (g.h === 12) ob.p[j0] = { t: ob.p[j0].t, v: sq.v }; else ob.p[1 - j0] = { t: ob.p[1 - j0].t, v: sq.v };
       }
       else if (g.mode === "handle") { var sp = mag(p.x, p.y, m), q = Q(sp.x, sp.y, m); ob.p[g.h] = q; if (ob.k === "hl" || ob.k === "hr" || ob.k === "vl" || ob.k === "tx") ob.p[0] = q; }
-      else if (g.mode === "move") { var dx = p.x - g.sx, dy = p.y - g.sy; ob.p = g.orig.map(function (q2) { return Q(q2.x + dx, q2.y + dy, m); }); }
+      else if (g.mode === "move") { var dx = p.x - g.sx, dy = p.y - g.sy; ob.p = g.orig.map(function (q2) { return Q(q2.x + dx, q2.y + dy, m); }); if (g.slY != null) ob.sl = m.yp(g.slY + dy); }
       g.moved = true; R(); return true;
     }
     function up(e, p) {
@@ -2218,7 +2238,7 @@ var DRW = (function () {
           finish(ob); return true;
         }
         if (!I.cur) { I.cur = mkn({ id: nid(), k: I.tool, p: [pt, pt], c: I.col }); hintBar(); R(); return true; }
-        I.cur.p[1] = pt; finish(I.cur); return true;
+        I.cur.p[1] = pt; if (I.cur.k === "lp" || I.cur.k === "sp") I.cur.sl = 2 * I.cur.p[0].v - pt.v; finish(I.cur); return true;
       }
       sv(); R(); return true;
     }
@@ -2359,7 +2379,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.59";
+  var VER = "2026-11-28.60";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
