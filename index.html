@@ -2037,7 +2037,7 @@ var DRW = (function () {
   };
   function svg(n) { return "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + IC[n] + "</svg>"; }
   var TOOLS = [["sel", "Chọn / kéo"], ["tl", "Đường xu hướng"], ["hl", "Đường ngang"], ["hr", "Tia ngang (kéo dài sang phải)"], ["vl", "Đường dọc"], ["rc", "Hộp chữ nhật"], ["tx", "Ghi chú"], ["fb", "Fibonacci"], ["ms", "Đo khoảng cách"], ["lp", "Vị thế mua"], ["sp", "Vị thế bán"]];
-  var ONE = { hl: 1, hr: 1, vl: 1, tx: 1 };
+  var ONE = { hl: 1, hr: 1, vl: 1, tx: 1, lp: 1, sp: 1 };
   function slOf(ob) { return ob.sl !== undefined ? ob.sl : 2 * ob.p[0].v - (ob.p[1] || ob.p[0]).v; }
   function segD(px, py, a, b) { var dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l)) : 0, qx = a.x + t * dx, qy = a.y + t * dy; return Math.hypot(px - qx, py - qy); }
   function dur(ms) { ms = Math.abs(ms); var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? d + "n " + h + "g" : h ? h + "g " + m + "p" : m + "p"; }
@@ -2235,6 +2235,11 @@ var DRW = (function () {
         if (ONE[I.tool]) {
           var ob = mkn({ id: nid(), k: I.tool, p: [pt], c: I.col });
           if (I.tool === "tx") { ob.tx = ""; finish(ob); openEd(ob, true); return true; }
+          if (I.tool === "lp" || I.tool === "sp") {
+            var U = 56, dir = I.tool === "lp" ? -1 : 1, ey = Math.max(60, Math.min(m.ph - 60, cp.y)), ex2 = Math.max(12, Math.min(m.pw - 60, cp.x));
+            var endx = Math.min(m.pw - 12, ex2 + 150), tq = Q(endx, Math.max(30, Math.min(m.ph - 20, ey + dir * 2 * U)), m), sq = Q(endx, Math.max(30, Math.min(m.ph - 20, ey - dir * U)), m);
+            ob.p = [Q(ex2, ey, m), tq]; ob.sl = sq.v;
+          }
           finish(ob); return true;
         }
         if (!I.cur) { I.cur = mkn({ id: nid(), k: I.tool, p: [pt, pt], c: I.col }); hintBar(); R(); return true; }
@@ -2379,7 +2384,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-28.60";
+  var VER = "2026-11-28.61";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
