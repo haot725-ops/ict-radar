@@ -1,0 +1,32 @@
+name: OI Test
+
+# Test nguồn Open Interest từ IP của runner. Chỉ đọc dữ liệu công khai: không cần Secret, không gửi Telegram.
+# Kết quả nằm ở cuối log của bước "Test OI" và ở trang Summary của lượt chạy.
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Các cặp cần thử (cách nhau bằng dấu phẩy)"
+        required: false
+        default: "BTCUSDT,ETHUSDT"
+
+permissions:
+  contents: read
+
+jobs:
+  oi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test OI
+        env:
+          OI_SYMBOLS: ${{ inputs.symbols }}
+        run: node bot/oitest.js
+        
