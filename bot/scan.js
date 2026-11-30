@@ -52,7 +52,7 @@ async function callAI(sig) {
   syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
   log("Universe: " + syms.length + " cặp");
 
-  /* 2. Log OI live (mỗi lần quét) để đối chiếu/backtest sau này */
+  /* 2. Log OI live của Bitget (mỗi lần quét): chỉ để đối chiếu/backtest sau này và làm dự phòng, KHÔNG nối với OI của sàn khác */
   syms.forEach(s => { const t = tmap[s]; if (t && t.oi > 0) state.oi[s] = M.oiLogAppend(state.oi[s], NOW, t.oi, 700); });
   Object.keys(state.oi).forEach(s => { const l = state.oi[s]; if (!l.length || NOW - l[l.length - 1].t > 3 * 864e5) delete state.oi[s]; });
 
@@ -66,7 +66,15 @@ async function callAI(sig) {
     }
     const [h4, m15, m5] = await Promise.all([src.candles(sym, "h4", LIM.h4), src.candles(sym, "m15", LIM.m15), src.candles(sym, "m5", LIM.m5)]);
     const t = tmap[sym] || {};
-    const sig = M.evaluate({ symbol: sym, nowMs: NOW, d1: d1raw, h4: h4, m15: m15, m5: m5, bid: t.bid, ask: t.ask, oi: state.oi[sym], events: events, btcBias: btcBias, cache: mcache }, cfg);
+    const inp = { symbol: sym, nowMs: NOW, d1: d1raw, h4: h4, m15: m15, m5: m5, bid: t.bid, ask: t.ask, oi: null, events: events, btcBias: btcBias, cache: mcache };
+    let sig = M.evaluate(inp, cfg);
+    /* OI chỉ lấy cho cặp đã qua mọi cổng cứng (tiết kiệm request): lịch sử 5p từ OKX, không có thì dùng log live của Bitget */
+    if (sig.stage === "pass" || sig.stage === "grade") {
+      let oi = null, src2 = "";
+      try { oi = src.oiSeries ? await src.oiSeries(sym) : null; if (oi) src2 = "OKX"; } catch (e) { oi = null; }
+      if (!oi && state.oi[sym] && state.oi[sym].length >= cfg.oi.win + cfg.oi.minPts) { oi = state.oi[sym]; src2 = "Bitget log live"; }
+      if (oi) { inp.oi = oi; sig = M.evaluate(inp, cfg); sig.warnings = (sig.warnings || []).concat("OI: " + src2 + " (" + oi.length + " điểm)"); } else bump("OI_UNAVAILABLE");
+    }
     sig._m5 = M.prep(M.closed(m5, TF.m5, NOW)); return sig;
   }
   const results = [];

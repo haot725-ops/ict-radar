@@ -25,7 +25,16 @@ const SOURCES = [
   ...["5m", "15m"].map(p => ({ id: "Binance hist " + p, hist: true, run: async s => { const r = await get("https://fapi.binance.com/futures/data/openInterestHist?symbol=" + s + "&period=" + p + "&limit=500"); const a = Array.isArray(r.j) ? r.j : []; return { r, series: a.map(x => ({ t: +x.timestamp, oi: +x.sumOpenInterest })).sort((x, y) => x.t - y.t) }; } })),
   { id: "Binance snapshot", hist: false, run: async s => { const r = await get("https://fapi.binance.com/fapi/v1/openInterest?symbol=" + s); return { r, snap: r.j && r.j.openInterest ? { t: +r.j.time, oi: +r.j.openInterest } : null, series: [] }; } },
   { id: "Bybit hist 5min", hist: true, run: async s => { const r = await get("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=" + s + "&intervalTime=5min&limit=200"); const a = r.j && r.j.result && r.j.result.list || []; return { r, series: a.map(x => ({ t: +x.timestamp, oi: +x.openInterest })).sort((x, y) => x.t - y.t) }; } },
-  { id: "OKX hist 5m", hist: true, run: async s => { const r = await get("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=" + dashed(s) + "&period=5m&limit=100"); const a = r.j && Array.isArray(r.j.data) ? r.j.data : []; return { r, series: a.map(x => ({ t: +x[0], oi: +x[2] })).sort((x, y) => x.t - y.t) }; } },
+  { id: "OKX hist 5m (3 trang)", hist: true, run: async s => {
+      let all = [], end = "", r0 = null;
+      for (let p = 0; p < 3; p++) {
+        const r = await get("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=" + dashed(s) + "&period=5m&limit=100" + (end ? "&end=" + end : "")); if (!r0) r0 = r;
+        const a = r.j && Array.isArray(r.j.data) ? r.j.data : []; if (!a.length) { if (p) r0.body += " | trang " + (p + 1) + ": " + r.body; break; }
+        const f = a.filter(x => !all.length || +x[0] < all[0].t).map(x => ({ t: +x[0], oi: +x[2] })).sort((x, y) => x.t - y.t); if (!f.length) break;
+        all = f.concat(all); end = String(f[0].t); if (a.length < 100) break; await new Promise(z => setTimeout(z, 450));
+      }
+      return { r: r0, series: all };
+    } },
   { id: "Gate hist 5m", hist: true, run: async s => { const r = await get("https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=" + under(s) + "&interval=5m&limit=300"); const a = Array.isArray(r.j) ? r.j : []; return { r, series: a.map(x => ({ t: +x.time * 1000, oi: +x.open_interest })).sort((x, y) => x.t - y.t) }; } }
 ];
 
@@ -62,7 +71,7 @@ function analyze(series) {
       lines.push(l);
     }
   }
-  const good = rows.filter(r => r.usable), pref = ["Binance hist 5m", "Bybit hist 5min", "OKX hist 5m", "Gate hist 5m", "Binance hist 15m"];
+  const good = rows.filter(r => r.usable), pref = ["Binance hist 5m", "Bybit hist 5min", "OKX hist 5m (3 trang)", "Gate hist 5m", "Binance hist 15m"];
   let best = null; for (const id of pref) { const g = good.find(r => r.id === id); if (g) { best = g; break; } }
   const snapOK = rows.some(r => r.id === "Bitget ticker (đang dùng)" && r.state === "SNAP");
   const verdict = best ? "ĐỀ XUẤT: dùng " + best.id + " để nạp sẵn lịch sử OI (" + best.a.n + " điểm, bước " + best.a.spacing + " phút), sau đó vẫn cộng thêm ảnh chụp Bitget mỗi lần quét."

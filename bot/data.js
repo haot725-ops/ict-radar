@@ -15,7 +15,7 @@ async function jget(url, tries) {
       const r = await fetch(url, { signal: ac.signal, headers: { "User-Agent": "ict-radar-bot" } }); clearTimeout(to);
       if (r.status === 429 || r.status === 403 || r.status >= 500) { err = new Error("HTTP " + r.status + " " + url.replace(BG, "")); await sleep(600 * (k + 1)); continue; }
       const j = await r.json();
-      if (j.code && j.code !== "00000") throw Object.assign(new Error(j.msg || j.code), { api: 1 });
+      if (j.code && j.code !== "00000" && j.code !== "0") throw Object.assign(new Error(j.msg || j.code), { api: 1 });
       return j;
     } catch (e) { err = e; if (e.api) throw e; await sleep(500 * (k + 1)); }
   }
@@ -29,6 +29,7 @@ class Bitget {
     const j = await jget(BG + "/api/v2/mix/market/tickers?productType=USDT-FUTURES"); this.reqs++;
     return (j.data || []).map(x => ({ symbol: x.symbol, last: +x.lastPr, bid: +x.bidPr, ask: +x.askPr, quoteVolume: +(x.usdtVolume || x.quoteVolume), change24h: (+x.change24h || 0) * 100, oi: +x.holdingAmount, fundingRate: +x.fundingRate }));
   }
+  async oiSeries(sym) { this.reqs++; return okxOI(sym, 3); }
   async candles(sym, tf, limit) {
     const ms = TFMS[tf], f = path.join(this.dir, "candles", sym + "_" + tf + ".json"), big = tf === "d1" || tf === "h4";
     if (big) {  /* khung lớn chỉ đổi khi có nến mới đóng */
@@ -42,6 +43,28 @@ class Bitget {
     if (big) { r = r.filter(k => k.t + ms <= this.now); try { fs.writeFileSync(f, JSON.stringify({ rows: r })); } catch (e) { } }
     return r;
   }
+}
+
+/* OI lịch sử 5 phút từ OKX (Binance chặn IP Mỹ 451, Bybit chặn 403 — đã kiểm chứng từ runner). Mỗi cặp dùng MỘT nguồn duy nhất,
+   không nối với OI của sàn khác (khác sàn thì khác mức OI, nối vào sẽ tạo bước nhảy giả trong ΔOI%). Trả null nếu không có. */
+const OKX = "https://www.okx.com";
+async function okxOI(sym, pages) {
+  const base = sym.replace(/USDT$/, ""), bases = [base]; if (/^(1000|1M)/.test(base)) bases.push(base.replace(/^(1000|1M)/, ""));
+  for (const b of bases) {
+    const inst = b + "-USDT-SWAP"; let all = [], end = "";
+    for (let p = 0; p < (pages || 3); p++) {
+      let j; try { j = await jget(OKX + "/api/v5/rubik/stat/contracts/open-interest-history?instId=" + inst + "&period=5m&limit=100" + (end ? "&end=" + end : ""), 2); } catch (e) { break; }
+      const d = j && j.code === "0" && Array.isArray(j.data) ? j.data : [];
+      if (!d.length) break;
+      const fresh = d.filter(x => !all.length || +x[0] < all[0].t).map(x => ({ t: +x[0], oi: +x[2] })).filter(x => x.oi > 0).sort((x, y) => x.t - y.t);
+      if (!fresh.length) break;
+      all = fresh.concat(all); end = String(fresh[0].t);
+      if (d.length < 100) break;
+      await sleep(450);
+    }
+    if (all.length >= 20) return all;
+  }
+  return null;
 }
 
 /* giả lập: dùng cùng giao diện, dữ liệu từ bot/synth.js (chỉ để kiểm thử, không phải giá thật) */
