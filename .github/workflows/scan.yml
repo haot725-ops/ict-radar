@@ -1,0 +1,69 @@
+name: ICT Scan
+
+# Quét ICT đa khung D1 → H4 → M15 → M5, gửi kèo chờ Limit qua Telegram.
+# Logic dùng chung với app: bot/load.js trích <script id="core"> và <script id="mtf"> trực tiếp từ index.html.
+# Lưu ý: cron của GitHub có thể trễ 5–15 phút (bot đã kiểm tra lại giá trước khi gửi).
+# Repo công khai không có commit 60 ngày thì GitHub tự tắt lịch chạy — vào tab Actions bấm bật lại.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Chạy thử: in kết quả, KHÔNG gửi Telegram"
+        type: boolean
+        default: false
+      symbols:
+        description: "Chỉ quét các cặp này (vd BTCUSDT,ETHUSDT). Để trống = tự lọc theo volume/biến động"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ict-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # state.json (chống trùng + log OI live) và cache nến D1/H4 nằm trong .cache
+      - name: Khôi phục state
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: ict-state-${{ github.run_id }}
+          restore-keys: |
+            ict-state-
+
+      # Kiểm thử nhanh lõi: nếu file index.html mới upload bị hỏng thì dừng, không gửi tín hiệu sai
+      - name: Kiểm thử lõi
+        run: node bot/selftest.js
+
+      - name: Quét
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          SCAN_SYMBOLS: ${{ inputs.symbols }}
+        run: node bot/scan.js
+
+      - name: Lưu state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: ict-state-${{ github.run_id }}
+          
