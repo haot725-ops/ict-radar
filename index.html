@@ -1076,6 +1076,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
     <section class="view scroll" id="v-keo">
       <div class="subbar" id="sb-keo"></div>
       <div data-sub="plan" class="card" id="plan"></div>
+      <div data-sub="mtf" class="card" id="mtfc"></div>
       <div data-sub="bias"><div id="bias">Đang chờ dữ liệu…</div>
         <div class="warn">Công cụ hỗ trợ phân tích kỹ thuật. Các mức và nhận định do thuật toán tự đánh dấu theo định nghĩa phổ biến của SMC/ICT, có thể khác cách bạn vẽ tay. Đây không phải lời khuyên đầu tư. Quản lý vốn và tự chịu trách nhiệm với lệnh của mình.</div></div>
       <details data-sub="vp" class="insight-group"><summary>Volume &amp; Order Flow <small>đọc lực mua bán và vùng giá</small></summary><div data-sub="vp" class="card" id="vpc"></div><div data-sub="vp" class="card" id="ofc"></div></details>
@@ -1088,7 +1089,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
     </section>
     <section class="view scroll" id="v-bt">
       <div class="subbar" id="sb-bt"></div>
-      <div data-sub="st" class="card" id="stc"></div><div data-sub="cal" class="card" id="calc"></div><div data-sub="ict" class="card" id="btr"></div><div data-sub="ict" class="card" id="btc"></div><div data-sub="ict" class="card" id="indc"></div>
+      <div data-sub="st" class="card" id="stc"></div><div data-sub="cal" class="card" id="calc"></div><div data-sub="ict" class="card" id="btr"></div><div data-sub="ict" class="card" id="btc"></div><div data-sub="ict" class="card" id="indc"></div><div data-sub="mtb" class="card" id="mtbc"></div>
     </section>
   </main>
 
@@ -1988,6 +1989,594 @@ function analyze(c, tf, L) {
 }
 </script>
 
+<script id="mtf">
+/* ===================== MTF v4.2: bộ gộp đa khung D1 -> H4 -> M15 -> M5 (logic thuần, chạy được trong Node) =====================
+   Dùng lại các hàm của core (atrArr, findSwings, findStructure, findSweeps, findFVGs, findOBs, findInversions, findUnicorns,
+   findLiquidity, premiumDiscount, timeLevels, ny, kzOf, sbOf). Không đụng DOM. */
+var MTF = (function () {
+  var TFMS = { d1: 864e5, h4: 144e5, m15: 9e5, m5: 3e5, m1: 6e4 };
+  var CFG = {
+    swing: { d1: 3, h4: 4, m15: 5, m5: 5, m1: 5 },
+    fvgBig: { gap: 0.35, ratio: 0.55 },                       /* H4 trở lên; M15/M5 dùng bộ lọc chặt sẵn có của core */
+    mss: { big: 0.80, small: 0.90 },                          /* thân nến đẩy tối thiểu (x ATR) */
+    cisd: { dojiBody: 0.10, maxLook: 12, longChain: 8, minChain: 2 },
+    sweep: { maxReclaim: 3, minAtr: 0.05, maxAtr: 1.5 },
+    avwap: { k: 2, tol: 0.10 },
+    oi: { win: 6, minPts: 40, zHist: 288, zNeg: 1.0, zFlat: 0.5, farAtr: 1.5, conflictKill: true },
+    d1: { eqLo: 0.40, eqHi: 0.60, room: 0.25, ratio: 0.80 },
+    chain: { nM15: 6, nM5: 8, nM1: 15, useM1: false, m5From: "close" },
+    poi: { atrH4: 0.50 },
+    entry: { fvgMode: "ce", obMode: "edge", slBuf: 0.35, rrMin: 2.0, ttlMin: 60, minRiskAtr: 0.2 },
+    check: { atr: 0.50 },
+    score: { A: 6, B: 4, minGrade: "B", btcPenalty: -2 },
+    alerts: { total: 3, perSide: 2 },
+    universe: { minVol: 3e7, spreadPct: 0.05, spreadAtr: 0.15, top: 40, minD1: 30, minH4: 60, minM15: 150, minM5: 300 },
+    blackout: { fundingMin: 5, fundingMode: "warn", eventMode: "block", eventPre: 15, eventPost: 45 },
+    dedup: { bucketAtr: 0.25 },
+    bt: { step: 3, window: { d1: 150, h4: 300, m15: 500, m5: 600 }, makerFee: 0.0002, takerFee: 0.0006, fundingRate: 0.0001,
+          tpMode: "tp1", maxHoldBars: 288, minTrades: 100, folds: 4, isFrac: 0.7, tickDigits: 4 }
+  };
+  var STABLE = { USDT: 1, USDC: 1, FDUSD: 1, DAI: 1, TUSD: 1, BUSD: 1, USDE: 1, USDD: 1, PYUSD: 1, USD1: 1, USDP: 1, EURC: 1 };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) { a[k] = merge(a[k] && typeof a[k] === "object" ? a[k] : {}, b[k]); } else a[k] = b[k]; } return a; }
+  function mkCfg(over) { var c = clone(CFG); return over ? merge(c, over) : c; }
+  function iso(ms) { return new Date(ms).toISOString().replace(/\.\d+Z$/, "Z"); }
+  function lastOf(a) { return a[a.length - 1]; }
+
+  /* ---------- nến đã đóng (chống repaint bằng timestamp) ---------- */
+  function closed(arr, tfms, now) {
+    var n = arr.length; while (n > 0 && arr[n - 1].t + tfms > now) n--;
+    return n === arr.length ? arr : arr.slice(0, n);
+  }
+  function prep(arr) { for (var i = 0; i < arr.length; i++) if (!arr[i].ny) arr[i].ny = ny(arr[i].t); return arr; }
+
+  /* phân tích gọn: bỏ các phần nặng của analyze() (chu kỳ, volume profile, order flow, kế hoạch) */
+  function lean(c, tf, L) {
+    var A = {}; A.atr = atrArr(c, 14); A.swings = findSwings(c, L); A.L = L;
+    A.struct = findStructure(c, A.swings, L, A.atr); A.sweeps = findSweeps(c, A.swings, L);
+    A.fvgs = findFVGs(c, A.atr, A.struct.ev, A.sweeps); A.obs = findOBs(c, A.struct.ev, A.fvgs, A.atr, A.sweeps);
+    A.inv = findInversions(c, A.obs, A.fvgs, A.atr, A.struct.ev); A.uni = findUnicorns(c, A.inv, A.fvgs, A.atr);
+    A.sw2 = findSwings(c, 2); A.liq = findLiquidity(c, A.swings, A.atr, L); A.pd = premiumDiscount(c, A.swings);
+    var T = timeLevels(c, tf); A.levels = T.levels; return A;
+  }
+  function cached(cache, key, fn) { if (!cache) return fn(); if (cache[key] === undefined) { cache[key] = fn(); } return cache[key]; }
+  function cacheTrim(cache, keep) { var ks = Object.keys(cache); if (ks.length > keep) ks.slice(0, ks.length - keep).forEach(function (k) { delete cache[k]; }); }
+
+  /* ---------- FVG khung lớn (H4+): gap >= 0.35 ATR, thân/range nến giữa >= 0.55 ---------- */
+  function fvgBig(c, atr, cfg) {
+    var out = [], n = c.length, F = cfg.fvgBig;
+    for (var i = 2; i < n; i++) {
+      var g = null, m = c[i - 1];
+      if (c[i - 2].h < c[i].l) g = { dir: 1, top: c[i].l, bottom: c[i - 2].h }; else if (c[i - 2].l > c[i].h) g = { dir: -1, top: c[i - 2].l, bottom: c[i].h };
+      if (!g) continue;
+      var a = atr[i] || 0, gap = g.top - g.bottom, rng = Math.max(m.h - m.l, 1e-12), body = Math.abs(m.c - m.o);
+      if (gap < F.gap * a || body / rng < F.ratio || (g.dir === 1) !== (m.c > m.o)) continue;
+      g.k = "FVG"; g.formed = i; g.i = i - 2; g.touched = null; g.ce = null; g.filled = null; g.sc = 2;
+      var ce = (g.top + g.bottom) / 2;
+      for (var j = i + 1; j < n; j++) {
+        if (g.dir === 1) { if (g.touched === null && c[j].l <= g.top) g.touched = j; if (g.ce === null && c[j].l <= ce) g.ce = j; if (c[j].l <= g.bottom) { g.filled = j; break; } }
+        else { if (g.touched === null && c[j].h >= g.bottom) g.touched = j; if (g.ce === null && c[j].h >= ce) g.ce = j; if (c[j].h >= g.top) { g.filled = j; break; } }
+      }
+      out.push(g);
+    }
+    return out;
+  }
+
+  /* ---------- A. CISD ---------- */
+  function cisdFind(c, atr, dir, from, cfg) {
+    var K = cfg.cisd, n = c.length, out = [];
+    for (var j = Math.max(1, from); j < n; j++) {
+      var a = atr[j] || atr[n - 1], chain = [], doji = 0, k = j - 1;
+      while (k >= 0 && chain.length < K.maxLook) {
+        var b = c[k], body = Math.abs(b.c - b.o), opp = dir === 1 ? b.c < b.o : b.c > b.o;
+        if (body <= K.dojiBody * a) { if (doji >= 1) break; doji++; chain.push(k); k--; continue; }
+        if (opp) { chain.push(k); k--; } else break;
+      }
+      while (chain.length) { var e = c[chain[chain.length - 1]]; if (Math.abs(e.c - e.o) <= K.dojiBody * a) chain.pop(); else break; }
+      var real = chain.filter(function (q) { return Math.abs(c[q].c - c[q].o) > K.dojiBody * a; }).length;
+      if (real < K.minChain) continue;
+      var idx = chain.length > K.longChain ? chain[K.longChain - 1] : chain[chain.length - 1], level = c[idx].o;
+      var hit = dir === 1 ? (c[j].c > level && c[j - 1].c <= level) : (c[j].c < level && c[j - 1].c >= level);
+      if (hit) out.push({ kind: "CISD", dir: dir, i: j, level: level, from: idx, len: chain.length });
+    }
+    return out;
+  }
+  function mssList(c, A, big, dir, from, cfg) {
+    var thr = big ? cfg.mss.big : cfg.mss.small, out = [];
+    A.struct.ev.forEach(function (e) {
+      if (e.dir !== dir || e.i < from || e.fail) return;
+      var k = c[e.i], a = A.atr[e.i] || 0;
+      if (Math.abs(k.c - k.o) >= thr * a) out.push({ kind: "MSS", dir: dir, i: e.i, level: e.p, from: e.from, ev: e.kind });
+    });
+    return out;
+  }
+
+  /* ---------- B. Liquidity sweep có reclaim tối đa N nến ---------- */
+  function levelPool(c, A, L) {
+    var n = c.length, pool = [], lastKey = c[n - 1].ny.key, lastWk = c[n - 1].ny.wk, dayStart = n - 1, wkStart = n - 1, i;
+    for (i = n - 1; i >= 0 && c[i].ny.key === lastKey; i--) dayStart = i;
+    for (i = n - 1; i >= 0 && c[i].ny.wk === lastWk; i--) wkStart = i;
+    A.swings.forEach(function (s) { pool.push({ side: s.type === "H" ? "BSL" : "SSL", p: s.p, from: s.i + L + 1, src: "swing", w: 1 }); });
+    A.liq.eq.forEach(function (q) { pool.push({ side: q.type === "EQH" ? "BSL" : "SSL", p: q.p, from: q.i2 + L + 1, src: q.type, w: 3 }); });
+    A.levels.forEach(function (l) {
+      if (l.n === "PDH" || l.n === "PWH") pool.push({ side: "BSL", p: l.p, from: l.n === "PDH" ? dayStart : wkStart, src: l.n, w: 3 });
+      else if (l.n === "PDL" || l.n === "PWL") pool.push({ side: "SSL", p: l.p, from: l.n === "PDL" ? dayStart : wkStart, src: l.n, w: 3 });
+    });
+    return pool;
+  }
+  function sweepsMR(c, atr, pool, cfg, minBreach) {
+    var S = cfg.sweep, n = c.length, found = [], lo = 1e30, hi = -1e30, j, px = c[n - 1].c;
+    for (j = Math.max(0, minBreach); j < n; j++) { if (c[j].l < lo) lo = c[j].l; if (c[j].h > hi) hi = c[j].h; }
+    pool.forEach(function (lv) {
+      if (lv.side === "SSL" ? lv.p <= lo : lv.p >= hi) return;                      /* không thể bị đâm trong cửa sổ */
+      for (var j = Math.max(lv.from, 0); j < n; j++) {
+        if (!(lv.side === "SSL" ? c[j].l < lv.p : c[j].h > lv.p)) continue;
+        if (j < minBreach) return;                                                  /* lần đâm đầu tiên đã qua, mức đã bị tiêu thụ */
+        var a = atr[j] || atr[n - 1], ext = lv.side === "SSL" ? c[j].l : c[j].h, ri = -1, ok = true, extI = j;
+        for (var k = j; k < Math.min(n, j + S.maxReclaim); k++) {
+          if (lv.side === "SSL" ? c[k].l < ext : c[k].h > ext) { ext = lv.side === "SSL" ? c[k].l : c[k].h; extI = k; }
+          if (Math.abs(lv.p - ext) > S.maxAtr * a) { ok = false; break; }
+          if (lv.side === "SSL" ? c[k].c > lv.p : c[k].c < lv.p) { ri = k; break; }
+        }
+        if (ok && ri >= 0 && Math.abs(lv.p - ext) >= S.minAtr * a) found.push({ side: lv.side, dir: lv.side === "SSL" ? 1 : -1, level: lv.p, src: lv.src, w: lv.w, i: j, ri: ri, ext: ext, extI: extI, depth: Math.abs(lv.p - ext) / a });
+        return;
+      }
+    });
+    /* một nến quét nhiều mức: giữ mức tập trung cao nhất (EQ/PD/PW) hoặc gần giá nhất, mức khác thành phụ */
+    var groups = {};
+    found.forEach(function (f) { var key = f.side + "|" + f.i; (groups[key] = groups[key] || []).push(f); });
+    var out = [];
+    Object.keys(groups).forEach(function (key) {
+      var g = groups[key].sort(function (a, b) { return b.w - a.w || Math.abs(a.level - px) - Math.abs(b.level - px); });
+      var m = g[0]; m.alt = g.slice(1).map(function (x) { return { src: x.src, level: x.level }; }); out.push(m);
+    });
+    out.sort(function (a, b) { return a.ri - b.ri; });
+    return out;
+  }
+
+  /* ---------- C. Anchored VWAP (M5) ---------- */
+  function avwapSeries(c, from) {
+    var pv = 0, vv = 0, tp = 0, out = [];
+    for (var i = from; i < c.length; i++) { tp = (c[i].h + c[i].l + c[i].c) / 3; var v = c[i].v > 0 ? c[i].v : 0; pv += tp * v; vv += v; out[i] = vv > 0 ? pv / vv : tp; }
+    return out;
+  }
+  function avwapHold(c, atr, from, dir, cfg) {
+    var n = c.length, K = cfg.avwap.k, tol = cfg.avwap.tol;
+    if (from < 0 || from >= n - 1 || n - from < K + 1) return { ok: false, value: null, from: from };
+    var av = avwapSeries(c, from), a = atr[n - 1], ok = true;
+    for (var j = n - K; j < n; j++) { if (dir === 1 ? !(c[j].c > av[j] - tol * a) : !(c[j].c < av[j] + tol * a)) ok = false; }
+    return { ok: ok, value: av[n - 1], from: from };
+  }
+
+  /* ---------- D. Open Interest: z-score ΔOI% + bảng 4 ô ---------- */
+  function oiAlign(oi, c5, ms) {
+    var out = [], p = 0, n = c5.length, i;
+    for (i = 0; i < n; i++) {
+      var tc = c5[i].t + ms; while (p + 1 < oi.length && oi[p + 1].t <= tc) p++;
+      out[i] = oi.length && oi[p].t <= tc && tc - oi[p].t <= 15 * 60000 ? oi[p].oi : null;
+    }
+    return out;
+  }
+  function oiEval(oi, c5, atr5, dir, extI, level, cfg) {
+    var R = { available: false, ok: false, conflict: false, scenario: "none", z: null, cell: null }, W = cfg.oi, n = c5.length;
+    if (!oi || oi.length < 2) return R;
+    var at = oiAlign(oi, c5, TFMS.m5), d = [], k, cnt = 0;
+    for (k = W.win; k < n; k++) if (at[k] != null && at[k - W.win] != null && at[k - W.win] > 0) { d[k] = (at[k] / at[k - W.win] - 1) * 100; cnt++; }
+    if (cnt < W.minPts) return R;
+    var from = Math.max(W.win, n - W.zHist), sum = 0, m = 0, sq = 0, i;
+    for (i = from; i < n; i++) if (d[i] != null) { sum += d[i]; m++; }
+    var mean = sum / m; for (i = from; i < n; i++) if (d[i] != null) sq += (d[i] - mean) * (d[i] - mean);
+    var sd = Math.sqrt(sq / Math.max(1, m - 1)) || 1e-9, z = function (x) { return (d[x] - mean) / sd; };
+    var zl = d[n - 1] != null ? z(n - 1) : null;
+    if (zl === null) return R;
+    R.available = true; R.z = zl;
+    var dpx = c5[n - 1].c - c5[n - 1 - W.win >= 0 ? n - 1 - W.win : 0].c;
+    R.cell = (dpx >= 0 ? "giá tăng" : "giá giảm") + " + " + (d[n - 1] >= 0 ? "OI tăng" : "OI giảm");
+    /* đảo chiều: OI xả rõ quanh lúc quét rồi giá reclaim ngược lại */
+    var zmin = 0, s0 = Math.max(W.win, extI - W.win), flush = false;
+    for (k = s0; k < n; k++) if (d[k] != null) { var zz = z(k); if (zz < zmin) zmin = zz; }
+    flush = zmin <= -W.zNeg;
+    var reclaimed = dir === 1 ? c5[n - 1].c > level : c5[n - 1].c < level;
+    if (flush && reclaimed && zl > -W.zNeg) { R.ok = true; R.scenario = "reversal"; }
+    /* tiếp diễn: giá thuận hướng + OI tăng/giữ */
+    if (!R.ok && dir * dpx > 0 && zl >= -W.zFlat) { R.ok = true; R.scenario = "continuation"; }
+    /* đuổi lệnh: giá đã chạy xa mà OI sụt mạnh */
+    var farMove = dir * (c5[n - 1].c - (dir === 1 ? Math.min(level, c5[extI] ? c5[extI].l : level) : Math.max(level, c5[extI] ? c5[extI].h : level))) / (atr5 || 1);
+    if (farMove >= W.farAtr && zl <= -W.zNeg) { R.conflict = true; R.ok = false; R.scenario = "chase"; }
+    return R;
+  }
+  function oiLogAppend(log, t, oi, keep) {
+    log = log || []; if (!(oi > 0)) return log;
+    var last = log[log.length - 1]; if (last && t - last.t < 60000) return log;
+    log.push({ t: t, oi: oi }); if (log.length > (keep || 700)) log = log.slice(log.length - (keep || 700)); return log;
+  }
+
+  /* ---------- D1 Bias: cấu trúc x2 + DOL x2 (khoảng cách ATR D1); Premium/Discount là quyền phủ quyết ---------- */
+  function d1Bias(c, A, cfg) {
+    var n = c.length, p = c[n - 1].c, atr = A.atr[n - 1], K = cfg.d1, R = { bias: "NEUTRAL", dir: 0, s: 0, d: 0, pct: null, code: "D1_BIAS_NEUTRAL_OR_CONFLICT", why: [] };
+    var ev = null; for (var q = A.struct.ev.length - 1; q >= 0; q--) { if (A.struct.ev[q].q !== 0) { ev = A.struct.ev[q]; break; } }
+    R.s = ev ? ev.dir * 2 : 0;
+    var up = [], dn = [];
+    A.liq.bsl.forEach(function (s) { if (s.p > p) up.push(s.p); }); A.liq.ssl.forEach(function (s) { if (s.p < p) dn.push(s.p); });
+    A.liq.eq.forEach(function (e) { if (e.swept === null) { if (e.type === "EQH" && e.p > p) up.push(e.p); if (e.type === "EQL" && e.p < p) dn.push(e.p); } });
+    A.levels.forEach(function (l) { if (l.n === "PDH" && l.p > p) up.push(l.p); if (l.n === "PDL" && l.p < p) dn.push(l.p); });
+    var du = Infinity, dd = Infinity;
+    up.forEach(function (x) { var d = (x - p) / atr; if (d >= K.room && d < du) du = d; });
+    dn.forEach(function (x) { var d = (p - x) / atr; if (d >= K.room && d < dd) dd = d; });
+    if (isFinite(du) && isFinite(dd)) R.d = du <= K.ratio * dd ? 2 : (dd <= K.ratio * du ? -2 : 0); else if (isFinite(du)) R.d = 2; else if (isFinite(dd)) R.d = -2;
+    R.du = isFinite(du) ? du : null; R.dd = isFinite(dd) ? dd : null;
+    R.pct = A.pd ? A.pd.pct : null;
+    var sum = R.s + R.d, conflict = R.s !== 0 && R.d !== 0 && R.s !== R.d;
+    if (Math.abs(sum) >= 2 && !conflict) { R.dir = sum > 0 ? 1 : -1; R.bias = R.dir === 1 ? "BULLISH" : "BEARISH"; R.code = "OK"; }
+    if (R.dir === 0) { R.why.push(conflict ? "cấu trúc và DOL ngược nhau" : "chưa đủ điểm D1"); return R; }
+    if (R.pct === null) { R.code = "DATA_INSUFFICIENT"; R.why.push("không dựng được range D1"); return R; }
+    if (R.pct >= K.eqLo && R.pct <= K.eqHi) { R.code = "PRICE_IN_EQUILIBRIUM"; R.why.push("giá ở vùng 40–60% range D1"); return R; }
+    if ((R.dir === 1 && R.pct > K.eqHi) || (R.dir === -1 && R.pct < K.eqLo)) { R.code = "PD_VETO"; R.why.push(R.dir === 1 ? "Bias tăng nhưng giá ở Premium: chờ hồi về Discount" : "Bias giảm nhưng giá ở Discount: chờ hồi lên Premium"); return R; }
+    return R;
+  }
+
+  /* ---------- POI khung H4 ---------- */
+  function poiZones(c, A, dir, cfg) {
+    var z = [];
+    A.obs.forEach(function (o) { if (o.dir === dir && o.broken === null && o.sc >= 2) z.push({ k: "OB", top: o.top, bottom: o.bottom, formed: o.formed, sc: o.sc }); });
+    fvgBig(c, A.atr, cfg).forEach(function (g) { if (g.dir === dir && g.filled === null) z.push({ k: "FVG", top: g.top, bottom: g.bottom, formed: g.formed, sc: g.sc }); });
+    A.inv.forEach(function (g) { if (g.dir === dir && g.dead === null && g.sc >= 2) z.push({ k: g.kind === "BRK" ? "Breaker" : "IFVG", top: g.top, bottom: g.bottom, formed: g.formed, sc: g.sc }); });
+    A.uni.forEach(function (g) { if (g.dir === dir && g.dead === null) z.push({ k: "Unicorn", top: g.top, bottom: g.bottom, formed: g.formed, sc: g.sc }); });
+    return z;
+  }
+  function poiHit(zones, price, atrH4, cfg) {
+    var best = null, tol = cfg.poi.atrH4 * atrH4;
+    zones.forEach(function (z) {
+      if (price >= z.bottom - tol && price <= z.top + tol) { var d = price > z.top ? price - z.top : price < z.bottom ? z.bottom - price : 0; if (!best || d < best.d || (d === best.d && z.sc > best.z.sc)) best = { z: z, d: d }; }
+    });
+    return best ? best.z : null;
+  }
+  function overlap(a, b) { return Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom) > 0; }
+
+  /* ---------- tạo object tín hiệu (code quyết định toàn bộ; AI chỉ điền ai_score, ai_commentary) ---------- */
+  function mkSig(sym, now) {
+    return { symbol: sym, decision: "NO_TRADE", reason_code: "NO_SETUP", status: "NO_TRADE", grade: "C", quality_score: 0, side: "NONE",
+      entry_limit: 0, stop_loss: 0, tp1: 0, tp2: 0, rr_tp1: 0, expires_at_utc: iso(now), invalidation: "", ai_score: 0, ai_commentary: "",
+      stage: "start", detail: "", warnings: [], ctx: {} };
+  }
+  function stop(sig, stage, code, detail) { sig.stage = stage; sig.reason_code = code; sig.detail = detail || ""; sig.decision = "NO_TRADE"; sig.status = "NO_TRADE"; return sig; }
+  function gradeOf(q, cfg) { return q >= cfg.score.A ? "A" : q >= cfg.score.B ? "B" : "C"; }
+  var GR = { A: 3, B: 2, C: 1 };
+
+  /* ---------- Blackout: funding ±5 phút (00/08/16 UTC) + events.json ---------- */
+  function blackout(now, events, cfg) {
+    var B = cfg.blackout, out = { block: false, warn: [] }, step = 8 * 3600000, nf = Math.round(now / step) * step;
+    if (Math.abs(now - nf) <= B.fundingMin * 60000) { if (B.fundingMode === "block") out.block = true; out.warn.push("Sát giờ funding (" + iso(nf).slice(11, 16) + " UTC)"); }
+    (events || []).forEach(function (e) {
+      var t = typeof e.time === "number" ? e.time : Date.parse(e.time); if (!isFinite(t)) return;
+      var pre = (e.pre != null ? e.pre : B.eventPre) * 60000, post = (e.post != null ? e.post : B.eventPost) * 60000;
+      if (now >= t - pre && now <= t + post) { if ((e.mode || B.eventMode) === "block") out.block = true; out.warn.push("Tin lớn: " + (e.name || "sự kiện") + " (" + iso(t).slice(11, 16) + " UTC)"); }
+    });
+    return out;
+  }
+
+  /* ---------- Bộ gộp đa khung ---------- */
+  function evaluate(inp, cfgIn) {
+    var cfg = cfgIn || CFG, now = inp.nowMs, sym = inp.symbol, sig = mkSig(sym, now), U = cfg.universe, cache = inp.cache, ctx = sig.ctx, L = cfg.swing;
+    var d1 = prep(closed(inp.d1 || [], TFMS.d1, now)), h4 = prep(closed(inp.h4 || [], TFMS.h4, now)), c15 = prep(closed(inp.m15 || [], TFMS.m15, now)), c5 = prep(closed(inp.m5 || [], TFMS.m5, now));
+    if (d1.length < U.minD1 || h4.length < U.minH4 || c15.length < U.minM15 || c5.length < U.minM5) return stop(sig, "data", "DATA_INSUFFICIENT", "D1 " + d1.length + " / H4 " + h4.length + " / M15 " + c15.length + " / M5 " + c5.length);
+    if (inp.bid > 0 && inp.ask > 0 && spreadTooWide(inp.bid, inp.ask, atrArr(c5.slice(-60), 14).pop(), cfg)) return stop(sig, "data", "SPREAD_TOO_WIDE", "spread " + (((inp.ask - inp.bid) / inp.ask) * 100).toFixed(3) + "%");
+    var bo = blackout(now, inp.events, cfg); sig.warnings = bo.warn.slice();
+    if (bo.block) return stop(sig, "blackout", "EVENT_BLACKOUT", bo.warn.join("; "));
+
+    /* 1. D1 */
+    var A1 = cached(cache, sym + "|d1|" + lastOf(d1).t, function () { return lean(d1, TFMS.d1, L.d1); });
+    var B1 = cached(cache, sym + "|b1|" + lastOf(d1).t, function () { return d1Bias(d1, A1, cfg); });
+    ctx.d1 = { bias: B1.bias, struct: B1.s, dol: B1.d, pct: B1.pct, why: B1.why };
+    if (B1.code !== "OK") return stop(sig, "d1", B1.code, B1.why.join("; ") || B1.bias);
+    var d = B1.dir; sig.side = d === 1 ? "LONG" : "SHORT";
+
+    /* 2. H4: có POI cùng hướng */
+    var A4 = cached(cache, sym + "|h4|" + lastOf(h4).t, function () { return lean(h4, TFMS.h4, L.h4); });
+    var zones = cached(cache, sym + "|z4|" + d + "|" + lastOf(h4).t, function () { return poiZones(h4, A4, d, cfg); });
+    if (!zones.length) return stop(sig, "h4", "NO_POI", "H4 không có POI " + (d === 1 ? "mua" : "bán") + " còn hiệu lực");
+    var atr4 = A4.atr[h4.length - 1];
+
+    /* 3. M15: Sweep (reclaim <= 3 nến) tại POI H4 + MSS/CISD, trong 6 nến gần nhất */
+    var n15 = c15.length, A15 = cached(cache, sym + "|m15|" + lastOf(c15).t, function () { return lean(c15, TFMS.m15, L.m15); });
+    var pool = levelPool(c15, A15, L.m15), minB = n15 - cfg.chain.nM15;
+    var sw = sweepsMR(c15, A15.atr, pool, cfg, minB).filter(function (s) { return s.dir === d; });
+    if (!sw.length) return stop(sig, "m15", "NO_SWEEP", "M15 chưa có sweep " + (d === 1 ? "SSL" : "BSL") + " reclaim trong " + cfg.chain.nM15 + " nến");
+    var swAt = null, poi = null;
+    sw.sort(function (a, b) { return b.ri - a.ri; }).forEach(function (s) { if (swAt) return; var z = poiHit(zones, s.ext, atr4, cfg); if (z) { swAt = s; poi = z; } });
+    if (!swAt) return stop(sig, "m15", "NO_POI", "Sweep M15 không nằm trong/sát POI H4");
+    var shifts = mssList(c15, A15, false, d, Math.max(swAt.i, minB), cfg).concat(cisdFind(c15, A15.atr, d, Math.max(swAt.i, minB), cfg)).filter(function (s) { return s.i >= swAt.i; });
+    shifts.sort(function (a, b) { return a.i - b.i; });
+    if (!shifts.length) return stop(sig, "m15", "NO_SHIFT", "Chưa có MSS/CISD M15 sau sweep");
+    var sh = shifts[0], shiftTs = c15[sh.i].t + (cfg.chain.m5From === "open" ? 0 : TFMS.m15);
+    ctx.poi = { k: poi.k, top: poi.top, bottom: poi.bottom };
+    ctx.sweep = { side: swAt.side, level: swAt.level, src: swAt.src, ext: swAt.ext, depth: +swAt.depth.toFixed(2), t: c15[swAt.i].t, alt: swAt.alt };
+    ctx.shift = { kind: sh.kind, t: c15[sh.i].t };
+
+    /* 4. M5: xác nhận trong 8 nến M5 sau M15 shift */
+    var n5 = c5.length, A5 = cached(cache, sym + "|m5|" + lastOf(c5).t, function () { return lean(c5, TFMS.m5, L.m5); });
+    var i0 = n5; for (var q = n5 - 1; q >= 0; q--) { if (c5[q].t >= shiftTs) i0 = q; else break; }
+    var i1 = i0 + cfg.chain.nM5 - 1;
+    var conf = mssList(c5, A5, false, d, i0, cfg).concat(cisdFind(c5, A5.atr, d, i0, cfg)).filter(function (s) { return s.i >= i0 && s.i <= i1; }).sort(function (a, b) { return a.i - b.i; })[0];
+    if (!conf) {
+      if (c5[n5 - 1].t + TFMS.m5 > shiftTs + cfg.chain.nM5 * TFMS.m5) return stop(sig, "m5", "STALE_OR_OUT_OF_ORDER_MTF_CHAIN", "Quá " + cfg.chain.nM5 + " nến M5 sau M15 shift mà chưa có xác nhận");
+      return stop(sig, "m5", "NO_SETUP", "Đang chờ xác nhận M5 sau M15 shift");
+    }
+    var confTs = c5[conf.i].t + TFMS.m5; ctx.confirm = { kind: conf.kind, t: c5[conf.i].t };
+    if (cfg.chain.useM1 && inp.m1) {
+      var c1 = prep(closed(inp.m1, TFMS.m1, now)), A11 = lean(c1, TFMS.m1, L.m1), j0 = 0; while (j0 < c1.length && c1[j0].t < confTs) j0++;
+      var m1c = mssList(c1, A11, false, d, j0, cfg).concat(cisdFind(c1, A11.atr, d, j0, cfg)).filter(function (s) { return s.i <= j0 + cfg.chain.nM1 - 1; });
+      if (!m1c.length) return stop(sig, "m1", "STALE_OR_OUT_OF_ORDER_MTF_CHAIN", "Chuỗi M1 bật nhưng chưa có cấu trúc M1 trong " + cfg.chain.nM1 + " nến");
+    }
+    ctx.confirmTs = confTs;
+
+    /* 5. Entry / SL / TP */
+    var px = c5[n5 - 1].c, atr5 = A5.atr[n5 - 1], E = cfg.entry, tExt = c15[swAt.extI].t, cands = [];
+    A5.fvgs.forEach(function (g) { if (g.dir === d && g.filled === null && g.formed >= 2 && c5[g.formed].t >= tExt && (E.fvgMode === "ce" ? g.ce === null : g.touched === null)) cands.push({ k: "FVG", f: g.formed, top: g.top, bottom: g.bottom, sc: g.sc, e: E.fvgMode === "ce" ? (g.top + g.bottom) / 2 : (d === 1 ? g.top : g.bottom) }); });
+    A5.obs.forEach(function (o) { if (o.dir === d && o.broken === null && o.touched === null && c5[o.formed].t >= tExt) cands.push({ k: "OB", f: o.formed, top: o.top, bottom: o.bottom, sc: o.sc, e: d === 1 ? o.top : o.bottom }); });
+    cands = cands.filter(function (z) { return d === 1 ? z.e <= px : z.e >= px; });
+    if (!cands.length) return stop(sig, "entry", "NO_SETUP", "Chưa có FVG/OB M5 hợp lệ (chưa chạm) để đặt limit");
+    cands.sort(function (a, b) { return b.sc - a.sc || Math.abs(px - a.e) - Math.abs(px - b.e); });
+    var zone = cands[0], entry = zone.e, extreme = d === 1 ? Math.min(swAt.ext, zone.bottom) : Math.max(swAt.ext, zone.top);
+    var sl = d === 1 ? extreme - E.slBuf * atr5 : extreme + E.slBuf * atr5, risk = Math.abs(entry - sl);
+    if (!(risk >= E.minRiskAtr * atr5)) return stop(sig, "entry", "NO_SETUP", "Khoảng SL quá nhỏ so với ATR M5");
+    var lv = [];
+    [[A15, L.m15], [A4, L.h4], [A1, L.d1]].forEach(function (pa) {
+      var A = pa[0]; (d === 1 ? A.liq.bsl : A.liq.ssl).forEach(function (s) { lv.push(s.p); });
+      A.liq.eq.forEach(function (e) { if (e.swept === null && (d === 1 ? e.type === "EQH" : e.type === "EQL")) lv.push(e.p); });
+      A.levels.forEach(function (l) { if (d === 1 ? (l.n === "PDH" || l.n === "PWH") : (l.n === "PDL" || l.n === "PWL")) lv.push(l.p); });
+    });
+    lv = lv.filter(function (p) { return d === 1 ? p > entry : p < entry; }).sort(function (a, b) { return d === 1 ? a - b : b - a; });
+    var tps = []; lv.forEach(function (p) { if (!tps.length || Math.abs(p - tps[tps.length - 1]) > 0.1 * A15.atr[n15 - 1]) tps.push(p); });
+    var rrOf = function (p) { return Math.abs(p - entry) / risk; }, tp1 = null, tp2 = null, ix = -1;
+    for (var t = 0; t < tps.length; t++) if (rrOf(tps[t]) >= E.rrMin) { tp1 = tps[t]; ix = t; break; }
+    if (tp1 === null) return stop(sig, "rr", "RR_BELOW_MIN", "Không có mức thanh khoản đối diện đạt RR >= " + E.rrMin);
+    tp2 = tps[ix + 1] != null ? tps[ix + 1] : tp1;
+    sig.entry_limit = entry; sig.stop_loss = sl; sig.tp1 = tp1; sig.tp2 = tp2; sig.rr_tp1 = +rrOf(tp1).toFixed(2);
+    sig.expires_at_utc = iso(confTs + E.ttlMin * 60000);
+    if (now >= confTs + E.ttlMin * 60000) return stop(sig, "ttl", "EXPIRED", "Setup đã quá " + E.ttlMin + " phút kể từ xác nhận M5");
+    sig.invalidation = "Đóng nến " + (d === 1 ? "dưới " : "trên ") + +swAt.ext.toPrecision(7) + " (đáy/đỉnh sweep), D1 Bias đảo chiều, giá chạm TP1 khi chưa khớp, hoặc quá " + E.ttlMin + " phút.";
+    ctx.entry = { zone: zone.k, mode: zone.k === "FVG" ? E.fvgMode : E.obMode, atr5: atr5, risk: risk };
+
+    /* 6. AVWAP (M5), OI, điểm chất lượng */
+    var anchor = -1, e5 = 0; for (var s5 = 0; s5 < n5; s5++) { if (c5[s5].t >= tExt - 0 && c5[s5].t < tExt + TFMS.m15) { if (anchor < 0 || (d === 1 ? c5[s5].l < c5[anchor].l : c5[s5].h > c5[anchor].h)) anchor = s5; } }
+    var av = avwapHold(c5, A5.atr, anchor, d, cfg);
+    if (!av.ok) {  /* neo phụ: nến đầu tiên của nhịp đẩy sau điểm quét */
+      var sec = -1; for (var s6 = Math.max(anchor, 0) + 1; s6 < n5; s6++) { if (d === 1 ? c5[s6].c > c5[s6].o : c5[s6].c < c5[s6].o) { sec = s6; break; } }
+      if (sec >= 0) { var av2 = avwapHold(c5, A5.atr, sec, d, cfg); if (av2.ok) { av = av2; av.anchor = "MSS/CISD"; } }
+    } else av.anchor = "Sweep";
+    var oi = oiEval(inp.oi, c5, atr5, d, anchor >= 0 ? anchor : n5 - 1, swAt.level, cfg);
+    if (oi.conflict && cfg.oi.conflictKill) return stop(sig, "oi", "OI_CONFLICT", "Giá đã chạy xa mà OI sụt mạnh (z=" + (oi.z != null ? oi.z.toFixed(2) : "?") + ")");
+    var nyNow = ny(now), kz = kzOf(nyNow.min) || sbOf(nyNow.min), sb = sbOf(nyNow.min);
+    var obs15 = A15.obs.filter(function (o) { return o.dir === d && o.broken === null; }), obs5 = A5.obs.filter(function (o) { return o.dir === d && o.broken === null; });
+    var fvgOb = obs15.concat(obs5).some(function (o) { return overlap(zone, o); }) || zones.some(function (z) { return z.k === "OB" && overlap(zone, z); });
+    var misc = A5.inv.concat(A15.inv).concat(A5.uni).concat(A15.uni).some(function (g) { return g.dir === d && g.dead === null && overlap(zone, g); }) || !!sb ||
+      idmState(c5, A5.sw2, { f: zone.f, top: zone.top, bottom: zone.bottom }, d) === 1;
+    var pts = {
+      fvgOb: fvgOb ? 1 : 0, keySweep: swAt.src !== "swing" ? 1 : 0, avwap: av.ok ? 1 : 0, oi: oi.ok ? 1 : 0, killzone: kz ? 1 : 0, btc: 0, rr3: sig.rr_tp1 >= 3 ? 1 : 0, misc: misc ? 1 : 0
+    };
+    var btc = inp.btcBias;
+    if (/^BTC/.test(sym)) pts.btc = 1; else if (btc === (d === 1 ? "BULLISH" : "BEARISH")) pts.btc = 1; else if (btc === (d === 1 ? "BEARISH" : "BULLISH")) pts.btc = cfg.score.btcPenalty;
+    var q = 0; Object.keys(pts).forEach(function (k) { q += pts[k]; });
+    sig.quality_score = q; sig.grade = gradeOf(q, cfg);
+    ctx.points = pts; ctx.avwap = { ok: av.ok, value: av.value, anchor: av.anchor || null }; ctx.oi = { available: oi.available, scenario: oi.scenario, z: oi.z != null ? +oi.z.toFixed(2) : null, cell: oi.cell };
+    ctx.kz = kz ? kz.n : null; ctx.nowNY = nyNow.h + ":" + (nyNow.mi < 10 ? "0" : "") + nyNow.mi;
+    if (!oi.available) sig.warnings.push("Không có dữ liệu OI: không cộng điểm OI");
+    if (GR[sig.grade] < GR[cfg.score.minGrade]) return stop(sig, "grade", "GRADE_BELOW_MIN", "Hạng " + sig.grade + " (" + q + "/8) dưới mức " + cfg.score.minGrade);
+    sig.stage = "pass"; sig.decision = "PASS"; sig.reason_code = "OK"; sig.status = "PENDING_LIMIT"; sig.detail = "";
+    if (cache) cacheTrim(cache, 400);
+    return sig;
+  }
+
+  /* ---------- Kiểm tra giá hiện tại trước khi gửi (chống trễ cron) ---------- */
+  function priceCheck(sig, px, c5, now, cfg) {
+    var out = { status: sig.status, reason: sig.reason_code, note: "", touched: false };
+    if (sig.decision !== "PASS") return out;
+    var d = sig.side === "LONG" ? 1 : -1, e = sig.entry_limit, sl = sig.stop_loss, tp1 = sig.tp1, a = sig.ctx.entry.atr5, tol = cfg.check.atr * a, since = sig.ctx.confirmTs || 0;
+    var exp = Date.parse(sig.expires_at_utc);
+    function fail(note) { out.status = "EXPIRED"; out.reason = "EXPIRED"; out.note = note; return out; }
+    if (isFinite(exp) && now > exp) return fail("quá TTL");
+    var bars = []; for (var i = 0; i < c5.length; i++) if (c5[i].t >= since) bars.push({ h: c5[i].h, l: c5[i].l, c: c5[i].c });
+    if (px > 0) bars.push({ h: px, l: px, c: px });
+    var touched = false;
+    for (var k = 0; k < bars.length; k++) {
+      var b = bars[k], tEntry = d === 1 ? b.l <= e : b.h >= e, tTp = d === 1 ? b.h >= tp1 : b.l <= tp1, tSl = d === 1 ? b.l <= sl : b.h >= sl;
+      if (!touched) {
+        if (tEntry) { touched = true; if (tSl) return fail("giá đã chạm SL sau khi qua entry"); }
+        else if (tTp) return fail("giá đã chạm TP1 khi chưa khớp");
+      } else { if (tSl) return fail("giá đã chạm SL"); if (tTp) return fail("giá đã chạm TP1"); }
+    }
+    out.touched = touched;
+    if (touched) {
+      if (px > 0 && d * (px - e) > tol) return fail("giá đã chạy xa entry quá " + cfg.check.atr + " ATR(M5) theo hướng lệnh");
+      out.status = "POSSIBLY_FILLED"; out.note = "Giá đã chạm/đi qua entry (có thể limit đã khớp)"; return out;
+    }
+    out.status = "PENDING_LIMIT"; return out;
+  }
+
+  /* ---------- Chống trùng tín hiệu ---------- */
+  function dedupBucket(sig, cfg) { var a = sig.ctx.entry.atr5 * cfg.dedup.bucketAtr; return Math.round(sig.entry_limit / (a || 1)); }
+  function dedupKey(sig, cfg) { return sig.symbol + "|" + sig.side + "|" + dedupBucket(sig, cfg) + "|" + (sig.ctx.shift ? sig.ctx.shift.t : 0); }
+  function dedupSeen(state, sig, now, cfg) {
+    var s = (state && state.sent) || {}, b = dedupBucket(sig, cfg), base = sig.symbol + "|" + sig.side + "|", ts = "|" + (sig.ctx.shift ? sig.ctx.shift.t : 0);
+    for (var x = -1; x <= 1; x++) { var e = s[base + (b + x) + ts]; if (e && e > now) return true; }
+    return false;
+  }
+  function dedupMark(state, sig, now, cfg) { state.sent = state.sent || {}; state.sent[dedupKey(sig, cfg)] = Math.max(Date.parse(sig.expires_at_utc) || 0, now) + 3600000; }
+  function dedupPrune(state, now) { if (!state || !state.sent) return; Object.keys(state.sent).forEach(function (k) { if (!(state.sent[k] > now)) delete state.sent[k]; }); }
+
+  /* ---------- Giới hạn alert: 3 / lần quét, 2 / hướng ---------- */
+  function selectAlerts(sigs, cfg) {
+    var A = cfg.alerts, list = sigs.slice().sort(function (a, b) { return b.quality_score - a.quality_score || b.rr_tp1 - a.rr_tp1; }), cnt = { LONG: 0, SHORT: 0 }, send = [], drop = [];
+    list.forEach(function (s) {
+      if (send.length < A.total && cnt[s.side] < A.perSide) { send.push(s); cnt[s.side]++; } else { s.decision = "NO_TRADE"; s.reason_code = "ALERT_LIMIT"; s.detail = "Vượt giới hạn " + A.total + " alert/lần quét, " + A.perSide + "/hướng"; drop.push(s); }
+    });
+    return { send: send, drop: drop };
+  }
+
+  /* ---------- Universe filter ---------- */
+  function baseOf(sym) { return String(sym).toUpperCase().replace(/USDT$/, ""); }
+  function universePick(tickers, cfg) {
+    var U = cfg.universe, ok = tickers.filter(function (t) {
+      var s = String(t.symbol || "").toUpperCase(); if (!/USDT$/.test(s)) return false;
+      var b = baseOf(s); if (STABLE[b]) return false;
+      return +t.quoteVolume >= U.minVol;
+    });
+    var half = Math.ceil(U.top / 2), byVol = ok.slice().sort(function (a, b) { return b.quoteVolume - a.quoteVolume; }).slice(0, half), byChg = ok.slice().sort(function (a, b) { return Math.abs(b.change24h) - Math.abs(a.change24h); }).slice(0, half);
+    var seen = {}, out = []; byVol.concat(byChg).forEach(function (t) { if (!seen[t.symbol]) { seen[t.symbol] = 1; out.push(t); } });
+    return out.slice(0, U.top);
+  }
+  function spreadTooWide(bid, ask, atr5, cfg) {
+    if (!(bid > 0 && ask > 0 && ask >= bid)) return false;
+    var sp = ask - bid, pct = sp / ((ask + bid) / 2) * 100;
+    return pct > cfg.universe.spreadPct && sp > cfg.universe.spreadAtr * (atr5 || 0);
+  }
+
+  /* ---------- JSON schema + AI chỉ điền ai_score / ai_commentary ---------- */
+  var REASONS = ["OK", "D1_BIAS_NEUTRAL_OR_CONFLICT", "PRICE_IN_EQUILIBRIUM", "NO_POI", "STALE_OR_OUT_OF_ORDER_MTF_CHAIN", "OI_CONFLICT", "RR_BELOW_MIN", "SPREAD_TOO_WIDE", "DATA_INSUFFICIENT", "GRADE_BELOW_MIN", "EXPIRED",
+    "PD_VETO", "NO_SWEEP", "NO_SHIFT", "NO_SETUP", "EVENT_BLACKOUT", "ALERT_LIMIT"];
+  var STATUSES = ["PENDING_LIMIT", "POSSIBLY_FILLED", "NO_TRADE", "EXPIRED"];
+  function toSchema(s) {
+    return { symbol: s.symbol, decision: s.decision, reason_code: s.reason_code, status: s.status, grade: s.grade, quality_score: s.quality_score, side: s.side, entry_limit: s.entry_limit, stop_loss: s.stop_loss,
+      tp1: s.tp1, tp2: s.tp2, rr_tp1: s.rr_tp1, expires_at_utc: s.expires_at_utc, invalidation: s.invalidation, ai_score: s.ai_score, ai_commentary: s.ai_commentary };
+  }
+  function schemaCheck(o) {
+    var e = [], num = function (k) { if (typeof o[k] !== "number" || !isFinite(o[k])) e.push(k + " không phải số"); };
+    if (!o || typeof o !== "object") return ["không phải object"];
+    if (["PASS", "NO_TRADE"].indexOf(o.decision) < 0) e.push("decision sai"); if (REASONS.indexOf(o.reason_code) < 0) e.push("reason_code sai"); if (STATUSES.indexOf(o.status) < 0) e.push("status sai");
+    if (["A", "B", "C"].indexOf(o.grade) < 0) e.push("grade sai"); if (["LONG", "SHORT", "NONE"].indexOf(o.side) < 0) e.push("side sai");
+    ["quality_score", "entry_limit", "stop_loss", "tp1", "tp2", "rr_tp1", "ai_score"].forEach(num);
+    if (typeof o.expires_at_utc !== "string" || !isFinite(Date.parse(o.expires_at_utc))) e.push("expires_at_utc sai");
+    if (typeof o.invalidation !== "string") e.push("invalidation sai"); if (typeof o.ai_commentary !== "string") e.push("ai_commentary sai");
+    if (o.decision === "PASS") {
+      if (o.side === "LONG" && !(o.stop_loss < o.entry_limit && o.entry_limit < o.tp1)) e.push("LONG phải có SL < entry < TP1");
+      if (o.side === "SHORT" && !(o.stop_loss > o.entry_limit && o.entry_limit > o.tp1)) e.push("SHORT phải có SL > entry > TP1");
+      if (o.side === "NONE") e.push("PASS mà side NONE");
+    }
+    return e;
+  }
+  function aiPrompt(sig) {
+    return "Bạn là trợ lý đánh giá setup ICT. Mọi con số và quyết định đã do code chốt, KHÔNG được thay đổi. Chỉ trả về JSON đúng một đối tượng dạng {\"ai_score\": số nguyên 0-10, \"ai_commentary\": \"nhận xét tiếng Việt tối đa 400 ký tự\"}.\n" +
+      JSON.stringify({ symbol: sig.symbol, side: sig.side, grade: sig.grade, quality: sig.quality_score + "/8", entry: sig.entry_limit, sl: sig.stop_loss, tp1: sig.tp1, tp2: sig.tp2, rr: sig.rr_tp1, status: sig.status, context: sig.ctx, warnings: sig.warnings });
+  }
+  /* trả về bản sao tín hiệu; chỉ lấy ai_score + ai_commentary, mọi trường khác giữ nguyên của code. Lỗi/timeout -> vẫn hợp lệ */
+  function aiMerge(sig, raw) {
+    var out = JSON.parse(JSON.stringify(sig)); out.ai_score = 0; out.ai_commentary = ""; out.ai_status = "UNAVAILABLE";
+    try {
+      var t = String(raw == null ? "" : raw).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim(), a = t.indexOf("{"), b = t.lastIndexOf("}");
+      if (a < 0 || b <= a) return out;
+      var j = JSON.parse(t.slice(a, b + 1)), sc = Math.round(+j.ai_score);
+      if (isFinite(sc)) out.ai_score = Math.max(0, Math.min(10, sc));
+      if (typeof j.ai_commentary === "string") out.ai_commentary = j.ai_commentary.replace(/\s+/g, " ").trim().slice(0, 500);
+      out.ai_status = "OK";
+    } catch (e) { }
+    return out;
+  }
+
+  /* ===================== BACKTEST: bộ gộp đa khung trên dữ liệu lịch sử ===================== */
+  function tickOf(p, digits) { return Math.pow(10, Math.floor(Math.log10(Math.max(p, 1e-9))) - digits); }
+  function fundingTimes(a, b) { var s = 8 * 3600000, out = []; for (var t = Math.floor(a / s) * s + s; t <= b; t += s) out.push(t); return out; }
+  /* mô phỏng một kèo limit: khớp khi giá xuyên qua entry >= 1 tick; cùng nến chạm SL và TP -> SL trước */
+  function simTrade(sig, m5, i0, cfg, fundRate) {
+    var B = cfg.bt, d = sig.side === "LONG" ? 1 : -1, e = sig.entry_limit, sl = sig.stop_loss, tp1 = sig.tp1, tp2 = sig.tp2, risk = Math.abs(e - sl), tick = tickOf(e, B.tickDigits);
+    var exp = Date.parse(sig.expires_at_utc), ext = sig.ctx.sweep.ext, fi = -1, legs = [], r = { symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score, t: sig.ctx.confirmTs, entry: e, sl: sl, tp1: tp1, rr: sig.rr_tp1, filled: false, result: "unfilled", R: 0, Rg: 0, fees: 0, fund: 0, endT: exp };
+    var half = B.tpMode === "split", tp1Done = false, stopAt = sl, i, k;
+    for (i = i0; i < m5.length; i++) {
+      k = m5[i];
+      if (fi < 0) {
+        if (k.t >= exp) { r.result = "unfilled"; r.endT = exp; return r; }
+        if (d === 1 ? k.l <= e - tick : k.h >= e + tick) { fi = i; r.filled = true; r.fillT = k.t; }
+        else {
+          if (d === 1 ? k.h >= tp1 : k.l <= tp1) { r.result = "missed"; r.endT = k.t + TFMS.m5; return r; }
+          if (d === 1 ? k.c < ext : k.c > ext) { r.result = "invalid"; r.endT = k.t + TFMS.m5; return r; }
+          continue;
+        }
+      }
+      var slHit = d === 1 ? k.l <= stopAt : k.h >= stopAt;
+      if (slHit) { legs.push({ f: tp1Done ? 0.5 : 1, px: stopAt, fee: tp1Done ? B.makerFee : B.takerFee }); r.result = tp1Done ? "be" : "sl"; r.endT = k.t + TFMS.m5; break; }
+      if (i > fi) {
+        if (!half) { if (d === 1 ? k.h >= tp1 : k.l <= tp1) { legs.push({ f: 1, px: tp1, fee: B.makerFee }); r.result = "tp1"; r.endT = k.t + TFMS.m5; break; } }
+        else {
+          if (!tp1Done && (d === 1 ? k.h >= tp1 : k.l <= tp1)) { legs.push({ f: 0.5, px: tp1, fee: B.makerFee }); tp1Done = true; stopAt = e; }
+          if (tp1Done && (d === 1 ? k.h >= tp2 : k.l <= tp2)) { legs.push({ f: 0.5, px: tp2, fee: B.makerFee }); r.result = "tp2"; r.endT = k.t + TFMS.m5; break; }
+        }
+      }
+      if (i - fi >= B.maxHoldBars) { legs.push({ f: tp1Done ? 0.5 : 1, px: k.c, fee: B.takerFee }); r.result = "time"; r.endT = k.t + TFMS.m5; break; }
+    }
+    if (fi < 0) return r;
+    if (r.result === "unfilled" || !legs.length) { var lk = m5[m5.length - 1]; legs.push({ f: tp1Done ? 0.5 : 1, px: lk.c, fee: B.takerFee }); r.result = "open_end"; r.endT = lk.t + TFMS.m5; }
+    var Rg = 0, fee = B.makerFee * e; legs.forEach(function (g) { Rg += g.f * d * (g.px - e) / risk; fee += g.f * g.fee * g.px; });
+    var fund = 0; fundingTimes(r.fillT, r.endT).forEach(function (t) { fund += d * (typeof fundRate === "function" ? fundRate(t) : (fundRate != null ? fundRate : B.fundingRate)) * e / risk; });
+    r.Rg = Rg; r.fees = fee / risk; r.fund = fund; r.R = Rg - r.fees - fund; return r;
+  }
+  function stats(tr, minN) {
+    var filled = tr.filter(function (t) { return t.filled; }), wins = filled.filter(function (t) { return t.R > 0; }), sum = 0, peak = 0, eq = 0, dd = 0;
+    filled.slice().sort(function (a, b) { return a.endT - b.endT; }).forEach(function (t) { eq += t.R; if (eq > peak) peak = eq; if (peak - eq > dd) dd = peak - eq; sum += t.R; });
+    var n = filled.length;
+    return { signals: tr.length, filled: n, fillRate: tr.length ? n / tr.length : 0, winrate: n ? wins.length / n : 0, avgR: n ? sum / n : 0, sumR: sum, maxDD: dd,
+      reliable: n >= (minN || 100), note: n >= (minN || 100) ? "" : "mẫu " + n + " < " + (minN || 100) + ": chưa đủ tin cậy" };
+  }
+  function byGrade(tr, minN) { var o = {}; ["A", "B", "C"].forEach(function (g) { o[g] = stats(tr.filter(function (t) { return t.grade === g; }), minN); }); o.ALL = stats(tr, minN); return o; }
+  function walkForward(trades, cfg) {
+    var B = cfg.bt, tr = trades.slice().sort(function (a, b) { return a.t - b.t; });
+    if (!tr.length) return { IS: byGrade([], B.minTrades), OOS: byGrade([], B.minTrades), folds: 0 };
+    var t0 = tr[0].t, t1 = tr[tr.length - 1].t + 1, span = (t1 - t0) / B.folds, IS = [], OOS = [];
+    tr.forEach(function (t) { var f = Math.min(B.folds - 1, Math.floor((t.t - t0) / span)), within = (t.t - t0 - f * span) / span; (within < B.isFrac ? IS : OOS).push(t); });
+    var table = {}; tr.forEach(function (t) { var q = Math.max(0, Math.min(8, t.q)); (table[q] = table[q] || []).push(t); });
+    var byQ = {}; Object.keys(table).forEach(function (q) { byQ[q] = stats(table[q], B.minTrades); });
+    /* gợi ý ngưỡng A/B: chỉ dùng mẫu IS, kiểm lại trên OOS */
+    var sug = { A: null, B: null };
+    for (var q = 3; q <= 8; q++) { var s = stats(IS.filter(function (t) { return t.q >= q; }), 30); if (s.filled >= 30 && s.avgR >= 0.15) { sug.A = q; break; } }
+    for (var q2 = 0; q2 <= 7; q2++) { var s2 = stats(IS.filter(function (t) { return t.q >= q2; }), 30); if (s2.filled >= 30 && s2.avgR >= 0) { sug.B = q2; break; } }
+    return { IS: byGrade(IS, B.minTrades), OOS: byGrade(OOS, B.minTrades), byQuality: byQ, suggest: sug, folds: B.folds, isFrac: B.isFrac };
+  }
+  function btBias(d1, now, cache, cfg) {
+    var n = d1.length; while (n > 0 && d1[n - 1].t + TFMS.d1 > now) n--;
+    if (n < cfg.universe.minD1) return "NEUTRAL";
+    var sub = d1.slice(Math.max(0, n - cfg.bt.window.d1), n), key = "btcB|" + sub[sub.length - 1].t;
+    return cached(cache, key, function () { var A = lean(prep(sub), TFMS.d1, cfg.swing.d1), b = d1Bias(sub, A, cfg); return b.dir === 1 ? "BULLISH" : b.dir === -1 ? "BEARISH" : "NEUTRAL"; });
+  }
+  /* sets: [{ symbol, d1, h4, m15, m5, funding?(fn t->rate) }]. Mọi kèo (cả hạng C) đều được ghi lại để tách thống kê theo hạng. */
+  function* btGen(sets, over, progress) {
+    var cfg = mkCfg(over); cfg.score.minGrade = "C"; var B = cfg.bt, W = B.window, trades = [], log = { steps: 0, reasons: {} };
+    var btc = null; sets.forEach(function (s) { if (/^BTC/.test(s.symbol)) btc = s; }); var bcache = {};
+    for (var si = 0; si < sets.length; si++) {
+      var S = sets[si]; prep(S.d1); prep(S.h4); prep(S.m15); prep(S.m5);
+      var cache = {}, p1 = 0, p4 = 0, p15 = 0, busy = 0, m5 = S.m5, i;
+      for (i = 300; i < m5.length - 2; i += B.step) {
+        var now = m5[i].t + TFMS.m5; if (now < busy) continue;
+        while (p1 < S.d1.length && S.d1[p1].t + TFMS.d1 <= now) p1++; while (p4 < S.h4.length && S.h4[p4].t + TFMS.h4 <= now) p4++; while (p15 < S.m15.length && S.m15[p15].t + TFMS.m15 <= now) p15++;
+        var sig = evaluate({ symbol: S.symbol, nowMs: now, d1: S.d1.slice(Math.max(0, p1 - W.d1), p1), h4: S.h4.slice(Math.max(0, p4 - W.h4), p4), m15: S.m15.slice(Math.max(0, p15 - W.m15), p15), m5: m5.slice(Math.max(0, i + 1 - W.m5), i + 1),
+          cache: cache, btcBias: btc && btc !== S ? btBias(btc.d1, now, bcache, cfg) : null }, cfg);
+        log.steps++; log.reasons[sig.reason_code] = (log.reasons[sig.reason_code] || 0) + 1; if (log.steps % 20 === 0) yield { steps: log.steps, trades: trades.length, symbol: S.symbol, set: si + 1, of: sets.length };
+        if (sig.decision !== "PASS") continue;
+        var tr = simTrade(sig, m5, i + 1, cfg, S.funding); trades.push(tr); busy = tr.endT;
+      }
+      if (progress) progress(si + 1, sets.length, S.symbol, trades.length);
+    }
+    return { trades: trades, all: byGrade(trades, B.minTrades), wf: walkForward(trades, cfg), log: log, cfg: B };
+  }
+  function backtest(sets, over, progress) { var g = btGen(sets, over, progress), r = g.next(); while (!r.done) r = g.next(); return r.value; }
+  function pct(x) { return (x * 100).toFixed(1) + "%"; }
+  function btReport(res) {
+    var L = ["BACKTEST ĐA KHUNG (v4.2)", "Số lần đánh giá: " + res.log.steps + " | Kèo tạo ra: " + res.trades.length, ""];
+    function block(name, g) {
+      L.push(name); ["A", "B", "C"].forEach(function (k) { var s = g[k]; L.push("  Hạng " + k + ": kèo " + s.signals + ", khớp " + s.filled + " (" + pct(s.fillRate) + "), winrate " + pct(s.winrate) + ", R TB " + s.avgR.toFixed(2) + ", tổng R " + s.sumR.toFixed(1) + ", maxDD " + s.maxDD.toFixed(1) + "R" + (s.reliable ? "" : "  [" + s.note + "]")); });
+    }
+    block("Toàn kỳ:", res.all); block("Trong mẫu (IS):", res.wf.IS); block("Ngoài mẫu (OOS):", res.wf.OOS);
+    if (res.wf.suggest) L.push("Gợi ý ngưỡng từ IS: A >= " + res.wf.suggest.A + ", B >= " + res.wf.suggest.B + " (null = chưa đủ mẫu)");
+    var rs = Object.keys(res.log.reasons).sort(function (a, b) { return res.log.reasons[b] - res.log.reasons[a]; }).map(function (k) { return k + " " + res.log.reasons[k]; }); L.push("", "Lý do dừng nhiều nhất: " + rs.slice(0, 6).join(", "));
+    return L.join("\n");
+  }
+
+  return { CFG: CFG, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR,
+    avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
+    priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
+    REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
+    backtest: backtest, btGen: btGen, btReport: btReport, gradeOf: gradeOf };
+})();
+</script>
 <script id="drw">
 /* ===== Công cụ vẽ dùng chung (biểu đồ chính + các ô đa biểu đồ) =====
    Lưu theo (thời gian, giá) nên hiện đúng ở mọi khung giờ của cùng một mã. */
@@ -2386,7 +2975,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-11-29.65";
+  var VER = "2026-11-30.67";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -2396,7 +2985,7 @@ var DRW = (function () {
   if (ST.lim) $("lim").value = ST.lim;
   if (ST.sw) $("swl").value = ST.sw;
   if (ST.rr) $("rrmin").value = ST.rr;
-  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"]], mkt: [["mv", "Top tăng giảm"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
+  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"]], mkt: [["mv", "Top tăng giảm"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
   SUB.mkt = SUB.mkt || "mv"; if (["st", "cal", "ict"].indexOf(SUB.bt) < 0) SUB.bt = ["opt", "cfg", "ind", "run"].indexOf(SUB.bt) >= 0 ? "ict" : "st";
   if (ST.tab === "news") { SUB.mkt = "news"; ST.tab = "mkt"; }
   if (ST.tab === "bias" || ST.tab === "plan" || ST.tab === "time") { SUB.keo = ST.tab; ST.tab = "keo"; }
@@ -2717,6 +3306,7 @@ var DRW = (function () {
     if (GR[v]) applySub(v);
     if (v === "chart") { syncSigChip(); requestAnimationFrame(draw); }
     if (v === "mkt") onSub("mkt");
+    if (v === "keo" || v === "bt") onSub(v);
     if (v === "sig") { SCE = true; sigLoad(); renderBtcCard(); btcRefresh(true); renderSig(); sigAutoChk(); setTimeout(function () { sigKRefresh(false); recRefresh(true); }, 300); }
     if (v === "bt") { renderBT(); renderStrat(); }
   }
@@ -4989,7 +5579,89 @@ var DRW = (function () {
     bindOpen(a); bindOpen(b);
     var r = $("mvref"); if (r) r.addEventListener("click", function () { r.textContent = "Đang tải…"; loadSymbols().then(function () { MV.t = Date.now(); renderMovers(); }); });
   }
+  /* ---------- Đa khung D1 → H4 → M15 → M5 (lõi MTF v4.2, dùng chung với bot Telegram) ---------- */
+  var MT = { busy: false, cache: {}, last: null, ev: null, bt: null, btRun: false };
+  var MTR = { OK: "Đạt đủ cổng", D1_BIAS_NEUTRAL_OR_CONFLICT: "D1 chưa rõ hướng hoặc các yếu tố xung đột", PRICE_IN_EQUILIBRIUM: "Giá đang lưng chừng range D1 (40–60%)", PD_VETO: "Bias đã rõ nhưng giá ở vùng bất lợi, chờ hồi", NO_POI: "Chưa có POI H4 hoặc sweep M15 không nằm ở POI", NO_SWEEP: "M15 chưa quét thanh khoản", NO_SHIFT: "M15 chưa có MSS/CISD sau sweep", NO_SETUP: "Chưa có điểm vào M5 hợp lệ", STALE_OR_OUT_OF_ORDER_MTF_CHAIN: "Chuỗi đa khung quá hạn hoặc sai thứ tự", RR_BELOW_MIN: "Không có mục tiêu đạt R:R tối thiểu", OI_CONFLICT: "OI mâu thuẫn với hướng giá", SPREAD_TOO_WIDE: "Spread quá rộng", DATA_INSUFFICIENT: "Thiếu dữ liệu nến", GRADE_BELOW_MIN: "Có kèo nhưng hạng thấp (C) nên không báo", EXPIRED: "Setup đã hết hạn", EVENT_BLACKOUT: "Đang sát tin lớn / giờ chặn" };
+  var MTP = { fvgOb: "FVG trùng OB", keySweep: "Sweep trúng mức thanh khoản chính", avwap: "AVWAP thuận", oi: "OI đồng thuận", killzone: "Đúng Killzone", btc: "Thuận Bias BTC D1", rr3: "R:R ≥ 3", misc: "Hợp lưu cấu trúc phụ" };
+  function mtEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  async function mtLoad(sym, n) {
+    var k = async function (tf, lim) { return mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=" + lim)); };
+    var r = await Promise.all([k("1d", n.d1), k("4h", n.h4), k("15m", n.m15), k("5m", n.m5)]);
+    return { d1: r[0], h4: r[1], m15: r[2], m5: r[3] };
+  }
+  async function mtEvents() {
+    if (MT.ev) return MT.ev;
+    try { var r = await fetch("events.json?v=" + Date.now()); var j = await r.json(); MT.ev = (Array.isArray(j) ? j : (j && j.events) || []).filter(function (e) { return e && e.time; }); } catch (e) { MT.ev = []; }
+    return MT.ev;
+  }
+  async function mtRun() {
+    var el = $("mtfc"); if (!el || MT.busy) return;
+    if (isFx()) { el.innerHTML = "<h2>Đa khung D1 → H4 → M15 → M5</h2><div class=\"note\">Chỉ hỗ trợ cặp crypto trên Bitget. Hãy chọn một cặp như BTCUSDT.</div>"; return; }
+    MT.busy = true; mtRender(true);
+    try {
+      var d = await mtLoad(S.sym, { d1: 200, h4: 300, m15: 400, m5: 600 }), ev = await mtEvents();
+      var sig = MTF.evaluate({ symbol: S.sym, nowMs: Date.now(), d1: d.d1, h4: d.h4, m15: d.m15, m5: d.m5, cache: MT.cache, events: ev }, MTF.mkCfg());
+      MT.last = { sig: sig, t: Date.now(), sym: S.sym, err: null };
+    } catch (e) { MT.last = { sig: null, t: Date.now(), sym: S.sym, err: e.message || String(e) }; }
+    MT.busy = false; mtRender(false);
+  }
+  function mtShow() { if (!MT.last || MT.last.sym !== S.sym || Date.now() - MT.last.t > 60000) mtRun(); else mtRender(false); }
+  function mtRender(loading) {
+    var el = $("mtfc"); if (!el) return; var L = MT.last, h = "<h2>Đa khung D1 → H4 → M15 → M5 <span>" + dispSym(S.sym) + (L && !loading ? " · " + ago(L.t) : "") + "</span></h2>";
+    if (loading) { el.innerHTML = h + "<div class=\"note\">Đang tải D1, H4, M15, M5 và phân tích…</div>"; return; }
+    if (!L) { el.innerHTML = h + "<div class=\"note\">Chưa có dữ liệu.</div><button class=\"go\" id=\"mtgo\">Quét ngay</button>"; $("mtgo").onclick = mtRun; return; }
+    if (L.err) { el.innerHTML = h + "<div class=\"state bear\"><i></i><div>Không tải được dữ liệu: " + mtEsc(L.err) + "</div></div><button class=\"go\" id=\"mtgo\" style=\"margin-top:10px\">Thử lại</button>"; $("mtgo").onclick = mtRun; return; }
+    var s = L.sig, pass = s.decision === "PASS", cx = s.ctx || {}, f = fmtP;
+    h += "<div class=\"state " + (pass ? (s.side === "LONG" ? "bull" : "bear") : "neu") + "\"><i></i><div>" + (pass ? (s.side === "LONG" ? "MUA" : "BÁN") + " · kèo chờ Limit · hạng " + s.grade + " (" + s.quality_score + "/8)" : "NO TRADE · " + mtEsc(MTR[s.reason_code] || s.reason_code)) + (!pass && s.detail ? "<div style=\"font-weight:500;font-size:11px;margin-top:3px;opacity:.9\">" + mtEsc(s.detail) + "</div>" : "") + "</div></div>";
+    var ord = ["d1", "h4", "m15", "m5", "entry"], at = pass || s.stage === "pass" ? 99 : (s.stage === "rr" || s.stage === "ttl" || s.stage === "oi" || s.stage === "grade") ? 4 : Math.max(0, ord.indexOf(s.stage)), bad = !pass && s.stage !== "pass";
+    var nm = ["D1 · Bias", "H4 · POI", "M15 · Sweep + MSS/CISD", "M5 · Xác nhận", "Entry · SL · TP"], tx = [];
+    tx[0] = cx.d1 ? "Bias " + cx.d1.bias + (cx.d1.pct != null ? " · giá ở " + Math.round(cx.d1.pct * 100) + "% range" : "") : "";
+    tx[1] = cx.poi ? cx.poi.k + " " + f(cx.poi.bottom) + " – " + f(cx.poi.top) : "";
+    tx[2] = cx.sweep ? cx.sweep.side + " " + f(cx.sweep.level) + " (" + cx.sweep.src + ")" + (cx.shift ? " → " + cx.shift.kind : "") : "";
+    tx[3] = cx.confirm ? cx.confirm.kind : "";
+    tx[4] = pass ? "Limit " + f(s.entry_limit) + " · SL " + f(s.stop_loss) + " · TP1 " + f(s.tp1) + " · R:R " + s.rr_tp1 : "";
+    h += "<ul class=\"why\" style=\"margin-top:12px\">" + nm.map(function (n, i) {
+      var st = pass || i < at ? "✔" : (bad && i === at ? "✖" : "○"), cl = st === "✔" ? "bull" : st === "✖" ? "bear" : "";
+      return "<li class=\"" + cl + "\"><b>" + st + " " + n + "</b>" + (tx[i] && st !== "○" ? "<br><span style=\"color:var(--dim)\">" + mtEsc(tx[i]) + "</span>" : "") + "</li>";
+    }).join("") + "</ul>";
+    if (pass) {
+      var pts = Object.keys(cx.points || {}).filter(function (k) { return cx.points[k] !== 0; }).map(function (k) { return (cx.points[k] > 0 ? "+" : "") + cx.points[k] + " " + (MTP[k] || k); });
+      h += "<div class=\"kv\" style=\"margin-top:12px\"><span>Hết hạn</span><b>" + new Date(s.expires_at_utc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "</b><span>TP2</span><b>" + f(s.tp2) + "</b><span>Điểm</span><b>" + (pts.join(" · ") || "—") + "</b><span>Hủy kèo</span><b style=\"font-weight:500\">" + mtEsc(s.invalidation) + "</b></div>";
+    }
+    if (s.warnings && s.warnings.length) h += "<div class=\"note\" style=\"margin-top:10px\">" + s.warnings.map(mtEsc).join("<br>") + "</div>";
+    h += "<div class=\"note\" style=\"margin-top:10px\">Dùng chung lõi với bot Telegram. Tầng 2 (tự duyệt): Liquidation Heatmap + Footprint trước khi đặt lệnh. Không tính Bias BTC và OI trong thẻ này.</div><button class=\"go ghost\" id=\"mtgo\" style=\"margin-top:10px;min-height:46px\">Quét lại</button>";
+    el.innerHTML = h; $("mtgo").onclick = mtRun;
+  }
+  async function mtbGo() {
+    if (MT.btRun) return; MT.btRun = true; MT.bt = { msg: "Đang tải dữ liệu lịch sử…", pct: 0, txt: "" }; mtbRender();
+    try {
+      var d = await mtLoad(S.sym, { d1: 400, h4: 1000, m15: 2000, m5: 3000 }), cfg = MTF.mkCfg(), tot = Math.max(1, Math.floor((d.m5.length - 302) / cfg.bt.step));
+      var g = MTF.btGen([{ symbol: S.sym, d1: d.d1, h4: d.h4, m15: d.m15, m5: d.m5 }], null, null), r;
+      await new Promise(function (ok) {
+        (function tick() {
+          var t0 = Date.now(); r = g.next();
+          while (!r.done && Date.now() - t0 < 14) r = g.next();
+          if (r.done) return ok();
+          MT.bt.pct = Math.min(99, Math.round(r.value.steps / tot * 100)); MT.bt.msg = "Đang chạy… " + r.value.steps + " lần đánh giá · " + r.value.trades + " kèo"; mtbRender(); setTimeout(tick, 0);
+        })();
+      });
+      MT.bt = { msg: "", pct: 100, txt: MTF.btReport(r.value), when: Date.now(), info: S.sym + " · M5 " + d.m5.length + " nến" };
+    } catch (e) { MT.bt = { msg: "Lỗi: " + (e.message || e), pct: 0, txt: "" }; }
+    MT.btRun = false; mtbRender();
+  }
+  function mtbRender() {
+    var el = $("mtbc"); if (!el) return; var B = MT.bt, h = "<h2>Backtest đa khung <span>" + dispSym(S.sym) + (B && B.when ? " · " + ago(B.when) : "") + "</span></h2>";
+    h += "<div class=\"note\">Chạy đúng bộ gộp D1 → H4 → M15 → M5 trên nến lịch sử của cặp đang chọn: khớp limit phải xuyên entry 1 tick, cùng nến chạm SL và TP tính SL trước, có phí. Chia mẫu trong/ngoài (walk-forward). Chỉ tin hạng khi có từ 100 lệnh.</div>";
+    if (MT.btRun && B) h += "<div class=\"conf\"><i style=\"width:" + B.pct + "%\"></i></div><div class=\"note\">" + mtEsc(B.msg) + " · " + B.pct + "%</div>";
+    else h += "<button class=\"go\" id=\"mtbgo\" style=\"margin-top:10px\">" + (B && B.txt ? "Chạy lại" : "Chạy backtest") + "</button>";
+    if (B && B.msg && !MT.btRun) h += "<div class=\"state bear\" style=\"margin-top:10px\"><i></i><div>" + mtEsc(B.msg) + "</div></div>";
+    if (B && B.txt && !MT.btRun) h += "<div class=\"note\" style=\"margin-top:10px\">" + mtEsc(B.info || "") + " · funding lịch sử chưa có trong app nên tính 0, bot dùng funding thật khi có.</div><pre style=\"margin:8px 0 0;white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#cdd9e6\">" + mtEsc(B.txt) + "</pre>";
+    el.innerHTML = h; var b = $("mtbgo"); if (b) b.onclick = mtbGo;
+  }
+
   function onSub(g) {
+    if (g === "keo" && SUB.keo === "mtf") mtShow();
+    if (g === "bt" && SUB.bt === "mtb") mtbRender();
     if (g === "mkt") { if (SUB.mkt === "news") fetchNews(false); else { renderMovers(); if (Date.now() - MV.t > 60000) { MV.t = Date.now(); loadSymbols().then(renderMovers); } } }
   }
 

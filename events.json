@@ -1,0 +1,6 @@
+{
+  "_help": "Tự cập nhật các tin lớn. time = giờ UTC (ISO). pre/post = số phút chặn trước/sau (mặc định 15/45). mode: block (chặn kèo) hoặc warn (chỉ cảnh báo).",
+  "events": [
+    { "name": "Ví dụ: CPI Mỹ", "time": "2026-12-10T13:30:00Z", "pre": 15, "post": 45, "mode": "block" }
+  ]
+}
