@@ -1,0 +1,59 @@
+"use strict";
+/* Nguồn dữ liệu: Bitget USDT-M futures (live) hoặc giả lập (--mock). Cache nến D1/H4 theo nến đóng. */
+const fs = require("fs");
+const path = require("path");
+const TFMS = { d1: 864e5, h4: 144e5, m15: 9e5, m5: 3e5 };
+const GRAN = { d1: "1D", h4: "4H", m15: "15m", m5: "5m" };
+const BG = "https://api.bitget.com";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function jget(url, tries) {
+  let err;
+  for (let k = 0; k < (tries || 3); k++) {
+    try {
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
+      const r = await fetch(url, { signal: ac.signal, headers: { "User-Agent": "ict-radar-bot" } }); clearTimeout(to);
+      if (r.status === 429 || r.status === 403 || r.status >= 500) { err = new Error("HTTP " + r.status + " " + url.replace(BG, "")); await sleep(600 * (k + 1)); continue; }
+      const j = await r.json();
+      if (j.code && j.code !== "00000") throw Object.assign(new Error(j.msg || j.code), { api: 1 });
+      return j;
+    } catch (e) { err = e; if (e.api) throw e; await sleep(500 * (k + 1)); }
+  }
+  throw err;
+}
+const rows = a => (a || []).map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).sort((x, y) => x.t - y.t);
+
+class Bitget {
+  constructor(cacheDir, nowMs) { this.dir = cacheDir; this.now = nowMs; this.reqs = 0; this.hits = 0; fs.mkdirSync(path.join(cacheDir, "candles"), { recursive: true }); }
+  async tickers() {
+    const j = await jget(BG + "/api/v2/mix/market/tickers?productType=USDT-FUTURES"); this.reqs++;
+    return (j.data || []).map(x => ({ symbol: x.symbol, last: +x.lastPr, bid: +x.bidPr, ask: +x.askPr, quoteVolume: +(x.usdtVolume || x.quoteVolume), change24h: (+x.change24h || 0) * 100, oi: +x.holdingAmount, fundingRate: +x.fundingRate }));
+  }
+  async candles(sym, tf, limit) {
+    const ms = TFMS[tf], f = path.join(this.dir, "candles", sym + "_" + tf + ".json"), big = tf === "d1" || tf === "h4";
+    if (big) {  /* khung lớn chỉ đổi khi có nến mới đóng */
+      try {
+        const c = JSON.parse(fs.readFileSync(f, "utf8")), last = c.rows[c.rows.length - 1];
+        if (last && c.rows.length >= limit * 0.9 && this.now < last.t + 2 * ms) { this.hits++; return c.rows; }
+      } catch (e) { }
+    }
+    const j = await jget(BG + "/api/v2/mix/market/candles?symbol=" + sym + "&productType=USDT-FUTURES&granularity=" + GRAN[tf] + "&limit=" + Math.min(limit, 1000)); this.reqs++;
+    let r = rows(j.data);
+    if (big) { r = r.filter(k => k.t + ms <= this.now); try { fs.writeFileSync(f, JSON.stringify({ rows: r })); } catch (e) { } }
+    return r;
+  }
+}
+
+/* giả lập: dùng cùng giao diện, dữ liệu từ bot/synth.js (chỉ để kiểm thử, không phải giá thật) */
+class Mock {
+  constructor(nowMs, spec) { this.now = nowMs; this.reqs = 0; this.hits = 0; this.sets = {}; this.spec = spec; }
+  _set(sym) {
+    if (!this.sets[sym]) { const { makeSet } = require("./synth.js"), s = this.spec[sym]; this.sets[sym] = makeSet(sym, s.days || 240, s.seed, s.p0, s.end || Math.floor(this.now / 3e5) * 3e5); }
+    return this.sets[sym];
+  }
+  async tickers() {
+    return Object.keys(this.spec).map((sym, i) => { const m5 = this._set(sym).m5.filter(k => k.t < this.now), p = m5[m5.length - 1].c; return { symbol: sym, last: p, bid: p * 0.9999, ask: p * 1.0001, quoteVolume: 5e8 - i * 1e7, change24h: (i % 2 ? 1 : -1) * (2 + i), oi: 1e6 + i * 1000, fundingRate: 0.0001 }; });
+  }
+  async candles(sym, tf, limit) { return this._set(sym)[tf].filter(k => k.t < this.now).slice(-limit); }
+}
+module.exports = { Bitget, Mock, TFMS };

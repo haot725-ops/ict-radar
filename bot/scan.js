@@ -1,0 +1,114 @@
+"use strict";
+/* Bot quét ICT đa khung (D1 -> H4 -> M15 -> M5) chạy trên GitHub Actions.
+   Logic KHÔNG viết lại: nạp <script id="core"> + <script id="mtf"> từ index.html (một nguồn duy nhất).
+   Dùng:  node bot/scan.js [--dry] [--mock] [--symbols BTCUSDT,ETHUSDT]
+   Env:   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ANTHROPIC_API_KEY (tuỳ chọn), AI_MODEL, CACHE_DIR, SCAN_NOW (kiểm thử) */
+const fs = require("fs");
+const path = require("path");
+const { loadLib } = require("./load.js");
+const { Bitget, Mock } = require("./data.js");
+const { drawSignal } = require("./chart.js");
+const tg = require("./telegram.js");
+
+const argv = process.argv.slice(2), has = f => argv.includes(f), val = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
+const DRY = has("--dry") || process.env.DRY_RUN === "1", MOCK = has("--mock") || process.env.SCAN_MOCK === "1";
+const ROOT = path.join(__dirname, ".."), CACHE = process.env.CACHE_DIR || path.join(ROOT, ".cache");
+const NOW = process.env.SCAN_NOW ? Date.parse(process.env.SCAN_NOW) : Date.now();
+const S = loadLib(process.env.INDEX_HTML), M = S.MTF, cfg = M.mkCfg(), TF = M.TFMS;
+const LIM = { d1: 200, h4: 300, m15: 400, m5: 600 };
+const log = (...a) => console.log(...a);
+
+function readJson(f, dflt) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return dflt; } }
+function loadEvents() {
+  const f = [process.env.EVENTS_FILE, path.join(ROOT, "events.json"), path.join(__dirname, "events.json")].filter(Boolean).find(p => fs.existsSync(p));
+  if (!f) return [];
+  const j = readJson(f, []), a = Array.isArray(j) ? j : (j && j.events) || [];
+  return a.filter(e => e && e.time && isFinite(Date.parse(e.time)));
+}
+async function pool(items, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = { error: e }; } } })); return out; }
+async function callAI(sig) {
+  const key = process.env.ANTHROPIC_API_KEY; if (!key || DRY && !process.env.AI_IN_DRY) return M.aiMerge(sig, null);
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ac.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: process.env.AI_MODEL || "claude-haiku-5-5", max_tokens: 400, messages: [{ role: "user", content: M.aiPrompt(sig) }] }) });
+    const j = await r.json(); return M.aiMerge(sig, (j.content && j.content[0] && j.content[0].text) || "");
+  } catch (e) { return M.aiMerge(sig, null); } finally { clearTimeout(to); }
+}
+
+(async function main() {
+  const t0 = Date.now(); fs.mkdirSync(CACHE, { recursive: true });
+  const stateF = path.join(CACHE, "state.json"), state = readJson(stateF, {}); state.sent = state.sent || {}; state.oi = state.oi || {};
+  const src = MOCK ? new Mock(NOW, JSON.parse(process.env.MOCK_SPEC || "{}")) : new Bitget(CACHE, NOW);
+  const events = loadEvents(), reasons = {}, bump = c => { reasons[c] = (reasons[c] || 0) + 1; };
+  log("ICT scan · lõi " + S.__VER + " · " + new Date(NOW).toISOString() + (DRY ? " · DRY" : "") + (MOCK ? " · MOCK" : "") + " · sự kiện " + events.length);
+
+  /* 1. Universe */
+  const tickers = await src.tickers(), tmap = {}; tickers.forEach(t => { tmap[t.symbol] = t; });
+  const symArg = val("--symbols") || (process.env.SCAN_SYMBOLS || "").trim();
+  let picks = symArg ? symArg.split(",").map(x => x.trim().toUpperCase()).map(x => tmap[x]).filter(Boolean) : M.universePick(tickers, cfg);
+  if (!picks.length) { log("Universe rỗng (volume < " + cfg.universe.minVol / 1e6 + "M USDT hoặc API lỗi)."); }
+  const syms = picks.map(t => t.symbol); if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
+  syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
+  log("Universe: " + syms.length + " cặp");
+
+  /* 2. Log OI live (mỗi lần quét) để đối chiếu/backtest sau này */
+  syms.forEach(s => { const t = tmap[s]; if (t && t.oi > 0) state.oi[s] = M.oiLogAppend(state.oi[s], NOW, t.oi, 700); });
+  Object.keys(state.oi).forEach(s => { const l = state.oi[s]; if (!l.length || NOW - l[l.length - 1].t > 3 * 864e5) delete state.oi[s]; });
+
+  /* 3. Phễu: D1 trước (dừng sớm), rồi H4/M15/M5 chỉ cho cặp qua D1 */
+  const ev = new Map(), mcache = {};
+  async function scanOne(sym, btcBias) {
+    const d1raw = await src.candles(sym, "d1", LIM.d1), d1 = M.prep(M.closed(d1raw, TF.d1, NOW));
+    if (d1.length >= cfg.universe.minD1) {
+      const A1 = M.lean(d1, TF.d1, cfg.swing.d1), B1 = M.d1Bias(d1, A1, cfg);
+      if (B1.code !== "OK") { const s = { symbol: sym, decision: "NO_TRADE", reason_code: B1.code, ctx: { d1: { bias: B1.bias } }, stage: "d1" }; return s; }
+    }
+    const [h4, m15, m5] = await Promise.all([src.candles(sym, "h4", LIM.h4), src.candles(sym, "m15", LIM.m15), src.candles(sym, "m5", LIM.m5)]);
+    const t = tmap[sym] || {};
+    const sig = M.evaluate({ symbol: sym, nowMs: NOW, d1: d1raw, h4: h4, m15: m15, m5: m5, bid: t.bid, ask: t.ask, oi: state.oi[sym], events: events, btcBias: btcBias, cache: mcache }, cfg);
+    sig._m5 = M.prep(M.closed(m5, TF.m5, NOW)); return sig;
+  }
+  const results = [];
+  let btcBias = null;
+  if (syms[0] === "BTCUSDT") { const b = await scanOne("BTCUSDT", null).catch(e => ({ error: e })); if (b.error) log("BTC lỗi: " + b.error.message); else { results.push(b); btcBias = b.ctx && b.ctx.d1 ? b.ctx.d1.bias : null; } }
+  log("Bias BTC D1: " + (btcBias || "không rõ"));
+  const rest = await pool(syms.filter(s => s !== "BTCUSDT"), 4, s => scanOne(s, btcBias));
+  rest.forEach((r, i) => { if (r && r.error) { bump("FETCH_ERROR"); log("Lỗi " + r.error.message); } else if (r) results.push(r); });
+
+  /* 4. Kiểm tra giá hiện tại, chống trùng, giới hạn alert */
+  let cands = [];
+  results.filter(r => r.decision === "PASS").forEach(sig => {
+    const px = (tmap[sig.symbol] || {}).last, chk = M.priceCheck(sig, px, sig._m5, NOW, cfg);
+    if (chk.status === "EXPIRED") { sig.decision = "NO_TRADE"; sig.reason_code = "EXPIRED"; sig.status = "EXPIRED"; sig.detail = chk.note; return; }
+    sig.status = chk.status; if (chk.note) sig.warnings.push(chk.note);
+    if (M.dedupSeen(state, sig, NOW, cfg)) { sig.decision = "NO_TRADE"; sig.reason_code = "DEDUP"; return; }
+    cands.push(sig);
+  });
+  const sel = M.selectAlerts(cands, cfg); results.forEach(r => bump(r.reason_code));
+  log("Kết quả: " + JSON.stringify(reasons));
+  log("Đạt cổng + qua kiểm tra giá/trùng: " + cands.length + " · gửi: " + sel.send.length);
+
+  /* 5. AI chấm + Telegram */
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID, sent = [];
+  for (const raw of sel.send) {
+    const sig = await callAI(raw), errs = M.schemaCheck(M.toSchema(sig));
+    if (errs.length) { log("Bỏ " + sig.symbol + ": schema sai " + errs.join("; ")); continue; }
+    const text = tg.formatAlert(sig), png = drawSignal(sig, sig._m5, { avwap: M.avwapSeries(sig._m5, Math.max(0, sig._m5.findIndex(k => k.t >= (sig.ctx.sweep ? sig.ctx.sweep.t : 0)))) });
+    if (DRY || !token || !chat) {
+      const f = path.join(CACHE, "alert_" + sig.symbol + ".png"); fs.writeFileSync(f, png);
+      log("\n--- [" + (DRY ? "DRY" : "THIẾU TOKEN") + "] " + sig.symbol + " (ảnh: " + f + ") ---\n" + text.replace(/<[^>]+>/g, "") + "\n"); sent.push(sig); continue;
+    }
+    try {
+      if (text.length <= 1000) await tg.sendPhoto(token, chat, png, text);
+      else { await tg.sendPhoto(token, chat, png, "<b>" + tg.esc(sig.symbol) + " · " + sig.side + " · Hạng " + sig.grade + "</b>"); await tg.sendMessage(token, chat, text); }
+      M.dedupMark(state, sig, NOW, cfg); sent.push(sig); log("Đã gửi Telegram: " + sig.symbol);
+    } catch (e) { log("Gửi Telegram lỗi (" + sig.symbol + "): " + e.message + " — sẽ thử lại lần quét sau"); }
+  }
+  M.dedupPrune(state, NOW);
+  state.lastRun = NOW; fs.writeFileSync(stateF, JSON.stringify(state));
+  const summary = { at: new Date(NOW).toISOString(), ver: S.__VER, universe: syms.length, reasons: reasons, sent: sent.map(s => ({ symbol: s.symbol, side: s.side, grade: s.grade, q: s.quality_score, entry: s.entry_limit, status: s.status })), requests: src.reqs, cacheHits: src.hits, ms: Date.now() - t0 };
+  fs.writeFileSync(path.join(CACHE, "last-scan.json"), JSON.stringify(summary, null, 1));
+  if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### ICT scan\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n"); } catch (e) { } }
+  log("Xong trong " + (Date.now() - t0) + "ms · request " + src.reqs + " · cache " + src.hits);
+})().catch(e => { console.error("LỖI:", e && e.stack || e); process.exit(1); });
