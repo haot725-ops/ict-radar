@@ -1,0 +1,45 @@
+name: Backtest
+
+# Chạy thủ công: backtest đa khung D1→H4→M15→M5 trên nhiều cặp và nhiều ngày dữ liệu Bitget.
+# Chỉ đọc dữ liệu công khai, không cần Secret, không gửi Telegram. Kết quả ở cuối log và trang Summary.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Số ngày lịch sử (60 = ~2 tháng)"
+        required: false
+        default: "60"
+      top:
+        description: "Số cặp lấy theo volume (bỏ qua nếu điền danh sách bên dưới)"
+        required: false
+        default: "15"
+      symbols:
+        description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  bt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Backtest
+        env:
+          BT_DAYS: ${{ inputs.days }}
+          BT_TOP: ${{ inputs.top }}
+          BT_SYMBOLS: ${{ inputs.symbols }}
+        run: node bot/backtest.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backtest-trades
+          path: backtest-trades.json
+          if-no-files-found: ignore
