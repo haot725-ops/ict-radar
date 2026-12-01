@@ -2508,8 +2508,8 @@ var MTF = (function () {
   /* mô phỏng một kèo limit: khớp khi giá xuyên qua entry >= 1 tick; cùng nến chạm SL và TP -> SL trước */
   function simTrade(sig, m5, i0, cfg, fundRate) {
     var B = cfg.bt, d = sig.side === "LONG" ? 1 : -1, e = sig.entry_limit, sl = sig.stop_loss, tp1 = sig.tp1, tp2 = sig.tp2, risk = Math.abs(e - sl), tick = tickOf(e, B.tickDigits);
-    var exp = Date.parse(sig.expires_at_utc), ext = sig.ctx.sweep.ext, fi = -1, legs = [], r = { symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score, t: sig.ctx.confirmTs, entry: e, sl: sl, tp1: tp1, rr: sig.rr_tp1, filled: false, result: "unfilled", R: 0, Rg: 0, fees: 0, fund: 0, endT: exp };
-    var half = B.tpMode === "split", tp1Done = false, stopAt = sl, i, k;
+    var exp = Date.parse(sig.expires_at_utc), ext = sig.ctx.sweep.ext, fi = -1, legs = [], r = { symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score, t: sig.ctx.confirmTs, entry: e, sl: sl, tp1: tp1, rr: sig.rr_tp1, riskPct: +(risk / e * 100).toFixed(2), filled: false, result: "unfilled", R: 0, Rg: 0, fees: 0, fund: 0, endT: exp };
+    var half = B.tpMode === "split", tp1Done = false, stopAt = sl, i, k, mfe = 0, mae = 0;
     for (i = i0; i < m5.length; i++) {
       k = m5[i];
       if (fi < 0) {
@@ -2531,12 +2531,13 @@ var MTF = (function () {
         }
       }
       if (i - fi >= B.maxHoldBars) { legs.push({ f: tp1Done ? 0.5 : 1, px: k.c, fee: B.takerFee }); r.result = "time"; r.endT = k.t + TFMS.m5; break; }
+      if (i > fi) { var fav = d * ((d === 1 ? k.h : k.l) - e) / risk, adv = d * ((d === 1 ? k.l : k.h) - e) / risk; if (fav > mfe) mfe = fav; if (adv < mae) mae = adv; }
     }
     if (fi < 0) return r;
     if (r.result === "unfilled" || !legs.length) { var lk = m5[m5.length - 1]; legs.push({ f: tp1Done ? 0.5 : 1, px: lk.c, fee: B.takerFee }); r.result = "open_end"; r.endT = lk.t + TFMS.m5; }
     var Rg = 0, fee = B.makerFee * e; legs.forEach(function (g) { Rg += g.f * d * (g.px - e) / risk; fee += g.f * g.fee * g.px; });
     var fund = 0; fundingTimes(r.fillT, r.endT).forEach(function (t) { fund += d * (typeof fundRate === "function" ? fundRate(t) : (fundRate != null ? fundRate : B.fundingRate)) * e / risk; });
-    r.Rg = Rg; r.fees = fee / risk; r.fund = fund; r.R = Rg - r.fees - fund; return r;
+    r.Rg = Rg; r.fees = fee / risk; r.fund = fund; r.R = Rg - r.fees - fund; r.mfe = +mfe.toFixed(2); r.mae = +mae.toFixed(2); r.bars = Math.round((r.endT - r.fillT) / TFMS.m5); r.riskPct = +(risk / e * 100).toFixed(2); return r;
   }
   function stats(tr, minN) {
     var filled = tr.filter(function (t) { return t.filled; }), wins = filled.filter(function (t) { return t.R > 0; }), sum = 0, peak = 0, eq = 0, dd = 0;
@@ -2615,6 +2616,16 @@ var MTF = (function () {
       L.push(name); ["A", "B", "C"].forEach(function (k) { var s = g[k]; L.push("  Hạng " + k + ": kèo " + s.signals + ", khớp " + s.filled + " (" + pct(s.fillRate) + "), winrate " + pct(s.winrate) + ", R TB " + s.avgR.toFixed(2) + ", tổng R " + s.sumR.toFixed(1) + ", maxDD " + s.maxDD.toFixed(1) + "R" + (s.reliable ? "" : "  [" + s.note + "]")); });
     }
     block("Toàn kỳ:", res.all); block("Trong mẫu (IS):", res.wf.IS); block("Ngoài mẫu (OOS):", res.wf.OOS);
+    var tl = res.trades.slice().sort(function (a, b) { return a.t - b.t; });
+    if (tl.length) {
+      L.push("", "Chi tiết lệnh (MFE = giá đi được bao nhiêu R về phía TP trước khi ra; MAE = ngược chiều; riskPct = khoảng cách SL theo % giá):");
+      tl.slice(0, 40).forEach(function (t) {
+        L.push("  " + new Date(t.t).toISOString().slice(0, 16).replace("T", " ") + " " + t.symbol + " " + t.side + " " + t.grade + " | vào " + t.entry + " SL " + t.sl + " TP1 " + t.tp1 + " (RR " + t.rr + ", rủi ro " + (t.riskPct != null ? t.riskPct : "?") + "%) | " +
+          t.result + (t.filled ? " " + t.R.toFixed(2) + "R, phí " + t.fees.toFixed(2) + "R, " + t.bars + " nến M5, MFE " + t.mfe + "R, MAE " + t.mae + "R" : ""));
+      });
+      var ft = tl.filter(function (t) { return t.filled; });
+      if (ft.length) L.push("  Trung bình lệnh khớp: phí " + (ft.reduce(function (a, t) { return a + t.fees; }, 0) / ft.length).toFixed(2) + "R, MFE " + (ft.reduce(function (a, t) { return a + (t.mfe || 0); }, 0) / ft.length).toFixed(2) + "R, MAE " + (ft.reduce(function (a, t) { return a + (t.mae || 0); }, 0) / ft.length).toFixed(2) + "R");
+    }
     if (res.wf.suggest) L.push("Gợi ý ngưỡng từ IS: A >= " + res.wf.suggest.A + ", B >= " + res.wf.suggest.B + " (null = chưa đủ mẫu)");
     return L.join("\n");
   }
@@ -3040,7 +3051,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-01.71";
+  var VER = "2026-12-02.72";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
