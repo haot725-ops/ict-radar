@@ -30,6 +30,17 @@ class Bitget {
     return (j.data || []).map(x => ({ symbol: x.symbol, last: +x.lastPr, bid: +x.bidPr, ask: +x.askPr, quoteVolume: +(x.usdtVolume || x.quoteVolume), change24h: (+x.change24h || 0) * 100, oi: +x.holdingAmount, fundingRate: +x.fundingRate }));
   }
   async oiSeries(sym) { this.reqs++; return okxOI(sym, 3); }
+  /* lịch sử dài (backtest): lùi dần bằng endTime, 200 nến/lần (giới hạn của history-candles) */
+  async history(sym, tf, count) {
+    const ms = TFMS[tf]; let all = [], end = Math.floor(this.now / ms) * ms; const seen = new Set();
+    while (all.length < count) {
+      const j = await jget(BG + "/api/v2/mix/market/history-candles?symbol=" + sym + "&productType=USDT-FUTURES&granularity=" + GRAN[tf] + "&endTime=" + end + "&limit=200"); this.reqs++;
+      const r = rows(j.data).filter(k => !seen.has(k.t)); if (!r.length) break;
+      r.forEach(k => seen.add(k.t)); all = r.concat(all); end = r[0].t - 1;
+      if (r.length < 5) break; await sleep(90);
+    }
+    return all.filter(k => k.t + ms <= this.now).slice(-count);
+  }
   async candles(sym, tf, limit) {
     const ms = TFMS[tf], f = path.join(this.dir, "candles", sym + "_" + tf + ".json"), big = tf === "d1" || tf === "h4";
     if (big) {  /* khung lớn chỉ đổi khi có nến mới đóng */
@@ -78,5 +89,6 @@ class Mock {
     return Object.keys(this.spec).map((sym, i) => { const m5 = this._set(sym).m5.filter(k => k.t < this.now), p = m5[m5.length - 1].c; return { symbol: sym, last: p, bid: p * 0.9999, ask: p * 1.0001, quoteVolume: 5e8 - i * 1e7, change24h: (i % 2 ? 1 : -1) * (2 + i), oi: 1e6 + i * 1000, fundingRate: 0.0001 }; });
   }
   async candles(sym, tf, limit) { return this._set(sym)[tf].filter(k => k.t < this.now).slice(-limit); }
+  async history(sym, tf, count) { return this.candles(sym, tf, count); }
 }
 module.exports = { Bitget, Mock, TFMS };
