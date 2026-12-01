@@ -7,13 +7,21 @@ on:
   workflow_dispatch:
     inputs:
       days:
-        description: "Số ngày lịch sử (60 = ~2 tháng)"
+        description: "Số ngày lịch sử (90 = ~3 tháng)"
         required: false
-        default: "60"
+        default: "90"
       top:
         description: "Số cặp lấy theo volume (bỏ qua nếu điền danh sách bên dưới)"
         required: false
         default: "15"
+      profile:
+        description: "strict = luật hiện tại | loose = nới để thử (không đổi bot thật)"
+        required: false
+        default: "strict"
+      crypto_only:
+        description: "1 = bỏ cổ phiếu/vàng/bạc/ETF, chỉ crypto"
+        required: false
+        default: "1"
       symbols:
         description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
         required: false
@@ -35,6 +43,8 @@ jobs:
         env:
           BT_DAYS: ${{ inputs.days }}
           BT_TOP: ${{ inputs.top }}
+          BT_PROFILE: ${{ inputs.profile }}
+          BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
           BT_SYMBOLS: ${{ inputs.symbols }}
         run: node bot/backtest.js
       - uses: actions/upload-artifact@v4
