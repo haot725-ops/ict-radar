@@ -2150,27 +2150,54 @@ var MTF = (function () {
   }
 
   /* ---------- D. Open Interest: z-score ΔOI% + bảng 4 ô ---------- */
-  function oiAlign(oi, c5, ms) {
-    var out = [], p = 0, n = c5.length, i;
-    for (i = 0; i < n; i++) {
-      var tc = c5[i].t + ms; while (p + 1 < oi.length && oi[p + 1].t <= tc) p++;
-      out[i] = oi.length && oi[p].t <= tc && tc - oi[p].t <= 15 * 60000 ? oi[p].oi : null;
+  function cleanOI(oi) {
+    if (!Array.isArray(oi)) return [];
+    var byT = {};
+    oi.forEach(function (x) { var t = x && +x.t, v = x && +x.oi; if (isFinite(t) && isFinite(v) && v > 0) byT[String(t)] = { t: t, oi: v }; });
+    return Object.keys(byT).map(function (k) { return byT[k]; }).sort(function (a, b) { return a.t - b.t; });
+  }
+  function oiAlignRecords(oi, c5, ms) {
+    var series = cleanOI(oi), out = [], p = 0, n = c5.length;
+    for (var i = 0; i < n; i++) {
+      var tc = c5[i].t + ms; while (p + 1 < series.length && series[p + 1].t <= tc) p++;
+      var x = series[p]; out[i] = x && x.t <= tc && tc - x.t <= 15 * 60000 ? x : null;
     }
     return out;
   }
+  function oiAlign(oi, c5, ms) { return oiAlignRecords(oi, c5, ms).map(function (x) { return x ? x.oi : null; }); }
+  function oiDeltaValid(current, previous, W) {
+    if (!current || !previous || !(previous.oi > 0) || current.t <= previous.t) return false;
+    var dt = current.t - previous.t, min = Math.max(TFMS.m5, (W.win - 3) * TFMS.m5), max = (W.win + 3) * TFMS.m5;
+    return dt >= min && dt <= max;
+  }
+  function oiValidate(oi, c5, cfg) {
+    var W = cfg.oi, minObs = W.win + W.minPts, series = cleanOI(oi), n = (c5 || []).length;
+    var R = { valid: false, reason: "NO_SERIES", rawPoints: series.length, alignedPoints: 0, validDeltas: 0, windowBars: 0 };
+    if (series.length < minObs) { R.reason = "INSUFFICIENT_RAW_POINTS"; return R; }
+    if (n < W.win + W.zHist) { R.reason = "INSUFFICIENT_M5_WINDOW"; return R; }
+    var at = oiAlignRecords(series, c5, TFMS.m5), from = Math.max(W.win, n - W.zHist), start = Math.max(0, from - W.win), seen = {}, k;
+    for (k = start; k < n; k++) if (at[k]) seen[String(at[k].t)] = 1;
+    R.alignedPoints = Object.keys(seen).length; R.windowBars = n - from;
+    for (k = from; k < n; k++) if (oiDeltaValid(at[k], at[k - W.win], W)) R.validDeltas++;
+    if (R.alignedPoints < minObs) { R.reason = "INSUFFICIENT_ALIGNED_POINTS"; return R; }
+    if (R.validDeltas < W.minPts) { R.reason = "INSUFFICIENT_Z_WINDOW_DELTAS"; return R; }
+    if (n < 1 || !oiDeltaValid(at[n - 1], at[n - 1 - W.win], W)) { R.reason = "LATEST_DELTA_MISSING"; return R; }
+    R.valid = true; R.reason = "OK"; return R;
+  }
   function oiEval(oi, c5, atr5, dir, extI, level, cfg) {
-    var R = { available: false, ok: false, conflict: false, scenario: "none", z: null, cell: null }, W = cfg.oi, n = c5.length;
-    if (!oi || oi.length < 2) return R;
-    var at = oiAlign(oi, c5, TFMS.m5), d = [], k, cnt = 0;
-    for (k = W.win; k < n; k++) if (at[k] != null && at[k - W.win] != null && at[k - W.win] > 0) { d[k] = (at[k] / at[k - W.win] - 1) * 100; cnt++; }
-    if (cnt < W.minPts) return R;
+    var R = { available: false, ok: false, conflict: false, scenario: "none", z: null, cell: null, reason: null, validPoints: 0, validDeltas: 0 }, W = cfg.oi, n = c5.length;
+    var V = oiValidate(oi, c5, cfg); R.reason = V.reason; R.validPoints = V.alignedPoints; R.validDeltas = V.validDeltas;
+    if (!V.valid) return R;
+    var at = oiAlignRecords(oi, c5, TFMS.m5), d = [], k;
+    for (k = W.win; k < n; k++) if (oiDeltaValid(at[k], at[k - W.win], W)) d[k] = (at[k].oi / at[k - W.win].oi - 1) * 100;
     var from = Math.max(W.win, n - W.zHist), sum = 0, m = 0, sq = 0, i;
     for (i = from; i < n; i++) if (d[i] != null) { sum += d[i]; m++; }
+    if (m < W.minPts) { R.reason = "INSUFFICIENT_Z_WINDOW_DELTAS"; return R; }
     var mean = sum / m; for (i = from; i < n; i++) if (d[i] != null) sq += (d[i] - mean) * (d[i] - mean);
     var sd = Math.sqrt(sq / Math.max(1, m - 1)) || 1e-9, z = function (x) { return (d[x] - mean) / sd; };
     var zl = d[n - 1] != null ? z(n - 1) : null;
-    if (zl === null) return R;
-    R.available = true; R.z = zl;
+    if (zl === null || !isFinite(zl)) { R.reason = "LATEST_DELTA_MISSING"; return R; }
+    R.available = true; R.reason = "OK"; R.z = zl;
     var dpx = c5[n - 1].c - c5[n - 1 - W.win >= 0 ? n - 1 - W.win : 0].c;
     R.cell = (dpx >= 0 ? "giá tăng" : "giá giảm") + " + " + (d[n - 1] >= 0 ? "OI tăng" : "OI giảm");
     /* đảo chiều: OI xả rõ quanh lúc quét rồi giá reclaim ngược lại */
@@ -2539,14 +2566,28 @@ var MTF = (function () {
   }
   /* sets: [{ symbol, d1, h4, m15, m5, funding?(fn t->rate) }]. Mọi kèo (cả hạng C) đều được ghi lại để tách thống kê theo hạng. */
   function* btGen(sets, over, progress) {
-    var cfg = mkCfg(over); cfg.score.minGrade = "C"; var B = cfg.bt, W = B.window, trades = [], log = { steps: 0, reasons: {} };
+    var cfg = mkCfg(over); cfg.score.minGrade = "C"; var B = cfg.bt, W = B.window, trades = [], log = { steps: 0, reasons: {}, d1: { unique: 0, reasons: {}, bySymbol: {} } };
     var btc = null; sets.forEach(function (s) { if (/^BTC/.test(s.symbol)) btc = s; }); var bcache = {};
     for (var si = 0; si < sets.length; si++) {
       var S = sets[si]; prep(S.d1); prep(S.h4); prep(S.m15); prep(S.m5);
-      var cache = {}, p1 = 0, p4 = 0, p15 = 0, busy = 0, m5 = S.m5, i;
+      var cache = {}, p1 = 0, p4 = 0, p15 = 0, busy = 0, m5 = S.m5, i, d1StatP = null;
+      var recordD1State = function (end) {
+        var d1win = S.d1.slice(Math.max(0, end - W.d1), end), d1Code = "DATA_INSUFFICIENT";
+        if (d1win.length >= cfg.universe.minD1) {
+          var d1Last = d1win[d1win.length - 1], d1A = cached(cache, S.symbol + "|d1|" + d1Last.t, function () { return lean(d1win, TFMS.d1, cfg.swing.d1); });
+          d1Code = cached(cache, S.symbol + "|b1|" + d1Last.t, function () { return d1Bias(d1win, d1A, cfg); }).code;
+        }
+        log.d1.unique++; log.d1.reasons[d1Code] = (log.d1.reasons[d1Code] || 0) + 1;
+        var d1sym = log.d1.bySymbol[S.symbol] || (log.d1.bySymbol[S.symbol] = { unique: 0, reasons: {} });
+        d1sym.unique++; d1sym.reasons[d1Code] = (d1sym.reasons[d1Code] || 0) + 1;
+      };
       for (i = 300; i < m5.length - 2; i += B.step) {
-        var now = m5[i].t + TFMS.m5; if (now < busy) continue;
-        while (p1 < S.d1.length && S.d1[p1].t + TFMS.d1 <= now) p1++; while (p4 < S.h4.length && S.h4[p4].t + TFMS.h4 <= now) p4++; while (p15 < S.m15.length && S.m15[p15].t + TFMS.m15 <= now) p15++;
+        var now = m5[i].t + TFMS.m5;
+        while (p1 < S.d1.length && S.d1[p1].t + TFMS.d1 <= now) p1++;
+        if (d1StatP === null) { if (p1 > 0) { recordD1State(p1); d1StatP = p1; } }
+        else while (d1StatP < p1) { recordD1State(d1StatP + 1); d1StatP++; }
+        if (now < busy) continue;
+        while (p4 < S.h4.length && S.h4[p4].t + TFMS.h4 <= now) p4++; while (p15 < S.m15.length && S.m15[p15].t + TFMS.m15 <= now) p15++;
         var sig = evaluate({ symbol: S.symbol, nowMs: now, d1: S.d1.slice(Math.max(0, p1 - W.d1), p1), h4: S.h4.slice(Math.max(0, p4 - W.h4), p4), m15: S.m15.slice(Math.max(0, p15 - W.m15), p15), m5: m5.slice(Math.max(0, i + 1 - W.m5), i + 1),
           cache: cache, btcBias: btc && btc !== S ? btBias(btc.d1, now, bcache, cfg) : null }, cfg);
         log.steps++; log.reasons[sig.reason_code] = (log.reasons[sig.reason_code] || 0) + 1; if (log.steps % 20 === 0) yield { steps: log.steps, trades: trades.length, symbol: S.symbol, set: si + 1, of: sets.length };
@@ -2562,6 +2603,13 @@ var MTF = (function () {
   function btReport(res) {
     var L = ["BACKTEST ĐA KHUNG (v4.2)", "Số lần đánh giá: " + res.log.steps + " | Kèo tạo ra: " + res.trades.length, ""];
     var rs = Object.keys(res.log.reasons).sort(function (a, b) { return res.log.reasons[b] - res.log.reasons[a]; }).map(function (k) { return k + " " + res.log.reasons[k] + " (" + pct(res.log.reasons[k] / Math.max(1, res.log.steps)) + ")"; }); L.splice(3, 0, "Lý do dừng nhiều nhất: " + rs.slice(0, 6).join(", "), "");
+    var d1 = res.log.d1 || { unique: 0, reasons: {}, bySymbol: {} }, d1rs = Object.keys(d1.reasons).sort(function (a, b) { return d1.reasons[b] - d1.reasons[a]; }).map(function (k) { return k + " " + d1.reasons[k]; });
+    L.push("D1 duy nhất theo nến D1 đóng/mã: " + d1.unique + (d1rs.length ? " | " + d1rs.join(", ") : ""), "Phân bổ D1 theo mã:");
+    Object.keys(d1.bySymbol).sort().forEach(function (sym) {
+      var s = d1.bySymbol[sym], parts = Object.keys(s.reasons).sort(function (a, b) { return s.reasons[b] - s.reasons[a]; }).map(function (k) { return k + " " + s.reasons[k]; });
+      L.push("  " + sym + ": " + s.unique + " nến D1 duy nhất" + (parts.length ? " | " + parts.join(", ") : ""));
+    });
+    L.push("");
     function block(name, g) {
       L.push(name); ["A", "B", "C"].forEach(function (k) { var s = g[k]; L.push("  Hạng " + k + ": kèo " + s.signals + ", khớp " + s.filled + " (" + pct(s.fillRate) + "), winrate " + pct(s.winrate) + ", R TB " + s.avgR.toFixed(2) + ", tổng R " + s.sumR.toFixed(1) + ", maxDD " + s.maxDD.toFixed(1) + "R" + (s.reliable ? "" : "  [" + s.note + "]")); });
     }
@@ -2571,7 +2619,7 @@ var MTF = (function () {
   }
 
   return { CFG: CFG, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR,
-    avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
+    avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiValidate: oiValidate, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
     priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
     REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
     backtest: backtest, btGen: btGen, btReport: btReport, gradeOf: gradeOf };

@@ -13,7 +13,7 @@ on:
       dry_run:
         description: "Chạy thử: in kết quả, KHÔNG gửi Telegram"
         type: boolean
-        default: false
+        default: true
       symbols:
         description: "Chỉ quét các cặp này (vd BTCUSDT,ETHUSDT). Để trống = tự lọc theo volume/biến động"
         required: false

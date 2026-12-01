@@ -65,17 +65,26 @@ async function callAI(sig) {
       if (B1.code !== "OK") { const s = { symbol: sym, decision: "NO_TRADE", reason_code: B1.code, ctx: { d1: { bias: B1.bias } }, stage: "d1" }; return s; }
     }
     const [h4, m15, m5] = await Promise.all([src.candles(sym, "h4", LIM.h4), src.candles(sym, "m15", LIM.m15), src.candles(sym, "m5", LIM.m5)]);
+    const m5Closed = M.prep(M.closed(m5, TF.m5, NOW));
     const t = tmap[sym] || {};
     const inp = { symbol: sym, nowMs: NOW, d1: d1raw, h4: h4, m15: m15, m5: m5, bid: t.bid, ask: t.ask, oi: null, events: events, btcBias: btcBias, cache: mcache };
     let sig = M.evaluate(inp, cfg);
     /* OI chỉ lấy cho cặp đã qua mọi cổng cứng (tiết kiệm request): lịch sử 5p từ OKX, không có thì dùng log live của Bitget */
     if (sig.stage === "pass" || sig.stage === "grade") {
-      let oi = null, src2 = "";
-      try { oi = src.oiSeries ? await src.oiSeries(sym) : null; if (oi) src2 = "OKX"; } catch (e) { oi = null; }
-      if (!oi && state.oi[sym] && state.oi[sym].length >= cfg.oi.win + cfg.oi.minPts) { oi = state.oi[sym]; src2 = "Bitget log live"; }
-      if (oi) { inp.oi = oi; sig = M.evaluate(inp, cfg); sig.warnings = (sig.warnings || []).concat("OI: " + src2 + " (" + oi.length + " điểm)"); } else bump("OI_UNAVAILABLE");
+      let oi = null, src2 = "", okxReason = "NO_SOURCE", bitgetReason = "NO_LOG";
+      try {
+        const candidate = src.oiSeries ? await src.oiSeries(sym, arr => { const v = M.oiValidate(arr, m5Closed, cfg); okxReason = v.reason; return v.valid; }) : null;
+        const v = M.oiValidate(candidate, m5Closed, cfg); okxReason = v.reason;
+        if (v.valid) { oi = candidate; src2 = "OKX"; }
+      } catch (e) { okxReason = "FETCH_ERROR: " + (e && e.message || "unknown"); }
+      if (!oi && state.oi[sym]) {
+        const v = M.oiValidate(state.oi[sym], m5Closed, cfg); bitgetReason = v.reason;
+        if (v.valid) { oi = state.oi[sym]; src2 = "Bitget log live"; }
+      }
+      if (oi) { inp.oi = oi; sig = M.evaluate(inp, cfg); sig.warnings = (sig.warnings || []).concat("OI: " + src2 + " (" + oi.length + " điểm)"); }
+      else { bump("OI_UNAVAILABLE"); log("OI_UNAVAILABLE " + sym + " · OKX=" + okxReason + " · Bitget=" + bitgetReason); }
     }
-    sig._m5 = M.prep(M.closed(m5, TF.m5, NOW)); return sig;
+    sig._m5 = m5Closed; return sig;
   }
   const results = [];
   let btcBias = null;

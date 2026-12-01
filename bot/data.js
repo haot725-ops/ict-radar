@@ -29,7 +29,7 @@ class Bitget {
     const j = await jget(BG + "/api/v2/mix/market/tickers?productType=USDT-FUTURES"); this.reqs++;
     return (j.data || []).map(x => ({ symbol: x.symbol, last: +x.lastPr, bid: +x.bidPr, ask: +x.askPr, quoteVolume: +(x.usdtVolume || x.quoteVolume), change24h: (+x.change24h || 0) * 100, oi: +x.holdingAmount, fundingRate: +x.fundingRate }));
   }
-  async oiSeries(sym) { this.reqs++; return okxOI(sym, 3); }
+  async oiSeries(sym, validate) { this.reqs++; return okxOI(sym, 3, validate); }
   /* lịch sử dài (backtest): lùi dần bằng endTime, 200 nến/lần (giới hạn của history-candles) */
   async history(sym, tf, count) {
     const ms = TFMS[tf]; let all = [], end = Math.floor(this.now / ms) * ms; const seen = new Set();
@@ -59,7 +59,8 @@ class Bitget {
 /* OI lịch sử 5 phút từ OKX (Binance chặn IP Mỹ 451, Bybit chặn 403 — đã kiểm chứng từ runner). Mỗi cặp dùng MỘT nguồn duy nhất,
    không nối với OI của sàn khác (khác sàn thì khác mức OI, nối vào sẽ tạo bước nhảy giả trong ΔOI%). Trả null nếu không có. */
 const OKX = "https://www.okx.com";
-async function okxOI(sym, pages) {
+const MIN_VALID_OI_POINTS = 46; /* win=6 + minPts=40 */
+async function okxOI(sym, pages, validate) {
   const base = sym.replace(/USDT$/, ""), bases = [base]; if (/^(1000|1M)/.test(base)) bases.push(base.replace(/^(1000|1M)/, ""));
   for (const b of bases) {
     const inst = b + "-USDT-SWAP"; let all = [], end = "";
@@ -73,7 +74,11 @@ async function okxOI(sym, pages) {
       if (d.length < 100) break;
       await sleep(450);
     }
-    if (all.length >= 20) return all;
+    if (all.length >= MIN_VALID_OI_POINTS) {
+      let valid = false;
+      if (typeof validate === "function") { try { valid = !!validate(all); } catch (e) { valid = false; } }
+      if (valid) return all;
+    }
   }
   return null;
 }
