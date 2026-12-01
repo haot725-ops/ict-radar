@@ -2003,7 +2003,7 @@ var MTF = (function () {
     sweep: { maxReclaim: 3, minAtr: 0.05, maxAtr: 1.5 },
     avwap: { k: 2, tol: 0.10 },
     oi: { win: 6, minPts: 40, zHist: 288, zNeg: 1.0, zFlat: 0.5, farAtr: 1.5, conflictKill: true },
-    d1: { eqLo: 0.40, eqHi: 0.60, room: 0.25, ratio: 0.80 },
+    d1: { eqLo: 0.40, eqHi: 0.60, room: 0.25, ratio: 0.80, pdVeto: true, structWins: false },
     chain: { nM15: 6, nM5: 8, nM1: 15, useM1: false, m5From: "close" },
     poi: { atrH4: 0.50 },
     entry: { fvgMode: "ce", obMode: "edge", slBuf: 0.35, rrMin: 2.0, ttlMin: 60, minRiskAtr: 0.2 },
@@ -2236,10 +2236,11 @@ var MTF = (function () {
     R.pct = A.pd ? A.pd.pct : null;
     var sum = R.s + R.d, conflict = R.s !== 0 && R.d !== 0 && R.s !== R.d;
     if (Math.abs(sum) >= 2 && !conflict) { R.dir = sum > 0 ? 1 : -1; R.bias = R.dir === 1 ? "BULLISH" : "BEARISH"; R.code = "OK"; }
+    if (R.dir === 0 && K.structWins && conflict) { R.dir = R.s > 0 ? 1 : -1; R.bias = R.dir === 1 ? "BULLISH" : "BEARISH"; R.code = "OK"; R.why.push("cấu trúc D1 thắng khi xung đột DOL (chế độ thử)"); }
     if (R.dir === 0) { R.why.push(conflict ? "cấu trúc và DOL ngược nhau" : "chưa đủ điểm D1"); return R; }
     if (R.pct === null) { R.code = "DATA_INSUFFICIENT"; R.why.push("không dựng được range D1"); return R; }
     if (R.pct >= K.eqLo && R.pct <= K.eqHi) { R.code = "PRICE_IN_EQUILIBRIUM"; R.why.push("giá ở vùng 40–60% range D1"); return R; }
-    if ((R.dir === 1 && R.pct > K.eqHi) || (R.dir === -1 && R.pct < K.eqLo)) { R.code = "PD_VETO"; R.why.push(R.dir === 1 ? "Bias tăng nhưng giá ở Premium: chờ hồi về Discount" : "Bias giảm nhưng giá ở Discount: chờ hồi lên Premium"); return R; }
+    if (K.pdVeto !== false && ((R.dir === 1 && R.pct > K.eqHi) || (R.dir === -1 && R.pct < K.eqLo))) { R.code = "PD_VETO"; R.why.push(R.dir === 1 ? "Bias tăng nhưng giá ở Premium: chờ hồi về Discount" : "Bias giảm nhưng giá ở Discount: chờ hồi lên Premium"); return R; }
     return R;
   }
 
@@ -3039,7 +3040,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-01.70";
+  var VER = "2026-12-01.71";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -6283,4 +6284,3 @@ var DRW = (function () {
 
 </body>
 </html>
-successfully downloaded text file (SHA: 76fb2a58df551cbe518217a184c5ddaae8c3a0ce)
