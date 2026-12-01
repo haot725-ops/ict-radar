@@ -22,6 +22,10 @@ on:
         description: "1 = bỏ cổ phiếu/vàng/bạc/ETF, chỉ crypto"
         required: false
         default: "1"
+      grid:
+        description: "1 = thử nhạy cảm cổng sweep/POI (8 biến thể, chạy lâu hơn; nên dùng top 10)"
+        required: false
+        default: "0"
       symbols:
         description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
         required: false
@@ -33,7 +37,7 @@ permissions:
 jobs:
   bt:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +49,7 @@ jobs:
           BT_TOP: ${{ inputs.top }}
           BT_PROFILE: ${{ inputs.profile }}
           BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
+          BT_GRID: ${{ inputs.grid }}
           BT_SYMBOLS: ${{ inputs.symbols }}
         run: node bot/backtest.js
       - uses: actions/upload-artifact@v4
