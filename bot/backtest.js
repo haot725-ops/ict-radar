@@ -18,6 +18,26 @@ const CRYPTO = process.env.BT_CRYPTO_ONLY === "1", DAYS = Math.max(10, +process.
 const log = s => console.log(s);
 const out = [];
 
+/* BT_GRID=1: thử nhạy cảm riêng cổng sweep/POI (cổ chai) trên cùng dữ liệu, giữ nguyên D1 theo BT_PROFILE.
+   Mỗi biến thể chỉ đổi 1-2 tham số quanh luật hiện tại để thấy tham số nào thực sự mở được kèo mà không làm lệnh xấu đi. */
+function grid(sets) {
+  const merge = (a, b) => { const o = JSON.parse(JSON.stringify(a || {})); Object.keys(b).forEach(k => { o[k] = (typeof b[k] === "object" && b[k]) ? merge(o[k], b[k]) : b[k]; }); return o; };
+  const V = [["gốc", {}], ["sweep trong 12 nến M15 (3h)", { chain: { nM15: 12 } }], ["sweep trong 24 nến M15 (6h)", { chain: { nM15: 24 } }],
+    ["reclaim tối đa 6 nến", { sweep: { maxReclaim: 6 } }], ["reclaim 6 + sweep 12 nến", { sweep: { maxReclaim: 6 }, chain: { nM15: 12 } }],
+    ["sweep sâu tới 3 ATR", { sweep: { maxAtr: 3 } }], ["POI rộng 1.0 ATR(H4)", { poi: { atrH4: 1.0 } }],
+    ["gộp: reclaim 6 + sweep 12 + POI 1.0", { sweep: { maxReclaim: 6 }, chain: { nM15: 12 }, poi: { atrH4: 1.0 } }]];
+  const rows = [];
+  for (const [name, o] of V) {
+    const t0 = Date.now(), over = merge(OVER, o), res = M.backtest(sets, over, null), all = res.all, fl = res.trades.filter(t => t.result !== "unfilled"), w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0);
+    const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 3).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
+    rows.push("  " + name + "\n     kèo " + res.trades.length + " · khớp " + fl.length + " · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · tổng " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R · " + ((Date.now() - t0) / 1000).toFixed(0) + "s\n     dừng nhiều nhất: " + top);
+    console.log(rows[rows.length - 1]);
+  }
+  const txt = "THỬ NHẠY CẢM SWEEP/POI · profile " + PROFILE + (CRYPTO ? " · crypto thuần" : "") + " · " + sets.length + " cặp · " + DAYS + " ngày\n" + rows.join("\n") + "\n(Mẫu nhỏ: chỉ để xem biến thể nào mở được kèo, chưa phải bằng chứng có lãi.)";
+  console.log("\n===== KẾT QUẢ THỬ NHẠY CẢM =====\n" + txt + "\n================================");
+  if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Thử nhạy cảm\n```\n" + txt + "\n```\n"); } catch (e) { } }
+}
+
 (async function main() {
   const MOCK = process.env.BT_MOCK === "1";
   const src = MOCK ? new Mock(NOW, JSON.parse(process.env.MOCK_SPEC || "{}")) : new Bitget(process.env.CACHE_DIR || ".cache", NOW);
@@ -38,6 +58,7 @@ const out = [];
     } catch (e) { log("  bỏ " + sym + ": " + e.message); }
   }
   if (!sets.length) { log("Không có dữ liệu để backtest."); process.exit(1); }
+  if (process.env.BT_GRID === "1") return grid(sets);
   const t0 = Date.now();
   const res = M.backtest(sets, OVER, null);
   const rep = M.btReport(res);

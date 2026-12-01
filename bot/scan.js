@@ -9,6 +9,7 @@ const { loadLib } = require("./load.js");
 const { Bitget, Mock } = require("./data.js");
 const { drawSignal } = require("./chart.js");
 const tg = require("./telegram.js");
+const trk = require("./track.js");
 
 const argv = process.argv.slice(2), has = f => argv.includes(f), val = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
 const DRY = has("--dry") || process.env.DRY_RUN === "1", MOCK = has("--mock") || process.env.SCAN_MOCK === "1";
@@ -93,6 +94,9 @@ async function callAI(sig) {
   const rest = await pool(syms.filter(s => s !== "BTCUSDT"), 4, s => scanOne(s, btcBias));
   rest.forEach((r, i) => { if (r && r.error) { bump("FETCH_ERROR"); log("Lỗi " + r.error.message); } else if (r) results.push(r); });
 
+  /* 3b. Sổ theo dõi kết quả các kèo đã gửi (forward test) */
+  try { await trk.update(state, src, M, cfg, NOW, tg, DRY ? null : process.env.TELEGRAM_BOT_TOKEN, DRY ? null : process.env.TELEGRAM_CHAT_ID, log); } catch (e) { log("Theo dõi lỗi: " + e.message); }
+
   /* 4. Kiểm tra giá hiện tại, chống trùng, giới hạn alert */
   let cands = [];
   results.filter(r => r.decision === "PASS").forEach(sig => {
@@ -119,11 +123,12 @@ async function callAI(sig) {
     try {
       if (text.length <= 1000) await tg.sendPhoto(token, chat, png, text);
       else { await tg.sendPhoto(token, chat, png, "<b>" + tg.esc(sig.symbol) + " · " + sig.side + " · Hạng " + sig.grade + "</b>"); await tg.sendMessage(token, chat, text); }
-      M.dedupMark(state, sig, NOW, cfg); sent.push(sig); log("Đã gửi Telegram: " + sig.symbol);
+      M.dedupMark(state, sig, NOW, cfg); trk.add(state, sig, NOW); sent.push(sig); log("Đã gửi Telegram: " + sig.symbol);
     } catch (e) { log("Gửi Telegram lỗi (" + sig.symbol + "): " + e.message + " — sẽ thử lại lần quét sau"); }
   }
   M.dedupPrune(state, NOW);
   state.lastRun = NOW; fs.writeFileSync(stateF, JSON.stringify(state));
+  if (state.track) { const st = trk.stats(state.track.done); log("Sổ kèo: đang mở " + state.track.open.length + " · " + trk.line(st)); }
   const summary = { at: new Date(NOW).toISOString(), ver: S.__VER, universe: syms.length, reasons: reasons, sent: sent.map(s => ({ symbol: s.symbol, side: s.side, grade: s.grade, q: s.quality_score, entry: s.entry_limit, status: s.status })), requests: src.reqs, cacheHits: src.hits, ms: Date.now() - t0 };
   fs.writeFileSync(path.join(CACHE, "last-scan.json"), JSON.stringify(summary, null, 1));
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### ICT scan\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n"); } catch (e) { } }
