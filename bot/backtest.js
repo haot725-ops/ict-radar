@@ -65,6 +65,29 @@ function loadDir(dir) {
   return listData(dir).map(f => { let buf = fs.readFileSync(path.join(dir, f)); if (/\.gz$/i.test(f)) buf = zlib.gunzipSync(buf); const j = JSON.parse(buf.toString("utf8")); return { symbol: f.replace(/\.json(\.gz)?$/i, "").toUpperCase(), d1: j.d1, h4: j.h4, m15: j.m15, m5: j.m5 }; });
 }
 function saveDir(dir, sets) { fs.mkdirSync(dir, { recursive: true }); sets.forEach(x => fs.writeFileSync(path.join(dir, x.symbol + ".json.gz"), zlib.gzipSync(JSON.stringify({ d1: x.d1, h4: x.h4, m15: x.m15, m5: x.m5 })))); }
+const TF_MS = { d1: 86400000, h4: 14400000, m15: 900000, m5: 300000 };
+function coverageReport(sets) {
+  const lines = ["| Cặp | Khung | Nến | Nến đầu (UTC) | Nến cuối (UTC) | Gap | Phủ đủ BT_DAYS? |", "|---|---:|---:|---|---|---:|:---:|"];
+  const warnings = [];
+  sets.forEach(s => Object.keys(TF_MS).forEach(tf => {
+    const a = (s[tf] || []).slice().sort((x, y) => x.t - y.t), step = TF_MS[tf];
+    let gaps = 0;
+    for (let i = 1; i < a.length; i++) gaps += Math.max(0, Math.round((a[i].t - a[i - 1].t) / step) - 1);
+    const spanDays = a.length ? (a[a.length - 1].t + step - a[0].t) / 86400000 : 0;
+    const enough = a.length > 0 && spanDays >= DAYS;
+    const fmt = t => t == null ? "—" : new Date(t).toISOString();
+    lines.push(`| ${s.symbol} | ${tf} | ${a.length} | ${fmt(a[0] && a[0].t)} | ${fmt(a[a.length - 1] && a[a.length - 1].t)} | ${gaps} | ${enough ? "Có" : "KHÔNG"} |`);
+    if (!enough) warnings.push(`${s.symbol}/${tf}: span ${spanDays.toFixed(1)} ngày < BT_DAYS=${DAYS}`);
+  }));
+  const header = `COVERAGE · ${sets.length} cặp × 4 khung · yêu cầu ${DAYS} ngày`;
+  console.log("\n" + header + "\n" + lines.join("\n"));
+  if (warnings.length) console.log("CẢNH BÁO: dữ liệu chưa phủ đủ BT_DAYS:\n  " + warnings.join("\n  "));
+  else console.log("Coverage OK: mọi cặp/khung đều phủ đủ BT_DAYS=" + DAYS + ".");
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Coverage dữ liệu\n\n${header}\n\n${lines.join("\n")}\n\n${warnings.length ? "### Cảnh báo\n" + warnings.map(x => `- ${x}`).join("\n") : `Coverage OK: mọi cặp/khung phủ đủ ${DAYS} ngày.`}\n\n`); }
+    catch (e) { console.error("Không ghi được coverage vào GITHUB_STEP_SUMMARY: " + e.message); }
+  }
+}
 
 (async function main() {
   const MOCK = process.env.BT_MOCK === "1";
@@ -97,6 +120,7 @@ function saveDir(dir, sets) { fs.mkdirSync(dir, { recursive: true }); sets.forEa
     if (process.env.BT_SAVE_DIR && sets.length) { try { saveDir(process.env.BT_SAVE_DIR, sets); log("Đã lưu " + sets.length + " cặp vào " + process.env.BT_SAVE_DIR + " để lần sau không phải tải lại"); } catch (e) { log("Lưu dữ liệu lỗi: " + e.message); } }
   }
   if (!sets.length) { log("Không có dữ liệu để backtest."); process.exit(1); }
+  coverageReport(sets);
   if (process.env.BT_GRID === "1") return grid(sets);
   if (process.env.BT_COMPARE) return compare(sets);
   const t0 = Date.now();
