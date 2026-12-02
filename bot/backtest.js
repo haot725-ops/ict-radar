@@ -9,7 +9,7 @@ const { Bitget, Mock } = require("./data.js");
 const S = loadLib(), M = S.MTF;
 /* BT_PROFILE: strict = luật hiện tại; loose = chỉ để THỬ (vùng cân bằng 45-55%, không cấm Premium/Discount, cấu trúc D1 thắng khi xung đột DOL) */
 const PROFILE = (process.env.BT_PROFILE || "strict").toLowerCase();
-const OVER = PROFILE === "loose" ? { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true } } : null;
+const OVER = PROFILE === "loose" ? M.PROFILES.loose : null;
 const cfg = M.mkCfg(OVER);
 /* cổ phiếu/hàng hoá/ETF perp (không phải crypto thuần) — loại khi BT_CRYPTO_ONLY=1 */
 const NON_CRYPTO = /^(SOXL|SOXS|NVDA|TSLA|AAPL|MSFT|AMZN|GOOG|GOOGL|META|AMD|INTC|MU|COIN|MSTR|HOOD|CRCL|PLTR|SKHYNIX|SNDK|KORU|SNXX|XAU|XAG|XPT|XPD|WTI|BRENT|NATGAS|COPPER|SPX|NDX|QQQ|SPY|TQQQ|SQQQ|EWY|EWJ|USO|GLD|SLV|IBM|ORCL|NFLX|BABA|BA|DIS|JPM|V|MA|WMT|COST|PEP|KO|XOM|CVX|LLY|UNH)(USDT|USD)$/;
@@ -28,7 +28,7 @@ function grid(sets) {
     ["gộp: reclaim 6 + sweep 12 + POI 1.0", { sweep: { maxReclaim: 6 }, chain: { nM15: 12 }, poi: { atrH4: 1.0 } }]];
   const rows = [];
   for (const [name, o] of V) {
-    const t0 = Date.now(), over = merge(OVER, o), res = M.backtest(sets, over, null), all = res.all, fl = res.trades.filter(t => t.result !== "unfilled"), w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0);
+    const t0 = Date.now(), over = merge(OVER, o), res = M.backtest(sets, over, null), all = res.all, fl = res.trades.filter(t => t.filled), w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0);
     const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 3).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
     rows.push("  " + name + "\n     kèo " + res.trades.length + " · khớp " + fl.length + " · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · tổng " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R · " + ((Date.now() - t0) / 1000).toFixed(0) + "s\n     dừng nhiều nhất: " + top);
     console.log(rows[rows.length - 1]);

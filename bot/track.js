@@ -5,10 +5,11 @@
 const MAXDONE = 500;
 const iso = ms => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
 
-function add(state, sig, now) {
-  state.track = state.track || { open: [], done: [] };
+/* key: "track" = kèo thật đã gửi Telegram; "paper" = kèo loose chỉ ghi sổ để thử (không gửi) */
+function add(state, sig, now, key) {
+  key = key || "track"; state[key] = state[key] || { open: [], done: [] };
   const risk = Math.abs(sig.entry_limit - sig.stop_loss); if (!(risk > 0)) return;
-  state.track.open.push({ id: sig.symbol + "|" + sig.side + "|" + now, symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score,
+  state[key].open.push({ id: sig.symbol + "|" + sig.side + "|" + now, symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score,
     entry: sig.entry_limit, sl: sig.stop_loss, tp1: sig.tp1, rr: sig.rr_tp1, sent: now, expires: Date.parse(sig.expires_at_utc) || now + 3600000, status: "PENDING", fillT: null });
 }
 
@@ -45,8 +46,8 @@ function stats(done) {
 function line(s) { return s.filled + " lệnh khớp / " + s.signals + " kèo · thắng " + s.wins + " (" + (s.winrate * 100).toFixed(0) + "%) · tổng " + s.sumR + "R · TB " + s.avgR + "R"; }
 
 /* gọi mỗi lượt quét: lấy nến M5 cho các kèo đang mở, chốt kết quả, gửi Telegram (nếu có token) */
-async function update(state, src, M, cfg, now, tg, token, chat, log) {
-  const T = state.track; if (!T || !T.open.length) return [];
+async function update(state, src, M, cfg, now, tg, token, chat, log, key) {
+  key = key || "track"; const T = state[key]; if (!T || !T.open.length) return [];
   const out = [], keep = [], cache = {};
   for (const t of T.open) {
     let m5; try { m5 = cache[t.symbol] || (cache[t.symbol] = M.closed(await src.candles(t.symbol, "m5", 600), M.TFMS.m5, now)); } catch (e) { keep.push(t); log("Theo dõi: lỗi nến " + t.symbol + " " + e.message); continue; }
@@ -58,8 +59,8 @@ async function update(state, src, M, cfg, now, tg, token, chat, log) {
     const s = stats(T.done), msg = "<b>Kết quả kèo " + tg.esc(r.symbol) + " · " + r.side + " · Hạng " + r.grade + "</b>\n" +
       (r.result === "TP1" ? "✅ Chạm TP1" : r.result === "SL" ? "❌ Chạm SL" : r.result === "UNFILLED" ? "⚪ Không khớp (" + tg.esc(r.note) + ")" : "⏱ " + tg.esc(r.result + " " + r.note)) + (r.result === "UNFILLED" ? "" : " · " + r.R + "R") +
       "\nLũy kế: " + line(s) + "\n<i>Tính sau phí, bỏ qua funding. Chỉ để theo dõi, không phải lời khuyên.</i>";
-    log("Theo dõi: " + r.symbol + " " + r.result + " " + r.R + "R · lũy kế " + line(s));
-    if (token && chat) { try { await tg.sendMessage(token, chat, msg); } catch (e) { log("Gửi kết quả lỗi: " + e.message); } }
+    log((key === "paper" ? "Theo dõi (giấy/loose): " : "Theo dõi: ") + r.symbol + " " + r.result + " " + r.R + "R · lũy kế " + line(s));
+    if (key === "track" && token && chat) { try { await tg.sendMessage(token, chat, msg); } catch (e) { log("Gửi kết quả lỗi: " + e.message); } }
   }
   return out;
 }
