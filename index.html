@@ -2006,7 +2006,7 @@ var MTF = (function () {
     d1: { eqLo: 0.40, eqHi: 0.60, room: 0.25, ratio: 0.80, pdVeto: true, structWins: false },
     chain: { nM15: 6, nM5: 8, nM1: 15, useM1: false, m5From: "close" },
     poi: { atrH4: 0.50 },
-    entry: { fvgMode: "ce", obMode: "edge", slBuf: 0.35, rrMin: 2.0, ttlMin: 60, minRiskAtr: 0.2 },
+    entry: { fvgMode: "ce", obMode: "edge", slBuf: 0.35, rrMin: 2.0, ttlMin: 60, minRiskAtr: 0.2, minRiskPct: 0.25 },
     check: { atr: 0.50 },
     score: { A: 6, B: 4, minGrade: "B", btcPenalty: -2 },
     alerts: { total: 3, perSide: 2 },
@@ -2020,6 +2020,8 @@ var MTF = (function () {
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) { a[k] = merge(a[k] && typeof a[k] === "object" ? a[k] : {}, b[k]); } else a[k] = b[k]; } return a; }
+  /* hồ sơ thử nghiệm: loose chỉ dùng cho backtest và sổ theo dõi "giấy" của bot, KHÔNG dùng để gửi kèo thật */
+  var PROFILES = { strict: null, loose: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true } } };
   function mkCfg(over) { var c = clone(CFG); return over ? merge(c, over) : c; }
   function iso(ms) { return new Date(ms).toISOString().replace(/\.\d+Z$/, "Z"); }
   function lastOf(a) { return a[a.length - 1]; }
@@ -2349,6 +2351,7 @@ var MTF = (function () {
     var zone = cands[0], entry = zone.e, extreme = d === 1 ? Math.min(swAt.ext, zone.bottom) : Math.max(swAt.ext, zone.top);
     var sl = d === 1 ? extreme - E.slBuf * atr5 : extreme + E.slBuf * atr5, risk = Math.abs(entry - sl);
     if (!(risk >= E.minRiskAtr * atr5)) return stop(sig, "entry", "NO_SETUP", "Khoảng SL quá nhỏ so với ATR M5");
+    if (E.minRiskPct > 0 && risk / entry * 100 < E.minRiskPct) return stop(sig, "entry", "NO_SETUP", "SL quá sát giá (" + (risk / entry * 100).toFixed(2) + "% < " + E.minRiskPct + "%): phí ăn quá nhiều R");
     var lv = [];
     [[A15, L.m15], [A4, L.h4], [A1, L.d1]].forEach(function (pa) {
       var A = pa[0]; (d === 1 ? A.liq.bsl : A.liq.ssl).forEach(function (s) { lv.push(s.p); });
@@ -2630,7 +2633,7 @@ var MTF = (function () {
     return L.join("\n");
   }
 
-  return { CFG: CFG, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR,
+  return { CFG: CFG, PROFILES: PROFILES, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR,
     avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiValidate: oiValidate, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
     priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
     REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
@@ -3051,7 +3054,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-02.72";
+  var VER = "2026-12-02.73";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
