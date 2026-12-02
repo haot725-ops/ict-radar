@@ -42,6 +42,11 @@ on:
         description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
         required: false
         default: ""
+      symbols_preset:
+        description: "Universe có sẵn (35) hoặc để trống; symbols nhập tay luôn được ưu tiên"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -57,7 +62,7 @@ jobs:
           node-version: 20
       # Dữ liệu nến Bitget tải một lần rồi lưu cache; các lần chạy sau (cùng days/top/crypto_only) dùng lại để so sánh nhiều hồ sơ trên CÙNG dữ liệu
       - name: Khôi phục dữ liệu nến
-        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' }}
+        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' && inputs.symbols_preset == '' }}
         uses: actions/cache/restore@v4
         with:
           path: .btdata
@@ -75,11 +80,21 @@ jobs:
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
           BT_SYMBOLS: ${{ inputs.symbols }}
+          BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
         run: |
-          if [ "${{ inputs.refresh_data }}" != "1" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          if [ -n "$BT_SYMBOLS" ]; then
+            echo "Dùng danh sách symbols nhập tay (ưu tiên cao hơn preset)."
+          elif [ "$BT_SYMBOLS_PRESET" = "35" ]; then
+            export BT_SYMBOLS="$(grep -v '^[[:space:]]*#' bot/symbols35.txt | paste -sd, -)"
+            echo "Dùng preset 35 cặp từ bot/symbols35.txt."
+          elif [ -n "$BT_SYMBOLS_PRESET" ]; then
+            echo "Lỗi: symbols_preset chỉ nhận 35 hoặc để trống." >&2
+            exit 2
+          fi
+          if [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$BT_SYMBOLS" ] && [ -z "$BT_SYMBOLS_PRESET" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
           node bot/backtest.js
       - name: Lưu dữ liệu nến
-        if: always()
+        if: always() && inputs.symbols == '' && inputs.symbols_preset == ''
         uses: actions/cache/save@v4
         with:
           path: .btdata
