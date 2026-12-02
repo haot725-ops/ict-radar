@@ -2692,11 +2692,20 @@ var MTF = (function () {
     for (var si = 0; si < sets.length; si++) {
       var S = sets[si]; prep(S.d1); prep(S.h4); prep(S.m15); prep(S.m5);
       var cache = {}, p1 = 0, p4 = 0, p15 = 0, busy = 0, m5 = S.m5, i, d1StatP = null;
-      var recordD1State = function (end) {
+      var recordD1State = function (end, asOf) {
         var d1win = S.d1.slice(Math.max(0, end - W.d1), end), d1Code = "DATA_INSUFFICIENT";
         if (d1win.length >= cfg.universe.minD1) {
           var d1Last = d1win[d1win.length - 1], d1A = cached(cache, S.symbol + "|d1|" + d1Last.t, function () { return lean(d1win, TFMS.d1, cfg.swing.d1); });
-          d1Code = cached(cache, S.symbol + "|b1|" + d1Last.t, function () { return d1Bias(d1win, d1A, cfg); }).code;
+          /* Chẩn đoán cho hồ sơ dựng ngày từ M15 phải dùng đúng cửa sổ M15 đã đóng như evaluate(); không ảnh hưởng tín hiệu. */
+          var d1ex = null, d1key = S.symbol + "|b1|" + d1Last.t;
+          if (cfg.d1.dayOffsetMin) {
+            var lo15 = 0, hi15 = S.m15.length;
+            while (lo15 < hi15) { var mid15 = (lo15 + hi15) >> 1; if (S.m15[mid15].t + TFMS.m15 <= asOf) lo15 = mid15 + 1; else hi15 = mid15; }
+            var c15win = S.m15.slice(Math.max(0, lo15 - W.m15), lo15);
+            d1ex = { c15: c15win };
+            if (c15win.length) d1key += "|m15|" + c15win[c15win.length - 1].t;
+          }
+          d1Code = cached(cache, d1key, function () { return d1Bias(d1win, d1A, cfg, d1ex); }).code;
         }
         log.d1.unique++; log.d1.reasons[d1Code] = (log.d1.reasons[d1Code] || 0) + 1;
         var d1sym = log.d1.bySymbol[S.symbol] || (log.d1.bySymbol[S.symbol] = { unique: 0, reasons: {} });
@@ -2705,8 +2714,8 @@ var MTF = (function () {
       for (i = 300; i < m5.length - 2; i += B.step) {
         var now = m5[i].t + TFMS.m5;
         while (p1 < S.d1.length && S.d1[p1].t + TFMS.d1 <= now) p1++;
-        if (d1StatP === null) { if (p1 > 0) { recordD1State(p1); d1StatP = p1; } }
-        else while (d1StatP < p1) { recordD1State(d1StatP + 1); d1StatP++; }
+        if (d1StatP === null) { if (p1 > 0) { recordD1State(p1, now); d1StatP = p1; } }
+        else while (d1StatP < p1) { recordD1State(d1StatP + 1, now); d1StatP++; }
         if (now < busy) continue;
         while (p4 < S.h4.length && S.h4[p4].t + TFMS.h4 <= now) p4++; while (p15 < S.m15.length && S.m15[p15].t + TFMS.m15 <= now) p15++;
         var sig = evaluate({ symbol: S.symbol, nowMs: now, d1: S.d1.slice(Math.max(0, p1 - W.d1), p1), h4: S.h4.slice(Math.max(0, p4 - W.h4), p4), m15: S.m15.slice(Math.max(0, p15 - W.m15), p15), m5: m5.slice(Math.max(0, i + 1 - W.m5), i + 1),
