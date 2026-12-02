@@ -10,6 +10,13 @@ const S = loadLib(), M = S.MTF;
 /* BT_PROFILE: strict = luật hiện tại; loose = chỉ để THỬ (vùng cân bằng 45-55%, không cấm Premium/Discount, cấu trúc D1 thắng khi xung đột DOL) */
 const PROFILE = (process.env.BT_PROFILE || "strict").toLowerCase();
 const OVER = (M.PROFILES && M.PROFILES[PROFILE]) || null;
+const COMPARE_NAMES = (process.env.BT_COMPARE || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+const REQUESTED_PROFILES = COMPARE_NAMES.length ? COMPARE_NAMES : [PROFILE];
+const UNKNOWN_PROFILES = REQUESTED_PROFILES.filter(x => !M.PROFILES || !Object.prototype.hasOwnProperty.call(M.PROFILES, x));
+if (UNKNOWN_PROFILES.length) {
+  console.error("LỖI: hồ sơ không có trong file index đang chọn: " + UNKNOWN_PROFILES.join(", ") + ". Chọn đúng index_file (pdh/anchor cần index.exp.html) hoặc hồ sơ có sẵn: " + Object.keys(M.PROFILES || {}).join(", "));
+  process.exit(2);
+}
 const cfg = M.mkCfg(OVER);
 /* cổ phiếu/hàng hoá/ETF perp (không phải crypto thuần) — loại khi BT_CRYPTO_ONLY=1 */
 const NON_CRYPTO = /^(SOXL|SOXS|NVDA|TSLA|AAPL|MSFT|AMZN|GOOG|GOOGL|META|AMD|INTC|MU|COIN|MSTR|HOOD|CRCL|PLTR|SKHYNIX|SNDK|KORU|SNXX|XAU|XAG|XPT|XPD|WTI|BRENT|NATGAS|COPPER|SPX|NDX|QQQ|SPY|TQQQ|SQQQ|EWY|EWJ|USO|GLD|SLV|IBM|ORCL|NFLX|BABA|BA|DIS|JPM|V|MA|WMT|COST|PEP|KO|XOM|CVX|LLY|UNH)(USDT|USD)$/;
@@ -40,7 +47,7 @@ function grid(sets) {
 
 /* BT_COMPARE="strict,loose,pdh,..." : chạy lần lượt nhiều hồ sơ (M.PROFILES) trên CÙNG dữ liệu, in bảng so sánh + tách theo pdhSweep */
 function compare(sets) {
-  const names = process.env.BT_COMPARE.split(",").map(x => x.trim()).filter(Boolean), rows = [], out = [];
+  const names = COMPARE_NAMES, rows = [], out = [];
   const agg = fl => { const w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0); return fl.length + " lệnh · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R"; };
   for (const name of names) {
     if (!(name in M.PROFILES)) { rows.push("  " + name + ": KHÔNG CÓ hồ sơ này trong index (dùng đúng file index.exp.html?)"); continue; }
