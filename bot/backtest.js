@@ -132,5 +132,10 @@ function coverageReport(sets) {
   const txt = lines.join("\n");
   console.log("\n===== KẾT QUẢ BACKTEST =====\n" + txt + "\n============================");
   try { fs.writeFileSync("backtest-trades.json", JSON.stringify(res.trades)); } catch (e) { }
-  if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Backtest đa khung\n```\n" + txt + "\n```\n"); } catch (e) { } }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try {
+      const perSummary = Object.keys(per).sort((a, b) => per[b].n - per[a].n).map(k => `| ${k} | ${per[k].n} | ${per[k].r.toFixed(2)}R |`);
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Backtest đa khung\n```\n" + txt + "\n```\n\n## Theo cặp\n| Cặp | Số kèo | Tổng R |\n|---|---:|---:|\n" + perSummary.join("\n") + "\n");
+    } catch (e) { console.error("Không ghi được báo cáo vào GITHUB_STEP_SUMMARY: " + e.message); }
+  }
 })().catch(e => { console.error(e); process.exit(1); });
