@@ -1,0 +1,94 @@
+name: Backtest
+
+# Chạy thủ công: backtest đa khung D1→H4→M15→M5 trên nhiều cặp và nhiều ngày dữ liệu Bitget.
+# Chỉ đọc dữ liệu công khai, không cần Secret, không gửi Telegram. Kết quả ở cuối log và trang Summary.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Số ngày lịch sử (90 = ~3 tháng)"
+        required: false
+        default: "90"
+      top:
+        description: "Số cặp lấy theo volume (bỏ qua nếu điền danh sách bên dưới)"
+        required: false
+        default: "15"
+      profile:
+        description: "strict = luật hiện tại | loose = nới để thử (không đổi bot thật)"
+        required: false
+        default: "strict"
+      crypto_only:
+        description: "1 = bỏ cổ phiếu/vàng/bạc/ETF, chỉ crypto"
+        required: false
+        default: "1"
+      grid:
+        description: "1 = thử nhạy cảm cổng sweep/POI (8 biến thể, chạy lâu hơn; nên dùng top 10)"
+        required: false
+        default: "0"
+      refresh_data:
+        description: "1 = bỏ cache, tải lại dữ liệu nến từ Bitget"
+        required: false
+        default: "0"
+      index_file:
+        description: "File lõi dùng để chạy (index.html = bản chính, index.exp.html = bản thử bias PDH/PDL)"
+        required: false
+        default: "index.html"
+      compare:
+        description: "So sánh nhiều hồ sơ cùng dữ liệu, cách nhau bằng dấu phẩy (vd strict,loose,pdh,pdh_pd,anchor,anchor_pd,anchor_swing,anchor_ny). Để trống = chạy 1 hồ sơ ở ô profile"
+        required: false
+        default: ""
+      symbols:
+        description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  bt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Dữ liệu nến Bitget tải một lần rồi lưu cache; các lần chạy sau (cùng days/top/crypto_only) dùng lại để so sánh nhiều hồ sơ trên CÙNG dữ liệu
+      - name: Khôi phục dữ liệu nến
+        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .btdata
+          key: btdata-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
+          restore-keys: |
+            btdata-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-
+      - name: Backtest
+        env:
+          BT_DAYS: ${{ inputs.days }}
+          BT_TOP: ${{ inputs.top }}
+          BT_PROFILE: ${{ inputs.profile }}
+          BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
+          BT_GRID: ${{ inputs.grid }}
+          BT_SAVE_DIR: .btdata
+          INDEX_HTML: ${{ inputs.index_file }}
+          BT_COMPARE: ${{ inputs.compare }}
+          BT_SYMBOLS: ${{ inputs.symbols }}
+        run: |
+          if [ "${{ inputs.refresh_data }}" != "1" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          node bot/backtest.js
+      - name: Lưu dữ liệu nến
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .btdata
+          key: btdata-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backtest-trades
+          path: |
+            backtest-trades.json
+            backtest-compare.json
+          if-no-files-found: ignore
