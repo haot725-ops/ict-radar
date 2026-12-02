@@ -9,7 +9,7 @@ const { Bitget, Mock } = require("./data.js");
 const S = loadLib(), M = S.MTF;
 /* BT_PROFILE: strict = luật hiện tại; loose = chỉ để THỬ (vùng cân bằng 45-55%, không cấm Premium/Discount, cấu trúc D1 thắng khi xung đột DOL) */
 const PROFILE = (process.env.BT_PROFILE || "strict").toLowerCase();
-const OVER = PROFILE === "loose" ? M.PROFILES.loose : null;
+const OVER = (M.PROFILES && M.PROFILES[PROFILE]) || null;
 const cfg = M.mkCfg(OVER);
 /* cổ phiếu/hàng hoá/ETF perp (không phải crypto thuần) — loại khi BT_CRYPTO_ONLY=1 */
 const NON_CRYPTO = /^(SOXL|SOXS|NVDA|TSLA|AAPL|MSFT|AMZN|GOOG|GOOGL|META|AMD|INTC|MU|COIN|MSTR|HOOD|CRCL|PLTR|SKHYNIX|SNDK|KORU|SNXX|XAU|XAG|XPT|XPD|WTI|BRENT|NATGAS|COPPER|SPX|NDX|QQQ|SPY|TQQQ|SQQQ|EWY|EWJ|USO|GLD|SLV|IBM|ORCL|NFLX|BABA|BA|DIS|JPM|V|MA|WMT|COST|PEP|KO|XOM|CVX|LLY|UNH)(USDT|USD)$/;
@@ -38,27 +38,67 @@ function grid(sets) {
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Thử nhạy cảm\n```\n" + txt + "\n```\n"); } catch (e) { } }
 }
 
+/* BT_COMPARE="strict,loose,pdh,..." : chạy lần lượt nhiều hồ sơ (M.PROFILES) trên CÙNG dữ liệu, in bảng so sánh + tách theo pdhSweep */
+function compare(sets) {
+  const names = process.env.BT_COMPARE.split(",").map(x => x.trim()).filter(Boolean), rows = [], out = [];
+  const agg = fl => { const w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0); return fl.length + " lệnh · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R"; };
+  for (const name of names) {
+    if (!(name in M.PROFILES)) { rows.push("  " + name + ": KHÔNG CÓ hồ sơ này trong index (dùng đúng file index.exp.html?)"); continue; }
+    const t0 = Date.now(), res = M.backtest(sets, M.PROFILES[name], null), fl = res.trades.filter(t => t.filled);
+    const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 4).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
+    const d1 = res.log.d1, d1ok = d1.reasons.OK || 0;
+    rows.push("  " + name + "\n     lượt " + res.log.steps + " · kèo " + res.trades.length + " · khớp " + fl.length + " (" + (res.trades.length ? (fl.length / res.trades.length * 100).toFixed(0) : 0) + "%) · " + agg(fl) + "\n     sweep trúng PDH/PDL: " + agg(fl.filter(t => t.pdhSweep)) + " | không trúng: " + agg(fl.filter(t => !t.pdhSweep)) +
+      "\n     mức D1 bị quét là swing: " + agg(fl.filter(t => t.lvSwing === true)) + " | không phải swing: " + agg(fl.filter(t => t.lvSwing === false)) +
+      "\n     D1 qua cổng: " + d1ok + "/" + d1.unique + " nến D1 · dừng nhiều nhất: " + top + " · " + ((Date.now() - t0) / 1000).toFixed(0) + "s");
+    console.log(rows[rows.length - 1]); out.push({ profile: name, trades: res.trades });
+  }
+  const txt = "SO SÁNH HỒ SƠ BIAS · " + sets.length + " cặp · " + DAYS + " ngày · index " + S.__VER + "\n" + rows.join("\n") + "\n(Mẫu nhỏ nếu khớp < 100: chỉ là gợi ý. Hồ sơ nào mở nhiều kèo hơn chưa có nghĩa là có lãi hơn.)";
+  console.log("\n===== KẾT QUẢ SO SÁNH HỒ SƠ =====\n" + txt + "\n=================================");
+  try { fs.writeFileSync("backtest-compare.json", JSON.stringify(out)); } catch (e) { }
+  if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## So sánh hồ sơ bias\n```\n" + txt + "\n```\n"); } catch (e) { } }
+}
+
+/* BT_DATA_DIR: nạp dữ liệu có sẵn thay vì tải từ Bitget. Mỗi cặp một file <SYMBOL>.json = { "d1": [...], "h4": [...], "m15": [...], "m5": [...] }, nến {t,o,h,l,c,v}, t = mili-giây mở nến, sắp xếp tăng dần */
+const zlib = require("zlib");
+function listData(dir) { try { return fs.readdirSync(dir).filter(f => /\.json(\.gz)?$/i.test(f)); } catch (e) { return []; } }
+function loadDir(dir) {
+  return listData(dir).map(f => { let buf = fs.readFileSync(path.join(dir, f)); if (/\.gz$/i.test(f)) buf = zlib.gunzipSync(buf); const j = JSON.parse(buf.toString("utf8")); return { symbol: f.replace(/\.json(\.gz)?$/i, "").toUpperCase(), d1: j.d1, h4: j.h4, m15: j.m15, m5: j.m5 }; });
+}
+function saveDir(dir, sets) { fs.mkdirSync(dir, { recursive: true }); sets.forEach(x => fs.writeFileSync(path.join(dir, x.symbol + ".json.gz"), zlib.gzipSync(JSON.stringify({ d1: x.d1, h4: x.h4, m15: x.m15, m5: x.m5 })))); }
+
 (async function main() {
   const MOCK = process.env.BT_MOCK === "1";
-  const src = MOCK ? new Mock(NOW, JSON.parse(process.env.MOCK_SPEC || "{}")) : new Bitget(process.env.CACHE_DIR || ".cache", NOW);
-  const tickers = await src.tickers(), tmap = {}; tickers.forEach(t => { tmap[t.symbol] = t; });
-  let syms = (process.env.BT_SYMBOLS || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
-  if (!syms.length) syms = tickers.filter(t => /USDT$/.test(t.symbol) && t.quoteVolume >= cfg.universe.minVol && !(CRYPTO && NON_CRYPTO.test(t.symbol))).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, TOP).map(t => t.symbol);
-  if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
-  syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
-  log("Backtest " + S.__VER + " · profile " + PROFILE + (CRYPTO ? " · crypto thuần" : "") + " · " + DAYS + " ngày · " + syms.length + " cặp: " + syms.join(", "));
-  const W = cfg.bt.window, need = { d1: DAYS + W.d1, h4: DAYS * 6 + W.h4, m15: DAYS * 96 + W.m15, m5: DAYS * 288 + W.m5 };
-  const sets = [];
-  for (const sym of syms) {
-    try {
-      const set = { symbol: sym };
-      for (const tf of ["d1", "h4", "m15", "m5"]) set[tf] = await src.history(sym, tf, need[tf]);
-      if (set.m5.length < 1000 || set.d1.length < 60) { log("  bỏ " + sym + ": thiếu dữ liệu (m5 " + set.m5.length + ", d1 " + set.d1.length + ")"); continue; }
-      sets.push(set); log("  " + sym + ": m5 " + set.m5.length + " · m15 " + set.m15.length + " · h4 " + set.h4.length + " · d1 " + set.d1.length);
-    } catch (e) { log("  bỏ " + sym + ": " + e.message); }
+  let sets = [];
+  if (process.env.BT_DATA_DIR && listData(process.env.BT_DATA_DIR).length) {
+    sets = loadDir(process.env.BT_DATA_DIR); log("Backtest " + S.__VER + " · profile " + PROFILE + " · nạp " + sets.length + " cặp từ bộ nhớ đệm/thư mục " + process.env.BT_DATA_DIR + " (không tải lại)");
+  } else {
+    const src = MOCK ? new Mock(NOW, JSON.parse(process.env.MOCK_SPEC || "{}")) : new Bitget(process.env.CACHE_DIR || ".cache", NOW);
+    const tickers = await src.tickers(), tmap = {}; tickers.forEach(t => { tmap[t.symbol] = t; });
+    let syms = (process.env.BT_SYMBOLS || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+    if (!syms.length) syms = tickers.filter(t => /USDT$/.test(t.symbol) && t.quoteVolume >= cfg.universe.minVol && !(CRYPTO && NON_CRYPTO.test(t.symbol))).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, TOP).map(t => t.symbol);
+    if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
+    syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
+    log("Backtest " + S.__VER + " · profile " + PROFILE + (CRYPTO ? " · crypto thuần" : "") + " · " + DAYS + " ngày · " + syms.length + " cặp: " + syms.join(", "));
+    const W = cfg.bt.window, need = { d1: DAYS + W.d1, h4: DAYS * 6 + W.h4, m15: DAYS * 96 + W.m15, m5: DAYS * 288 + W.m5 };
+    const got = {}; let qi = 0;
+    /* tải song song 3 cặp (Bitget cho ~20 request/giây/IP; mỗi cặp tự nghỉ 90ms giữa các trang) */
+    await Promise.all(Array.from({ length: MOCK ? 1 : 3 }, async () => {
+      while (qi < syms.length) {
+        const sym = syms[qi++];
+        try {
+          const set = { symbol: sym };
+          for (const tf of ["d1", "h4", "m15", "m5"]) set[tf] = await src.history(sym, tf, need[tf]);
+          if (set.m5.length < 1000 || set.d1.length < 60) { log("  bỏ " + sym + ": thiếu dữ liệu (m5 " + set.m5.length + ", d1 " + set.d1.length + ")"); continue; }
+          got[sym] = set; log("  " + sym + ": m5 " + set.m5.length + " · m15 " + set.m15.length + " · h4 " + set.h4.length + " · d1 " + set.d1.length);
+        } catch (e) { log("  bỏ " + sym + ": " + e.message); }
+      }
+    }));
+    sets = syms.filter(x => got[x]).map(x => got[x]);
+    if (process.env.BT_SAVE_DIR && sets.length) { try { saveDir(process.env.BT_SAVE_DIR, sets); log("Đã lưu " + sets.length + " cặp vào " + process.env.BT_SAVE_DIR + " để lần sau không phải tải lại"); } catch (e) { log("Lưu dữ liệu lỗi: " + e.message); } }
   }
   if (!sets.length) { log("Không có dữ liệu để backtest."); process.exit(1); }
   if (process.env.BT_GRID === "1") return grid(sets);
+  if (process.env.BT_COMPARE) return compare(sets);
   const t0 = Date.now();
   const res = M.backtest(sets, OVER, null);
   const rep = M.btReport(res);
