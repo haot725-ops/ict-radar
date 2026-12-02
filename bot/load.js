@@ -12,7 +12,7 @@ function extract(html, id) {
 }
 
 function loadLib(file) {
-  const html = fs.readFileSync(file || path.join(__dirname, "..", "index.html"), "utf8");
+  const html = fs.readFileSync(file || process.env.INDEX_HTML || path.join(__dirname, "..", "index.html"), "utf8");
   const sandbox = { console, Date, Math, JSON, Intl, Object, Array, String, Number, isFinite, parseInt, parseFloat };
   vm.createContext(sandbox);
   vm.runInContext(extract(html, "core"), sandbox, { filename: "core" });
