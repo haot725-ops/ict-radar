@@ -7,13 +7,15 @@ const GRAN = { d1: "1D", h4: "4H", m15: "15m", m5: "5m" };
 const BG = "https://api.bitget.com";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function jget(url, tries) {
+/* slow=true (chỉ dùng khi tải lịch sử cho backtest): gặp 429/403/5xx thì đợi lùi dần 1s,2s,4s... tối đa 20s rồi thử lại; mặc định (bot quét thật) giữ nguyên hành vi cũ */
+async function jget(url, tries, slow) {
   let err;
+  const base = +process.env.BT_RETRY_BASE_MS || 1000;
   for (let k = 0; k < (tries || 3); k++) {
     try {
       const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
       const r = await fetch(url, { signal: ac.signal, headers: { "User-Agent": "ict-radar-bot" } }); clearTimeout(to);
-      if (r.status === 429 || r.status === 403 || r.status >= 500) { err = new Error("HTTP " + r.status + " " + url.replace(BG, "")); await sleep(600 * (k + 1)); continue; }
+      if (r.status === 429 || r.status === 403 || r.status >= 500) { err = new Error("HTTP " + r.status + " " + url.replace(BG, "")); await sleep(slow ? Math.min(20000, base * Math.pow(2, k)) : 600 * (k + 1)); continue; }
       const j = await r.json();
       if (j.code && j.code !== "00000" && j.code !== "0") throw Object.assign(new Error(j.msg || j.code), { api: 1 });
       return j;
@@ -34,7 +36,7 @@ class Bitget {
   async history(sym, tf, count) {
     const ms = TFMS[tf]; let all = [], end = Math.floor(this.now / ms) * ms; const seen = new Set();
     while (all.length < count) {
-      const j = await jget(BG + "/api/v2/mix/market/history-candles?symbol=" + sym + "&productType=USDT-FUTURES&granularity=" + GRAN[tf] + "&endTime=" + end + "&limit=200"); this.reqs++;
+      const j = await jget(BG + "/api/v2/mix/market/history-candles?symbol=" + sym + "&productType=USDT-FUTURES&granularity=" + GRAN[tf] + "&endTime=" + end + "&limit=200", 8, true); this.reqs++;
       const r = rows(j.data).filter(k => !seen.has(k.t)); if (!r.length) break;
       r.forEach(k => seen.add(k.t)); all = r.concat(all); end = r[0].t - 1;
       if (r.length < 5) break; await sleep(90);
@@ -96,4 +98,4 @@ class Mock {
   async candles(sym, tf, limit) { return this._set(sym)[tf].filter(k => k.t < this.now).slice(-limit); }
   async history(sym, tf, count) { return this.candles(sym, tf, count); }
 }
-module.exports = { Bitget, Mock, TFMS };
+module.exports = { Bitget, Mock, TFMS, jget };

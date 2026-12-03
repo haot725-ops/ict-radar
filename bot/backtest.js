@@ -20,6 +20,10 @@ if (UNKNOWN_PROFILES.length) {
 const cfg = M.mkCfg(OVER);
 /* cổ phiếu/hàng hoá/ETF perp (không phải crypto thuần) — loại khi BT_CRYPTO_ONLY=1 */
 const NON_CRYPTO = /^(SOXL|SOXS|NVDA|TSLA|AAPL|MSFT|AMZN|GOOG|GOOGL|META|AMD|INTC|MU|COIN|MSTR|HOOD|CRCL|PLTR|SKHYNIX|SNDK|KORU|SNXX|XAU|XAG|XPT|XPD|WTI|BRENT|NATGAS|COPPER|SPX|NDX|QQQ|SPY|TQQQ|SQQQ|EWY|EWJ|USO|GLD|SLV|IBM|ORCL|NFLX|BABA|BA|DIS|JPM|V|MA|WMT|COST|PEP|KO|XOM|CVX|LLY|UNH)(USDT|USD)$/;
+/* BT_UNIVERSE=next35: bộ coin KIỂM CHỨNG — lấy top theo volume nhưng BỎ 35 cặp trong bot/symbols35.txt, ngưỡng volume hạ xuống BT_MINVOL (mặc định 5 triệu USDT). BTCUSDT vẫn được tải làm tham chiếu bias nhưng lệnh của BTC bị loại khỏi bảng so sánh. */
+const UNIVERSE = (process.env.BT_UNIVERSE || "").toLowerCase();
+const STABLE = /^(USDC|FDUSD|TUSD|USDE|DAI|USDD|PYUSD)USDT$/;
+function preset35() { try { return fs.readFileSync(path.join(__dirname, "symbols35.txt"), "utf8").split(/\r?\n/).map(x => x.trim().toUpperCase()).filter(x => x && x[0] !== "#"); } catch (e) { return []; } }
 const NOW = Date.now();
 const CRYPTO = process.env.BT_CRYPTO_ONLY === "1", DAYS = Math.max(10, +process.env.BT_DAYS || 60), TOP = Math.max(1, +process.env.BT_TOP || 15);
 const log = s => console.log(s);
@@ -57,7 +61,7 @@ function compare(sets) {
   const agg = fl => { const w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0); return fl.length + " lệnh · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R"; };
   for (const name of names) {
     if (!(name in M.PROFILES)) { rows.push("  " + name + ": KHÔNG CÓ hồ sơ này trong index (dùng đúng file index.exp.html?)"); continue; }
-    const t0 = Date.now(), res = M.backtest(sets, M.PROFILES[name], null), fl = res.trades.filter(t => t.filled);
+    const t0 = Date.now(), res = M.backtest(sets, M.PROFILES[name], null); if (UNIVERSE === "next35") res.trades = res.trades.filter(t => !/^BTC/.test(t.symbol)); const fl = res.trades.filter(t => t.filled);
     const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 4).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
     const d1 = res.log.d1, d1ok = d1.reasons.OK || 0;
     rows.push("  " + name + "\n     lượt " + res.log.steps + " · kèo " + res.trades.length + " · khớp " + fl.length + " (" + (res.trades.length ? (fl.length / res.trades.length * 100).toFixed(0) : 0) + "%) · " + agg(fl) + "\n     sweep trúng PDH/PDL: " + agg(fl.filter(t => t.pdhSweep)) + " | không trúng: " + agg(fl.filter(t => !t.pdhSweep)) +
@@ -66,7 +70,7 @@ function compare(sets) {
       "\n     D1 qua cổng: " + d1ok + "/" + d1.unique + " nến D1 · dừng nhiều nhất: " + top + " · " + ((Date.now() - t0) / 1000).toFixed(0) + "s");
     console.log(rows[rows.length - 1]); out.push({ profile: name, trades: res.trades });
   }
-  const txt = "SO SÁNH HỒ SƠ BIAS · " + sets.length + " cặp · " + DAYS + " ngày · index " + S.__VER + "\n" + rows.join("\n") + "\n(Mẫu nhỏ nếu khớp < 100: chỉ là gợi ý. Hồ sơ nào mở nhiều kèo hơn chưa có nghĩa là có lãi hơn.)";
+  const txt = "SO SÁNH HỒ SƠ BIAS" + (UNIVERSE === "next35" ? " · BỘ KIỂM CHỨNG next35 (lệnh BTC đã loại)" : "") + " · " + sets.length + " cặp · " + DAYS + " ngày · index " + S.__VER + "\n" + rows.join("\n") + "\n(Mẫu nhỏ nếu khớp < 100: chỉ là gợi ý. Hồ sơ nào mở nhiều kèo hơn chưa có nghĩa là có lãi hơn.)";
   console.log("\n===== KẾT QUẢ SO SÁNH HỒ SƠ =====\n" + txt + "\n=================================");
   try { fs.writeFileSync("backtest-compare.json", JSON.stringify(out)); } catch (e) { }
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## So sánh hồ sơ bias\n```\n" + txt + "\n```\n"); } catch (e) { } }
@@ -112,14 +116,18 @@ function coverageReport(sets) {
     const src = MOCK ? new Mock(NOW, JSON.parse(process.env.MOCK_SPEC || "{}")) : new Bitget(process.env.CACHE_DIR || ".cache", NOW);
     const tickers = await src.tickers(), tmap = {}; tickers.forEach(t => { tmap[t.symbol] = t; });
     let syms = (process.env.BT_SYMBOLS || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
-    if (!syms.length) syms = tickers.filter(t => /USDT$/.test(t.symbol) && t.quoteVolume >= cfg.universe.minVol && !(CRYPTO && NON_CRYPTO.test(t.symbol))).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, TOP).map(t => t.symbol);
+    if (!syms.length) {
+      const nx = UNIVERSE === "next35", excl = nx ? new Set(preset35()) : null, minVol = nx ? (+process.env.BT_MINVOL || 5e6) : cfg.universe.minVol;
+      syms = tickers.filter(t => /USDT$/.test(t.symbol) && t.quoteVolume >= minVol && !(CRYPTO && NON_CRYPTO.test(t.symbol)) && !(nx && (excl.has(t.symbol) || STABLE.test(t.symbol)))).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, TOP).map(t => t.symbol);
+      if (nx) log("Bộ KIỂM CHỨNG next35: bỏ " + excl.size + " cặp của preset 35, ngưỡng volume " + (minVol / 1e6) + "M USDT, lấy được " + syms.length + " cặp (BTCUSDT chỉ làm tham chiếu)");
+    }
     if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
     syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
     log("Backtest " + S.__VER + " · profile " + PROFILE + (CRYPTO ? " · crypto thuần" : "") + " · " + DAYS + " ngày · " + syms.length + " cặp: " + syms.join(", "));
     const W = cfg.bt.window, need = { d1: DAYS + W.d1, h4: DAYS * 6 + W.h4, m15: DAYS * 96 + W.m15, m5: DAYS * 288 + W.m5 };
     const got = {}; let qi = 0;
-    /* tải song song 3 cặp (Bitget cho ~20 request/giây/IP; mỗi cặp tự nghỉ 90ms giữa các trang) */
-    await Promise.all(Array.from({ length: MOCK ? 1 : 3 }, async () => {
+    /* tải song song 2 cặp (đặt BT_WORKERS để đổi; trước đây 3 bị Bitget trả 429) (Bitget cho ~20 request/giây/IP; mỗi cặp tự nghỉ 90ms giữa các trang) */
+    await Promise.all(Array.from({ length: MOCK ? 1 : Math.max(1, +process.env.BT_WORKERS || 2) }, async () => {
       while (qi < syms.length) {
         const sym = syms[qi++];
         try {
