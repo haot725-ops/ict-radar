@@ -62,13 +62,13 @@ jobs:
           node-version: 20
       # Dữ liệu nến Bitget tải một lần rồi lưu cache; các lần chạy sau (cùng days/top/crypto_only) dùng lại để so sánh nhiều hồ sơ trên CÙNG dữ liệu
       - name: Khôi phục dữ liệu nến
-        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' && inputs.symbols_preset == '' }}
+        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' }}
         uses: actions/cache/restore@v4
         with:
           path: .btdata
-          key: btdata-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
+          key: btdata${{ inputs.symbols_preset != '' && format('-p{0}', inputs.symbols_preset) || '' }}-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
           restore-keys: |
-            btdata-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-
+            btdata${{ inputs.symbols_preset != '' && format('-p{0}', inputs.symbols_preset) || '' }}-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-
       - name: Backtest
         env:
           BT_DAYS: ${{ inputs.days }}
@@ -82,6 +82,7 @@ jobs:
           BT_SYMBOLS: ${{ inputs.symbols }}
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
         run: |
+          MANUAL_SYMBOLS="$BT_SYMBOLS"
           if [ -n "$BT_SYMBOLS" ]; then
             echo "Dùng danh sách symbols nhập tay (ưu tiên cao hơn preset)."
           elif [ "$BT_SYMBOLS_PRESET" = "35" ]; then
@@ -91,14 +92,14 @@ jobs:
             echo "Lỗi: symbols_preset chỉ nhận 35 hoặc để trống." >&2
             exit 2
           fi
-          if [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$BT_SYMBOLS" ] && [ -z "$BT_SYMBOLS_PRESET" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          if [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
           node bot/backtest.js
       - name: Lưu dữ liệu nến
-        if: always() && inputs.symbols == '' && inputs.symbols_preset == ''
+        if: always() && inputs.symbols == ''
         uses: actions/cache/save@v4
         with:
           path: .btdata
-          key: btdata-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
+          key: btdata${{ inputs.symbols_preset != '' && format('-p{0}', inputs.symbols_preset) || '' }}-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
