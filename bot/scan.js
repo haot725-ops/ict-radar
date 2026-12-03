@@ -10,6 +10,7 @@ const { Bitget, Mock } = require("./data.js");
 const { drawSignal } = require("./chart.js");
 const tg = require("./telegram.js");
 const trk = require("./track.js");
+const pt = require("./pretouch.js");
 
 const argv = process.argv.slice(2), has = f => argv.includes(f), val = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
 const DRY = has("--dry") || process.env.DRY_RUN === "1", MOCK = has("--mock") || process.env.SCAN_MOCK === "1";
@@ -111,11 +112,14 @@ async function callAI(sig) {
   log("Đạt cổng + qua kiểm tra giá/trùng: " + cands.length + " · gửi: " + sel.send.length);
 
   /* 4b. Sổ "giấy": hồ sơ loose chỉ GHI NHẬN kèo để theo dõi kết quả, KHÔNG bao giờ gửi Telegram (PAPER_LOOSE=0 để tắt) */
-  let paperNew = 0;
+  let paperNew = 0, ptNew = 0;
   if (process.env.PAPER_LOOSE !== "0") {
     try {
       const lcfg = M.mkCfg(M.PROFILES.loose); lcfg.score.minGrade = "C";
       await trk.update(state, src, M, lcfg, NOW, tg, null, null, log, "paper");
+      /* PRE-TOUCH (chỉ sổ giấy, PRETOUCH=0 để tắt): cập nhật các mục đang mở bằng nến M15 đã đóng */
+      const PTON = process.env.PRETOUCH !== "0";
+      if (PTON) { try { const L = state.pretouch; if (L && L.open.length) { const ss = [...new Set(L.open.map(o => o.sym))], mm = {}; await pool(ss, 4, async s => { mm[s] = await src.candles(s, "m15", LIM.m15); }); pt.update(state, NOW, mm); } } catch (e) { log("PRE-TOUCH update lỗi: " + e.message); } }
       const pst = { sent: state.psent || {} };
       const lbias = async sym => { const d1 = M.prep(M.closed(await src.candles(sym, "d1", LIM.d1), TF.d1, NOW)); if (d1.length < lcfg.universe.minD1) return null; const B = M.d1Bias(d1, M.lean(d1, TF.d1, lcfg.swing.d1), lcfg); return { ok: B.code === "OK", bias: B.bias }; };
       const bb = syms.includes("BTCUSDT") ? await lbias("BTCUSDT").catch(() => null) : null, lbtc = bb ? bb.bias : null;
@@ -123,10 +127,11 @@ async function callAI(sig) {
         const lb = await lbias(sym); if (!lb || !lb.ok) return null;
         const [d1, h4, m15, m5] = await Promise.all([src.candles(sym, "d1", LIM.d1), src.candles(sym, "h4", LIM.h4), src.candles(sym, "m15", LIM.m15), src.candles(sym, "m5", LIM.m5)]);
         const t = tmap[sym] || {}, sg = M.evaluate({ symbol: sym, nowMs: NOW, d1: d1, h4: h4, m15: m15, m5: m5, bid: t.bid, ask: t.ask, oi: null, events: events, btcBias: sym === "BTCUSDT" ? null : lbtc, cache: {} }, lcfg);
+        if (PTON && sg.decision !== "PASS" && sg.reason_code === "NO_SWEEP") { try { const px = t.last || (m5.length ? m5[m5.length - 1].c : 0); const e = pt.detect(M, lcfg, { sym: sym, side: sg.side, now: NOW, h4: h4, tfH4: TF.h4, price: px }); if (e && pt.add(state, e)) ptNew++; } catch (e) { bump("PRETOUCH_ERROR"); } }
         if (sg.decision !== "PASS") return null;
         const chk = M.priceCheck(sg, t.last, M.prep(M.closed(m5, TF.m5, NOW)), NOW, lcfg); if (chk.status === "EXPIRED") return null;
         if (M.dedupSeen(pst, sg, NOW, lcfg)) return null;
-        M.dedupMark(pst, sg, NOW, lcfg); trk.add(state, sg, NOW, "paper"); return sg;
+        M.dedupMark(pst, sg, NOW, lcfg); trk.add(state, sg, NOW, "paper"); if (PTON) { try { pt.link(state, sg.symbol, sg.side, NOW); } catch (e) {} } return sg;
       };
       const pr = await pool(syms, 4, s => paperOne(s)); pr.forEach(r => { if (r && !r.error) { paperNew++; log("Sổ giấy (loose): ghi " + r.symbol + " " + r.side + " hạng " + r.grade); } else if (r && r.error) bump("PAPER_ERROR"); });
       M.dedupPrune(pst, NOW); state.psent = pst.sent;
@@ -153,7 +158,8 @@ async function callAI(sig) {
   state.lastRun = NOW; fs.writeFileSync(stateF, JSON.stringify(state));
   if (state.track) { const st = trk.stats(state.track.done); log("Sổ kèo: đang mở " + state.track.open.length + " · " + trk.line(st)); }
   if (state.paper) { const st = trk.stats(state.paper.done); log("Sổ giấy (loose): đang mở " + state.paper.open.length + " · mới " + paperNew + " · " + trk.line(st)); }
-  const summary = { paper: state.paper ? Object.assign({ open: state.paper.open.length, newThisRun: paperNew }, trk.stats(state.paper.done)) : null, at: new Date(NOW).toISOString(), ver: S.__VER, universe: syms.length, reasons: reasons, sent: sent.map(s => ({ symbol: s.symbol, side: s.side, grade: s.grade, q: s.quality_score, entry: s.entry_limit, status: s.status })), requests: src.reqs, cacheHits: src.hits, ms: Date.now() - t0 };
+  if (state.pretouch) log("PRE-TOUCH: đang mở " + state.pretouch.open.length + " · mới " + ptNew + " · " + pt.line(pt.stats(state.pretouch.done)));
+  const summary = { pretouch: state.pretouch ? Object.assign({ open: state.pretouch.open.length, newThisRun: ptNew }, pt.stats(state.pretouch.done)) : null, paper: state.paper ? Object.assign({ open: state.paper.open.length, newThisRun: paperNew }, trk.stats(state.paper.done)) : null, at: new Date(NOW).toISOString(), ver: S.__VER, universe: syms.length, reasons: reasons, sent: sent.map(s => ({ symbol: s.symbol, side: s.side, grade: s.grade, q: s.quality_score, entry: s.entry_limit, status: s.status })), requests: src.reqs, cacheHits: src.hits, ms: Date.now() - t0 };
   fs.writeFileSync(path.join(CACHE, "last-scan.json"), JSON.stringify(summary, null, 1));
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### ICT scan\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n"); } catch (e) { } }
   log("Xong trong " + (Date.now() - t0) + "ms · request " + src.reqs + " · cache " + src.hits);
