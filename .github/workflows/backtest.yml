@@ -43,7 +43,7 @@ on:
         required: false
         default: ""
       symbols_preset:
-        description: "Universe có sẵn (35) hoặc để trống; symbols nhập tay luôn được ưu tiên"
+        description: "35 = bộ chính; next35 = 35 coin tiếp theo để kiểm chứng; để trống = top theo volume. symbols nhập tay luôn được ưu tiên"
         required: false
         type: string
         default: ""
@@ -88,8 +88,12 @@ jobs:
           elif [ "$BT_SYMBOLS_PRESET" = "35" ]; then
             export BT_SYMBOLS="$(grep -v '^[[:space:]]*#' bot/symbols35.txt | paste -sd, -)"
             echo "Dùng preset 35 cặp từ bot/symbols35.txt."
+          elif [ "$BT_SYMBOLS_PRESET" = "next35" ]; then
+            export BT_UNIVERSE=next35
+            export BT_TOP=35
+            echo "Dùng bộ KIỂM CHỨNG next35 (35 coin tiếp theo theo volume, bỏ preset 35)."
           elif [ -n "$BT_SYMBOLS_PRESET" ]; then
-            echo "Lỗi: symbols_preset chỉ nhận 35 hoặc để trống." >&2
+            echo "Lỗi: symbols_preset chỉ nhận 35, next35 hoặc để trống." >&2
             exit 2
           fi
           if [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
