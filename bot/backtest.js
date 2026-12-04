@@ -22,6 +22,10 @@ const cfg = M.mkCfg(OVER);
 const NON_CRYPTO = /^(SOXL|SOXS|NVDA|TSLA|AAPL|MSFT|AMZN|GOOG|GOOGL|META|AMD|INTC|MU|COIN|MSTR|HOOD|CRCL|PLTR|SKHYNIX|SNDK|KORU|SNXX|XAU|XAG|XPT|XPD|WTI|BRENT|NATGAS|COPPER|SPX|NDX|QQQ|SPY|TQQQ|SQQQ|EWY|EWJ|USO|GLD|SLV|IBM|ORCL|NFLX|BABA|BA|DIS|JPM|V|MA|WMT|COST|PEP|KO|XOM|CVX|LLY|UNH)(USDT|USD)$/;
 /* BT_UNIVERSE=next35: bộ coin KIỂM CHỨNG — lấy top theo volume nhưng BỎ 35 cặp trong bot/symbols35.txt, ngưỡng volume hạ xuống BT_MINVOL (mặc định 5 triệu USDT). BTCUSDT vẫn được tải làm tham chiếu bias nhưng lệnh của BTC bị loại khỏi bảng so sánh. */
 const UNIVERSE = (process.env.BT_UNIVERSE || "").toLowerCase();
+/* BT_UNIVERSE=next35b: như next35 nhưng loại RWA bằng cờ isRwa của Bitget, chỉ nhận cặp có D1 >= DAYS+30 nến, điền tới BT_TOP cặp (ngưỡng volume BT_MINVOL, mặc định 1M).
+   BT_UNIVERSE=clean: như next35b nhưng KHÔNG bỏ preset 35. BT_DAILY_UNIVERSE=1: chỉ giữ lệnh của cặp nằm trong danh sách quét của ngày đó (giống universePick của bot, xếp hạng trong số cặp đã tải). */
+const CLEAN = UNIVERSE === "next35b" || UNIVERSE === "clean", DAILY = process.env.BT_DAILY_UNIVERSE === "1", BU = require("./btuniverse.js");
+const NOBTC = UNIVERSE === "next35" || CLEAN;
 const STABLE = /^(USDC|FDUSD|TUSD|USDE|DAI|USDD|PYUSD)USDT$/;
 function preset35() { try { return fs.readFileSync(path.join(__dirname, "symbols35.txt"), "utf8").split(/\r?\n/).map(x => x.trim().toUpperCase()).filter(x => x && x[0] !== "#"); } catch (e) { return []; } }
 const NOW = Date.now();
@@ -56,12 +60,17 @@ function srcDist(fl) {
   const ks = Object.keys(m).sort((a, b) => m[b].n - m[a].n);
   return ks.length ? ks.map(k => k + " " + m[k].n + " (thắng " + m[k].w + ")").join(", ") : "không có";
 }
+function dailyApply(sets, trades) {
+  if (!DAILY) return trades;
+  const o = { minVol: +process.env.BT_DAILY_MINVOL || cfg.universe.minVol, top: +process.env.BT_DAILY_TOP || Math.max(2, Math.ceil(sets.length / 2)) };
+  const r = BU.filterTrades(sets, trades, o); log("  lọc danh sách quét theo ngày (volume ngày ≥ " + o.minVol / 1e6 + "M, top " + o.top + "/" + sets.length + " cặp đã tải): giữ " + r.kept.length + "/" + trades.length + " lệnh"); return r.kept;
+}
 function compare(sets) {
   const names = COMPARE_NAMES, rows = [], out = [];
   const agg = fl => { const w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0); return fl.length + " lệnh · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R"; };
   for (const name of names) {
     if (!(name in M.PROFILES)) { rows.push("  " + name + ": KHÔNG CÓ hồ sơ này trong index (dùng đúng file index.exp.html?)"); continue; }
-    const t0 = Date.now(), res = M.backtest(sets, M.PROFILES[name], null); if (UNIVERSE === "next35") res.trades = res.trades.filter(t => !/^BTC/.test(t.symbol)); const fl = res.trades.filter(t => t.filled);
+    const t0 = Date.now(), res = M.backtest(sets, M.PROFILES[name], null); res.trades = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades); const fl = res.trades.filter(t => t.filled);
     const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 4).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
     const d1 = res.log.d1, d1ok = d1.reasons.OK || 0;
     rows.push("  " + name + "\n     lượt " + res.log.steps + " · kèo " + res.trades.length + " · khớp " + fl.length + " (" + (res.trades.length ? (fl.length / res.trades.length * 100).toFixed(0) : 0) + "%) · " + agg(fl) + "\n     sweep trúng PDH/PDL: " + agg(fl.filter(t => t.pdhSweep)) + " | không trúng: " + agg(fl.filter(t => !t.pdhSweep)) +
@@ -70,7 +79,7 @@ function compare(sets) {
       "\n     D1 qua cổng: " + d1ok + "/" + d1.unique + " nến D1 · dừng nhiều nhất: " + top + " · " + ((Date.now() - t0) / 1000).toFixed(0) + "s");
     console.log(rows[rows.length - 1]); out.push({ profile: name, trades: res.trades });
   }
-  const txt = "SO SÁNH HỒ SƠ BIAS" + (UNIVERSE === "next35" ? " · BỘ KIỂM CHỨNG next35 (lệnh BTC đã loại)" : "") + " · " + sets.length + " cặp · " + DAYS + " ngày · index " + S.__VER + "\n" + rows.join("\n") + "\n(Mẫu nhỏ nếu khớp < 100: chỉ là gợi ý. Hồ sơ nào mở nhiều kèo hơn chưa có nghĩa là có lãi hơn.)";
+  const txt = "SO SÁNH HỒ SƠ BIAS" + (UNIVERSE === "next35" ? " · BỘ KIỂM CHỨNG next35 (lệnh BTC đã loại)" : CLEAN ? " · BỘ " + UNIVERSE + " (RWA đã loại, lệnh BTC đã loại)" : "") + (DAILY ? " · DANH SÁCH QUÉT THEO NGÀY" : "") + " · " + sets.length + " cặp · " + DAYS + " ngày · index " + S.__VER + "\n" + rows.join("\n") + "\n(Mẫu nhỏ nếu khớp < 100: chỉ là gợi ý. Hồ sơ nào mở nhiều kèo hơn chưa có nghĩa là có lãi hơn.)";
   console.log("\n===== KẾT QUẢ SO SÁNH HỒ SƠ =====\n" + txt + "\n=================================");
   try { fs.writeFileSync("backtest-compare.json", JSON.stringify(out)); } catch (e) { }
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## So sánh hồ sơ bias\n```\n" + txt + "\n```\n"); } catch (e) { } }
@@ -117,8 +126,9 @@ function coverageReport(sets) {
     const tickers = await src.tickers(), tmap = {}; tickers.forEach(t => { tmap[t.symbol] = t; });
     let syms = (process.env.BT_SYMBOLS || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!syms.length) {
-      const nx = UNIVERSE === "next35", excl = nx ? new Set(preset35()) : null, minVol = nx ? (+process.env.BT_MINVOL || 5e6) : cfg.universe.minVol;
-      syms = tickers.filter(t => /USDT$/.test(t.symbol) && t.quoteVolume >= minVol && !(CRYPTO && NON_CRYPTO.test(t.symbol)) && !(nx && (excl.has(t.symbol) || STABLE.test(t.symbol)))).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, TOP).map(t => t.symbol);
+      const nx = UNIVERSE === "next35" || UNIVERSE === "next35b", excl = nx ? new Set(preset35()) : null, minVol = CLEAN ? (+process.env.BT_MINVOL || 1e6) : nx ? (+process.env.BT_MINVOL || 5e6) : cfg.universe.minVol;
+      let rwa = null; if (CLEAN) { try { rwa = await src.contracts(); } catch (e) { console.error("LỖI: không lấy được metadata hợp đồng để loại RWA (" + e.message + "). Dừng để không chạy trên bộ lẫn cổ phiếu/hàng hoá."); process.exit(2); } if (!MOCK && !Object.keys(rwa).length) { console.error("LỖI: metadata hợp đồng rỗng."); process.exit(2); } }
+      syms = tickers.filter(t => /USDT$/.test(t.symbol) && t.quoteVolume >= minVol && !(CRYPTO && NON_CRYPTO.test(t.symbol)) && !(nx && (excl.has(t.symbol) || STABLE.test(t.symbol))) && !(CLEAN && (STABLE.test(t.symbol) || (rwa[t.symbol] && rwa[t.symbol].isRwa)))).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, CLEAN ? TOP * 2 + 1 : TOP).map(t => t.symbol);
       if (nx) log("Bộ KIỂM CHỨNG next35: bỏ " + excl.size + " cặp của preset 35, ngưỡng volume " + (minVol / 1e6) + "M USDT, lấy được " + syms.length + " cặp (BTCUSDT chỉ làm tham chiếu)");
     }
     if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
@@ -128,17 +138,22 @@ function coverageReport(sets) {
     const got = {}; let qi = 0;
     /* tải song song 2 cặp (đặt BT_WORKERS để đổi; trước đây 3 bị Bitget trả 429) (Bitget cho ~20 request/giây/IP; mỗi cặp tự nghỉ 90ms giữa các trang) */
     await Promise.all(Array.from({ length: MOCK ? 1 : Math.max(1, +process.env.BT_WORKERS || 2) }, async () => {
-      while (qi < syms.length) {
+      while (qi < syms.length && !(CLEAN && Object.keys(got).filter(x => x !== "BTCUSDT").length >= TOP)) {
         const sym = syms[qi++];
         try {
           const set = { symbol: sym };
-          for (const tf of ["d1", "h4", "m15", "m5"]) set[tf] = await src.history(sym, tf, need[tf]);
+          if (CLEAN && sym !== "BTCUSDT") { /* kiểm D1 trước: không đủ lịch sử thì bỏ, khỏi tải 3 khung còn lại */
+            set.d1 = await src.history(sym, "d1", need.d1);
+            if (set.d1.length < DAYS + 30) { log("  bỏ " + sym + ": D1 chỉ " + set.d1.length + " nến (< " + (DAYS + 30) + ")"); continue; }
+          }
+          for (const tf of ["d1", "h4", "m15", "m5"]) if (!(tf === "d1" && set.d1)) set[tf] = await src.history(sym, tf, need[tf]);
           if (set.m5.length < 1000 || set.d1.length < 60) { log("  bỏ " + sym + ": thiếu dữ liệu (m5 " + set.m5.length + ", d1 " + set.d1.length + ")"); continue; }
           got[sym] = set; log("  " + sym + ": m5 " + set.m5.length + " · m15 " + set.m15.length + " · h4 " + set.h4.length + " · d1 " + set.d1.length);
         } catch (e) { log("  bỏ " + sym + ": " + e.message); }
       }
     }));
     sets = syms.filter(x => got[x]).map(x => got[x]);
+    if (CLEAN) { let n = 0; sets = sets.filter(x => x.symbol === "BTCUSDT" || ++n <= TOP); log("Bộ " + UNIVERSE + ": " + (sets.length - (got.BTCUSDT ? 1 : 0)) + " cặp crypto sạch (đủ D1, không RWA)" + (n < TOP ? " — THIẾU so với yêu cầu " + TOP + ", hạ BT_MINVOL hoặc tăng BT_TOP để có thêm" : "")); }
     if (process.env.BT_SAVE_DIR && sets.length) { try { saveDir(process.env.BT_SAVE_DIR, sets); log("Đã lưu " + sets.length + " cặp vào " + process.env.BT_SAVE_DIR + " để lần sau không phải tải lại"); } catch (e) { log("Lưu dữ liệu lỗi: " + e.message); } }
   }
   if (!sets.length) { log("Không có dữ liệu để backtest."); process.exit(1); }
@@ -146,7 +161,7 @@ function coverageReport(sets) {
   if (process.env.BT_GRID === "1") return grid(sets);
   if (process.env.BT_COMPARE) return compare(sets);
   const t0 = Date.now();
-  const res = M.backtest(sets, OVER, null);
+  const res = M.backtest(sets, OVER, null); if (NOBTC || DAILY) { if (NOBTC) res.trades = res.trades.filter(t => !/^BTC/.test(t.symbol)); res.trades = dailyApply(sets, res.trades); res.all = M.byGrade(res.trades, cfg.bt.minTrades); res.wf = M.walkForward(res.trades, cfg); }
   const rep = M.btReport(res);
   const per = {}; res.trades.forEach(t => { const p = per[t.symbol] = per[t.symbol] || { n: 0, r: 0 }; p.n++; p.r += (t.R || 0); });
   const lines = [rep, "", "Theo cặp (số kèo / tổng R):"].concat(Object.keys(per).sort((a, b) => per[b].n - per[a].n).map(k => "  " + k + ": " + per[k].n + " / " + per[k].r.toFixed(2)));

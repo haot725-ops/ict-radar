@@ -31,6 +31,12 @@ class Bitget {
     const j = await jget(BG + "/api/v2/mix/market/tickers?productType=USDT-FUTURES"); this.reqs++;
     return (j.data || []).map(x => ({ symbol: x.symbol, last: +x.lastPr, bid: +x.bidPr, ask: +x.askPr, quoteVolume: +(x.usdtVolume || x.quoteVolume), change24h: (+x.change24h || 0) * 100, oi: +x.holdingAmount, fundingRate: +x.fundingRate }));
   }
+  /* metadata hợp đồng: cờ isRwa=YES là cổ phiếu/hàng hoá/kim loại token hoá (không phải crypto thuần). Lỗi thì ném ra, KHÔNG đoán. */
+  async contracts() {
+    const j = await jget(BG + "/api/v2/mix/market/contracts?productType=USDT-FUTURES"); this.reqs++;
+    if (!j || !Array.isArray(j.data) || !j.data.length) throw new Error("API contracts không trả dữ liệu");
+    const o = {}; j.data.forEach(x => { o[x.symbol] = { isRwa: String(x.isRwa || "").toUpperCase() === "YES", type: x.symbolType || "" }; }); return o;
+  }
   async oiSeries(sym, validate) { this.reqs++; return okxOI(sym, 3, validate); }
   /* lịch sử dài (backtest): lùi dần bằng endTime, 200 nến/lần (giới hạn của history-candles) */
   async history(sym, tf, count) {
@@ -97,5 +103,6 @@ class Mock {
   }
   async candles(sym, tf, limit) { return this._set(sym)[tf].filter(k => k.t < this.now).slice(-limit); }
   async history(sym, tf, count) { return this.candles(sym, tf, count); }
+  async contracts() { return {}; }
 }
 module.exports = { Bitget, Mock, TFMS, jget };
