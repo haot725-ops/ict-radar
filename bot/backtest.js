@@ -55,6 +55,11 @@ function grid(sets) {
 
 /* BT_COMPARE="strict,loose,pdh,..." : chạy lần lượt nhiều hồ sơ (M.PROFILES) trên CÙNG dữ liệu, in bảng so sánh + tách theo pdhSweep */
 /* phân bố nguồn mức thanh khoản bị quét ở M15 (swing / EQH / EQL / PDH / PDL / PWH / PWL), kèm số thắng */
+/* vị trí POI H4 trong biên độ H4 lúc vào lệnh: "thuận" = mua ở nửa Discount / bán ở nửa Premium. Chỉ thống kê, dùng để so loose với loose_h4pd. */
+function pdAlign(fl) {
+  const ok = x => x.h4pos == null ? null : (x.side === "LONG" ? x.h4pos <= 0.5 : x.h4pos >= 0.5), g = (arr) => { const w = arr.filter(t => t.R > 0).length, r = arr.reduce((a, t) => a + t.R, 0); return arr.length + " lệnh · thắng " + w + " (" + (arr.length ? (w / arr.length * 100).toFixed(0) : 0) + "%) · " + r.toFixed(1) + "R"; };
+  const a = fl.filter(x => ok(x) === true), b = fl.filter(x => ok(x) === false); return "thuận P/D H4: " + g(a) + " | nghịch: " + g(b);
+}
 function srcDist(fl) {
   const m = {}; fl.forEach(t => { const k = t.swSrc || "?"; (m[k] = m[k] || { n: 0, w: 0 }).n++; if (t.R > 0) m[k].w++; });
   const ks = Object.keys(m).sort((a, b) => m[b].n - m[a].n);
@@ -76,6 +81,7 @@ function compare(sets) {
     rows.push("  " + name + "\n     lượt " + res.log.steps + " · kèo " + res.trades.length + " · khớp " + fl.length + " (" + (res.trades.length ? (fl.length / res.trades.length * 100).toFixed(0) : 0) + "%) · " + agg(fl) + "\n     sweep trúng PDH/PDL: " + agg(fl.filter(t => t.pdhSweep)) + " | không trúng: " + agg(fl.filter(t => !t.pdhSweep)) +
       "\n     mức D1 bị quét là swing: " + agg(fl.filter(t => t.lvSwing === true)) + " | không phải swing: " + agg(fl.filter(t => t.lvSwing === false)) +
       "\n     nguồn sweep M15 (lệnh khớp): " + srcDist(fl) +
+      "\n     vị trí POI H4 (lệnh khớp): " + pdAlign(fl) +
       "\n     D1 qua cổng: " + d1ok + "/" + d1.unique + " nến D1 · dừng nhiều nhất: " + top + " · " + ((Date.now() - t0) / 1000).toFixed(0) + "s");
     console.log(rows[rows.length - 1]); out.push({ profile: name, trades: res.trades });
   }
