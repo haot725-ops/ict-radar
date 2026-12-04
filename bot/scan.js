@@ -54,6 +54,10 @@ async function callAI(sig) {
   const syms = picks.map(t => t.symbol); if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
   syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
   log("Universe: " + syms.length + " cặp");
+  try { /* chỉ để GHI LOG, không đổi danh sách quét: liệt kê cặp và đánh dấu cặp RWA (cổ phiếu/hàng hoá token hoá) */
+    const ct = await src.contracts(), rw = syms.filter(x => ct[x] && ct[x].isRwa);
+    log("Danh sách quét: " + syms.join(",")); log("Trong đó RWA (không phải crypto thuần): " + (rw.length ? rw.length + " cặp — " + rw.join(",") : "không có"));
+  } catch (e) { log("Không lấy được metadata RWA: " + e.message); }
 
   /* 2. Log OI live của Bitget (mỗi lần quét): chỉ để đối chiếu/backtest sau này và làm dự phòng, KHÔNG nối với OI của sàn khác */
   syms.forEach(s => { const t = tmap[s]; if (t && t.oi > 0) state.oi[s] = M.oiLogAppend(state.oi[s], NOW, t.oi, 700); });

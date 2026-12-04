@@ -62,7 +62,7 @@ function srcDist(fl) {
 }
 function dailyApply(sets, trades) {
   if (!DAILY) return trades;
-  const o = { minVol: +process.env.BT_DAILY_MINVOL || cfg.universe.minVol, top: +process.env.BT_DAILY_TOP || Math.max(2, Math.ceil(sets.length / 2)) };
+  const o = { minVol: +process.env.BT_DAILY_MINVOL || (CLEAN ? (+process.env.BT_MINVOL || 1e6) : cfg.universe.minVol), top: +process.env.BT_DAILY_TOP || Math.max(2, Math.ceil(sets.length / 2)) };
   const r = BU.filterTrades(sets, trades, o); log("  lọc danh sách quét theo ngày (volume ngày ≥ " + o.minVol / 1e6 + "M, top " + o.top + "/" + sets.length + " cặp đã tải): giữ " + r.kept.length + "/" + trades.length + " lệnh"); return r.kept;
 }
 function compare(sets) {
