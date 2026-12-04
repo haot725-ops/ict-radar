@@ -53,6 +53,11 @@ on:
         required: false
         type: string
         default: ""
+      daily_minvol:
+        description: "Chỉ dùng khi daily_universe=1: ngưỡng volume ngày (USDT) để vào danh sách quét. Để trống = bằng ngưỡng của bộ cặp (1M với next35b/clean), KHÔNG phải 30M của bot"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -88,6 +93,7 @@ jobs:
           BT_SYMBOLS: ${{ inputs.symbols }}
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
+          BT_DAILY_MINVOL: ${{ inputs.daily_minvol }}
         run: |
           MANUAL_SYMBOLS="$BT_SYMBOLS"
           if [ -n "$BT_SYMBOLS" ]; then
