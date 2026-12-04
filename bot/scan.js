@@ -11,6 +11,7 @@ const { drawSignal } = require("./chart.js");
 const tg = require("./telegram.js");
 const trk = require("./track.js");
 const pt = require("./pretouch.js");
+const rec = require("./record.js");
 
 const argv = process.argv.slice(2), has = f => argv.includes(f), val = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
 const DRY = has("--dry") || process.env.DRY_RUN === "1", MOCK = has("--mock") || process.env.SCAN_MOCK === "1";
@@ -158,8 +159,9 @@ async function callAI(sig) {
   state.lastRun = NOW; fs.writeFileSync(stateF, JSON.stringify(state));
   if (state.track) { const st = trk.stats(state.track.done); log("Sổ kèo: đang mở " + state.track.open.length + " · " + trk.line(st)); }
   if (state.paper) { const st = trk.stats(state.paper.done); log("Sổ giấy (loose): đang mở " + state.paper.open.length + " · mới " + paperNew + " · " + trk.line(st)); }
+  try { if (state.paper && state.paper.done.length) { log("THÀNH TÍCH sổ giấy (khoảng tin cậy Wilson 95%):"); rec.lines(state.paper.done).forEach(l => log("  " + l)); } if (state.track && state.track.done.length) { log("THÀNH TÍCH kèo đã gửi:"); rec.lines(state.track.done).forEach(l => log("  " + l)); } } catch (e) { log("Báo cáo thành tích lỗi: " + e.message); }
   if (state.pretouch) log("PRE-TOUCH: đang mở " + state.pretouch.open.length + " · mới " + ptNew + " · " + pt.line(pt.stats(state.pretouch.done)));
-  const summary = { pretouch: state.pretouch ? Object.assign({ open: state.pretouch.open.length, newThisRun: ptNew }, pt.stats(state.pretouch.done)) : null, paper: state.paper ? Object.assign({ open: state.paper.open.length, newThisRun: paperNew }, trk.stats(state.paper.done)) : null, at: new Date(NOW).toISOString(), ver: S.__VER, universe: syms.length, reasons: reasons, sent: sent.map(s => ({ symbol: s.symbol, side: s.side, grade: s.grade, q: s.quality_score, entry: s.entry_limit, status: s.status })), requests: src.reqs, cacheHits: src.hits, ms: Date.now() - t0 };
+  const summary = { readiness: state.paper ? rec.readiness(state.paper.done) : null, pretouch: state.pretouch ? Object.assign({ open: state.pretouch.open.length, newThisRun: ptNew }, pt.stats(state.pretouch.done)) : null, paper: state.paper ? Object.assign({ open: state.paper.open.length, newThisRun: paperNew }, trk.stats(state.paper.done)) : null, at: new Date(NOW).toISOString(), ver: S.__VER, universe: syms.length, reasons: reasons, sent: sent.map(s => ({ symbol: s.symbol, side: s.side, grade: s.grade, q: s.quality_score, entry: s.entry_limit, status: s.status })), requests: src.reqs, cacheHits: src.hits, ms: Date.now() - t0 };
   fs.writeFileSync(path.join(CACHE, "last-scan.json"), JSON.stringify(summary, null, 1));
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### ICT scan\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n"); } catch (e) { } }
   log("Xong trong " + (Date.now() - t0) + "ms · request " + src.reqs + " · cache " + src.hits);
