@@ -43,7 +43,13 @@ on:
         required: false
         default: ""
       symbols_preset:
-        description: "35 = bộ chính; next35 = 35 coin tiếp theo để kiểm chứng; để trống = top theo volume. symbols nhập tay luôn được ưu tiên"
+        description: "35 = bộ chính; next35 = 35 coin tiếp theo (CÓ THỂ lẫn cổ phiếu/hàng hoá, không khuyên dùng); next35b = như next35 nhưng loại RWA + đủ 365 ngày D1; clean = crypto sạch gồm cả bộ 35; để trống = top theo volume. symbols nhập tay luôn được ưu tiên"
+        required: false
+        type: string
+        default: ""
+
+      daily_universe:
+        description: "1 = chỉ tính lệnh của cặp nằm trong danh sách quét của ngày đó (giống bot: nửa top volume + nửa top biến động). Không cần tải lại dữ liệu"
         required: false
         type: string
         default: ""
@@ -81,6 +87,7 @@ jobs:
           BT_COMPARE: ${{ inputs.compare }}
           BT_SYMBOLS: ${{ inputs.symbols }}
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
+          BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
         run: |
           MANUAL_SYMBOLS="$BT_SYMBOLS"
           if [ -n "$BT_SYMBOLS" ]; then
@@ -92,8 +99,15 @@ jobs:
             export BT_UNIVERSE=next35
             export BT_TOP=35
             echo "Dùng bộ KIỂM CHỨNG next35 (35 coin tiếp theo theo volume, bỏ preset 35)."
+          elif [ "$BT_SYMBOLS_PRESET" = "next35b" ]; then
+            export BT_UNIVERSE=next35b
+            export BT_TOP=35
+            echo "Dùng bộ KIỂM CHỨNG next35b (loại RWA bằng isRwa, đủ D1, bỏ preset 35)."
+          elif [ "$BT_SYMBOLS_PRESET" = "clean" ]; then
+            export BT_UNIVERSE=clean
+            echo "Dùng bộ crypto sạch (loại RWA, đủ D1; số cặp = ô top)."
           elif [ -n "$BT_SYMBOLS_PRESET" ]; then
-            echo "Lỗi: symbols_preset chỉ nhận 35, next35 hoặc để trống." >&2
+            echo "Lỗi: symbols_preset chỉ nhận 35, next35, next35b, clean hoặc để trống." >&2
             exit 2
           fi
           if [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
