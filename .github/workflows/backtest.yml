@@ -38,6 +38,10 @@ on:
         description: "So sánh nhiều hồ sơ cùng dữ liệu, cách nhau bằng dấu phẩy (vd strict,loose,pdh,pdh_pd,anchor,anchor_pd,anchor_swing,anchor_ny). Để trống = chạy 1 hồ sơ ở ô profile"
         required: false
         default: ""
+      null_test:
+        description: "Đối chứng ngẫu nhiên: so kèo thật của hồ sơ ở ô profile với vào lệnh ngẫu nhiên (cùng thoát lệnh/phí). Chọn 1 để bật"
+        required: false
+        default: "0"
       symbols:
         description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
         required: false
@@ -90,6 +94,7 @@ jobs:
           BT_SAVE_DIR: .btdata
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
+          BT_NULL: ${{ inputs.null_test }}
           BT_SYMBOLS: ${{ inputs.symbols }}
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
@@ -132,4 +137,5 @@ jobs:
           path: |
             backtest-trades.json
             backtest-compare.json
+            backtest-null.txt
           if-no-files-found: ignore
