@@ -94,6 +94,7 @@ jobs:
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
           BT_DAILY_MINVOL: ${{ inputs.daily_minvol }}
+          NODE_OPTIONS: --max-old-space-size=12288
         run: |
           MANUAL_SYMBOLS="$BT_SYMBOLS"
           if [ -n "$BT_SYMBOLS" ]; then
@@ -116,7 +117,7 @@ jobs:
             echo "Lỗi: symbols_preset chỉ nhận 35, next35, next35b, clean hoặc để trống." >&2
             exit 2
           fi
-          if [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          if [ -f .btdata/_partial ]; then echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."; elif [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
           node bot/backtest.js
       - name: Lưu dữ liệu nến
         if: always() && inputs.symbols == ''
