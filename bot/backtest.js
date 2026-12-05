@@ -98,6 +98,9 @@ function loadDir(dir) {
   return listData(dir).map(f => { let buf = fs.readFileSync(path.join(dir, f)); if (/\.gz$/i.test(f)) buf = zlib.gunzipSync(buf); const j = JSON.parse(buf.toString("utf8")); return { symbol: f.replace(/\.json(\.gz)?$/i, "").toUpperCase(), d1: j.d1, h4: j.h4, m15: j.m15, m5: j.m5 }; });
 }
 function saveDir(dir, sets) { fs.mkdirSync(dir, { recursive: true }); sets.forEach(x => fs.writeFileSync(path.join(dir, x.symbol + ".json.gz"), zlib.gzipSync(JSON.stringify({ d1: x.d1, h4: x.h4, m15: x.m15, m5: x.m5 })))); }
+/* lưu/nạp TỪNG CẶP ngay khi tải xong: lỡ job chết giữa chừng (hết RAM, hết giờ) thì lần sau tải tiếp, không mất hàng giờ tải */
+function savePair(dir, x) { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, x.symbol + ".json.gz"), tmp = f + ".tmp"; fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify({ d1: x.d1, h4: x.h4, m15: x.m15, m5: x.m5 }))); fs.renameSync(tmp, f); }
+function loadPair(dir, sym) { const f = path.join(dir, sym + ".json.gz"); if (!fs.existsSync(f)) return null; try { const j = JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString("utf8")); return j.m5 && j.m5.length >= 1000 ? { symbol: sym, d1: j.d1, h4: j.h4, m15: j.m15, m5: j.m5 } : null; } catch (e) { return null; } }
 const TF_MS = { d1: 86400000, h4: 14400000, m15: 900000, m5: 300000 };
 function coverageReport(sets) {
   const lines = ["| Cặp | Khung | Nến | Nến đầu (UTC) | Nến cuối (UTC) | Gap | Phủ đủ BT_DAYS? |", "|---|---:|---:|---|---|---:|:---:|"];
@@ -141,12 +144,15 @@ function coverageReport(sets) {
     syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
     log("Backtest " + S.__VER + " · profile " + PROFILE + (CRYPTO ? " · crypto thuần" : "") + " · " + DAYS + " ngày · " + syms.length + " cặp: " + syms.join(", "));
     const W = cfg.bt.window, need = { d1: DAYS + W.d1, h4: DAYS * 6 + W.h4, m15: DAYS * 96 + W.m15, m5: DAYS * 288 + W.m5 };
-    const got = {}; let qi = 0;
+    const got = {}; let qi = 0, resumed = 0; const SAVE = process.env.BT_SAVE_DIR || "";
+    if (SAVE) { try { fs.mkdirSync(SAVE, { recursive: true }); fs.writeFileSync(path.join(SAVE, "_partial"), String(Date.now())); } catch (e) { log("Không tạo được thư mục lưu: " + e.message); } }
     /* tải song song 2 cặp (đặt BT_WORKERS để đổi; trước đây 3 bị Bitget trả 429) (Bitget cho ~20 request/giây/IP; mỗi cặp tự nghỉ 90ms giữa các trang) */
     await Promise.all(Array.from({ length: MOCK ? 1 : Math.max(1, +process.env.BT_WORKERS || 2) }, async () => {
       while (qi < syms.length && !(CLEAN && Object.keys(got).filter(x => x !== "BTCUSDT").length >= TOP)) {
         const sym = syms[qi++];
         try {
+          const prev = SAVE ? loadPair(SAVE, sym) : null;
+          if (prev) { got[sym] = prev; resumed++; log("  " + sym + ": dùng lại dữ liệu đã tải (tiếp tục từ lần chạy trước)"); continue; }
           const set = { symbol: sym };
           if (CLEAN && sym !== "BTCUSDT") { /* kiểm D1 trước: không đủ lịch sử thì bỏ, khỏi tải 3 khung còn lại */
             set.d1 = await src.history(sym, "d1", need.d1);
@@ -154,13 +160,13 @@ function coverageReport(sets) {
           }
           for (const tf of ["d1", "h4", "m15", "m5"]) if (!(tf === "d1" && set.d1)) set[tf] = await src.history(sym, tf, need[tf]);
           if (set.m5.length < 1000 || set.d1.length < 60) { log("  bỏ " + sym + ": thiếu dữ liệu (m5 " + set.m5.length + ", d1 " + set.d1.length + ")"); continue; }
-          got[sym] = set; log("  " + sym + ": m5 " + set.m5.length + " · m15 " + set.m15.length + " · h4 " + set.h4.length + " · d1 " + set.d1.length);
+          got[sym] = set; if (SAVE) { try { savePair(SAVE, set); } catch (e) { log("  lưu " + sym + " lỗi: " + e.message); } } log("  " + sym + ": m5 " + set.m5.length + " · m15 " + set.m15.length + " · h4 " + set.h4.length + " · d1 " + set.d1.length);
         } catch (e) { log("  bỏ " + sym + ": " + e.message); }
       }
     }));
     sets = syms.filter(x => got[x]).map(x => got[x]);
     if (CLEAN) { let n = 0; sets = sets.filter(x => x.symbol === "BTCUSDT" || ++n <= TOP); log("Bộ " + UNIVERSE + ": " + (sets.length - (got.BTCUSDT ? 1 : 0)) + " cặp crypto sạch (đủ D1, không RWA)" + (n < TOP ? " — THIẾU so với yêu cầu " + TOP + ", hạ BT_MINVOL hoặc tăng BT_TOP để có thêm" : "")); }
-    if (process.env.BT_SAVE_DIR && sets.length) { try { saveDir(process.env.BT_SAVE_DIR, sets); log("Đã lưu " + sets.length + " cặp vào " + process.env.BT_SAVE_DIR + " để lần sau không phải tải lại"); } catch (e) { log("Lưu dữ liệu lỗi: " + e.message); } }
+    if (SAVE) { try { fs.unlinkSync(path.join(SAVE, "_partial")); } catch (e) { } log("Đã lưu " + sets.length + " cặp vào " + SAVE + (resumed ? " (" + resumed + " cặp dùng lại từ lần chạy trước)" : "") + " để lần sau không phải tải lại"); }
   }
   if (!sets.length) { log("Không có dữ liệu để backtest."); process.exit(1); }
   coverageReport(sets);
