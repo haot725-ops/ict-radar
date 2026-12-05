@@ -1,0 +1,20 @@
+"use strict";
+/* Chạy từ bot/: INDEX_HTML=../index.exp.html node selftest_null.js — mô hình đối chứng vào lệnh ngẫu nhiên (bước 1) */
+const assert = require("assert"), { loadLib } = require("./load.js"), { makeSet } = require("./synth.js");
+const S = loadLib(), M = S.MTF; let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("PASS: " + m); };
+ok(typeof M.btNull === "function", "có btNull trên MTF (đúng file index.exp.html)");
+const sets = [3, 4, 5].map(sd => makeSet("T" + sd + "USDT", 90, sd, 50 + sd * 7, Math.floor(Date.UTC(2026, 6, 1) / 3e5) * 3e5));
+const g = [{ riskPct: 0.8, rr: 2 }, { riskPct: 1.2, rr: 2.5 }];
+const a = M.btNull(sets, M.PROFILES.loose, { per: 30, seed: 5, geoms: g, mode: "rand" });
+const b = M.btNull(sets, M.PROFILES.loose, { per: 30, seed: 5, geoms: g, mode: "rand" });
+ok(a.length > 20 && a.every(t => t.filled && isFinite(t.R)), "tạo lệnh ngẫu nhiên đã khớp, R hữu hạn (" + a.length + ")");
+ok(JSON.stringify(a.map(t => [t.symbol, t.side, t.t, t.R])) === JSON.stringify(b.map(t => [t.symbol, t.side, t.t, t.R])), "cùng seed ⇒ cùng kết quả (tái lập)");
+const c = M.btNull(sets, M.PROFILES.loose, { per: 30, seed: 6, geoms: g, mode: "rand" });
+ok(JSON.stringify(c.map(t => t.t)) !== JSON.stringify(a.map(t => t.t)), "khác seed ⇒ khác điểm vào");
+ok(a.some(t => t.side === "LONG") && a.some(t => t.side === "SHORT"), "hướng ngẫu nhiên có cả mua và bán");
+const d = M.btNull(sets, M.PROFILES.loose, { per: 60, seed: 5, geoms: g, mode: "d1" });
+ok(d.length <= 60 * 3 && d.every(t => t.filled), "chế độ d1: chỉ vào khi D1 qua cổng (" + d.length + " lệnh)");
+ok(a.every(t => t.rr === 2 || t.rr === 2.5) && a.every(t => t.riskPct > 0.7 && t.riskPct < 1.3), "hình học SL/RR lấy đúng từ mẫu kèo thật");
+const withBtc = [makeSet("BTCUSDT", 90, 9, 60, Math.floor(Date.UTC(2026, 6, 1) / 3e5) * 3e5)].concat(sets);
+ok(M.btNull(withBtc, M.PROFILES.loose, { per: 30, seed: 5, geoms: g, skipBtc: true }).every(t => !/^BTC/.test(t.symbol)), "skipBtc loại BTC");
+console.log("OK " + n + " FAIL 0");

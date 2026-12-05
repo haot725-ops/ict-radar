@@ -91,6 +91,34 @@ function compare(sets) {
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## So sánh hồ sơ bias\n```\n" + txt + "\n```\n"); } catch (e) { } }
 }
 
+/* BT_NULL=1 : so kèo THẬT (hồ sơ BT_PROFILE, mặc định loose) với vào lệnh NGẪU NHIÊN cùng thoát lệnh/phí. Hỏi: kết quả thật có hơn xúc xắc không? */
+function nullTest(sets) {
+  const name = process.env.BT_PROFILE || "loose";
+  if (!(name in M.PROFILES)) { console.log("Không có hồ sơ " + name); process.exit(1); }
+  const res = M.backtest(sets, M.PROFILES[name], null);
+  const real = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades).filter(t => t.filled);
+  const N = real.length, sum = a => a.reduce((x, t) => x + t.R, 0), win = a => a.length ? a.filter(t => t.R > 0).length / a.length : 0;
+  const geoms = real.map(t => ({ riskPct: t.riskPct, rr: t.rr })).filter(g => g.riskPct > 0 && g.rr > 0);
+  const lines = ["KIỂM TRA ĐỐI CHỨNG (vào lệnh ngẫu nhiên) · hồ sơ " + name + " · " + sets.length + " cặp", "Kèo thật: " + N + " lệnh khớp · thắng " + (win(real) * 100).toFixed(0) + "% · " + sum(real).toFixed(1) + "R · TB " + (N ? sum(real) / N : 0).toFixed(3) + "R"];
+  if (N < (+process.env.BT_NULL_MIN || 10) || !geoms.length) { lines.push("Quá ít lệnh thật để so sánh."); console.log(lines.join("\n")); return; }
+  const per = Math.max(10, Math.ceil(6000 / Math.max(1, sets.length)));
+  const rng = (() => { let a = 12345; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+  const out = [];
+  for (const mode of ["rand", "d1"]) {
+    const pool = M.btNull(sets, M.PROFILES[name], { per, seed: mode === "rand" ? 7 : 11, geoms, mode, skipBtc: NOBTC });
+    if (pool.length < N * 3) { lines.push("  [" + mode + "] pool chỉ " + pool.length + " lệnh khớp (cần ≥ " + N * 3 + ") – bỏ qua"); continue; }
+    const B = 3000, sums = [], wins = []; let geS = 0, geW = 0;
+    for (let b = 0; b < B; b++) { let s = 0, w = 0; for (let k = 0; k < N; k++) { const t = pool[Math.floor(rng() * pool.length)]; s += t.R; if (t.R > 0) w++; } sums.push(s); wins.push(w / N); if (s >= sum(real)) geS++; if (w / N >= win(real)) geW++; }
+    sums.sort((a, b) => a - b); const q = p => sums[Math.min(B - 1, Math.floor(p * B))];
+    lines.push("  [" + (mode === "rand" ? "hướng ngẫu nhiên" : "hướng theo bias D1") + "] pool " + pool.length + " lệnh · thắng " + (win(pool) * 100).toFixed(0) + "% · TB " + (sum(pool) / pool.length).toFixed(3) + "R · mẫu " + N + " lệnh: tổng R trung vị " + q(0.5).toFixed(1) + " (khoảng 5–95%: " + q(0.05).toFixed(1) + " … " + q(0.95).toFixed(1) + ")");
+    lines.push("     xác suất ngẫu nhiên ≥ kèo thật: tổng R " + (geS / B * 100).toFixed(1) + "% · winrate " + (geW / B * 100).toFixed(1) + "%  (≤5% = thật hơn xúc xắc rõ; 5–25% = hơi hơn; >25% = chưa phân biệt được với may rủi)");
+  }
+  lines.push("Lưu ý: baseline vào lệnh tại giá đóng nến M5 với SL/RR lấy từ kèo thật nên so cùng 'khung rủi ro'; kèo thật vào ở vùng POI. Mẫu nhỏ ⇒ chỉ là gợi ý.");
+  const txt = lines.join("\n"); console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
+  try { fs.writeFileSync("backtest-null.txt", txt); } catch (e) { }
+  if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Đối chứng ngẫu nhiên\n```\n" + txt + "\n```\n"); } catch (e) { } }
+}
+
 /* BT_DATA_DIR: nạp dữ liệu có sẵn thay vì tải từ Bitget. Mỗi cặp một file <SYMBOL>.json = { "d1": [...], "h4": [...], "m15": [...], "m5": [...] }, nến {t,o,h,l,c,v}, t = mili-giây mở nến, sắp xếp tăng dần */
 const zlib = require("zlib");
 function listData(dir) { try { return fs.readdirSync(dir).filter(f => /\.json(\.gz)?$/i.test(f)); } catch (e) { return []; } }
@@ -171,6 +199,7 @@ function coverageReport(sets) {
   if (!sets.length) { log("Không có dữ liệu để backtest."); process.exit(1); }
   coverageReport(sets);
   if (process.env.BT_GRID === "1") return grid(sets);
+  if (process.env.BT_NULL === "1") return nullTest(sets);
   if (process.env.BT_COMPARE) return compare(sets);
   const t0 = Date.now();
   const res = M.backtest(sets, OVER, null); if (NOBTC || DAILY) { if (NOBTC) res.trades = res.trades.filter(t => !/^BTC/.test(t.symbol)); res.trades = dailyApply(sets, res.trades); res.all = M.byGrade(res.trades, cfg.bt.minTrades); res.wf = M.walkForward(res.trades, cfg); }
