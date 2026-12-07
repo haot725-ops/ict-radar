@@ -490,6 +490,8 @@ a.nfeat { position: relative; display: block; height: 190px; border-radius: 18px
 #v-chart .sigbar { padding: 6px 10px 8px; gap: 5px; background: rgba(26,29,36,.96); box-shadow: 0 -8px 22px rgba(0,0,0,.2); }
 #v-chart .sigbar .sigchip { padding: 5px 8px; font-size: 10px; }
 #v-chart .sigev { gap: 4px; }
+.sigrow { display: flex; gap: 6px; align-items: stretch; } .sigbar .sigrow .sigchip { flex: 1; width: auto; min-width: 0; } .sigtg { flex: 0 0 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--dim); font-size: 13px; line-height: 1; cursor: pointer; } .sigbar.open .sigtg { transform: rotate(180deg); }
+.sigbar:not(.open) .sigev, .sigbar:not(.open) .sgd { display: none; } .sigbar:not(.open) { gap: 0; }
 #v-chart .sigev span { padding: 3px 6px; font-size: 10px; }
 @media (max-width: 420px) {
   #v-chart .ohlc { left: 8px; right: 54px; }
@@ -1064,7 +1066,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
         <button class="dpen" id="dpen" aria-label="Công cụ vẽ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg><i></i></button>
         <div class="dpop" id="dpop" hidden></div>
       </div>
-      <div class="sigbar" id="sigbar" hidden><button class="sigchip" id="sigchip" hidden></button><div class="sigev" id="sigev"></div></div>
+      <div class="sigbar" id="sigbar" hidden><div class="sigrow"><button class="sigchip" id="sigchip" hidden></button><button class="sigtg" id="sigtg" aria-label="Xem chi tiết kèo">▴</button></div><div class="sigev" id="sigev"></div></div>
     </section>
 
     <section class="view scroll" id="v-sig"><div class="card hero" id="sigh"></div><div class="card btcc" id="btcc"></div><div id="sigl"></div></section>
@@ -3054,7 +3056,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-07.76";
+  var VER = "2026-12-07.77";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -5460,7 +5462,9 @@ var DRW = (function () {
       }
       var lqb = levLine(L.e, L.sl, L.dir, L.sym || S.sym), key = base + "|" + sm + "|" + chips + "|" + lqb.txt;
       if (cp.dataset.t !== key) {
-        cp.dataset.t = key; cp.innerHTML = base + (sm ? "<br><span style=\"font-weight:600;font-size:10.5px;opacity:.9\">" + sm + "</span>" : "") + (lqb.warn ? "<br><span style=\"font-weight:700;font-size:10.5px;color:var(--down)\">" + lqb.txt + "</span>" : ""); if (evb) evb.innerHTML = chips;
+        cp.dataset.t = key; var rs = se ? " · " + (se.R >= 0 ? "+" : "") + se.R.toFixed(2) + "R" : "";
+        cp.innerHTML = base + rs + (lqb.warn ? " · <span style=\"font-weight:800;color:var(--down)\">⚠ x" + lqb.safe + "</span>" : "") + "<span class=\"sgd\">" + (sm ? "<br><span style=\"font-weight:600;font-size:10.5px;opacity:.9\">" + sm + "</span>" : "") + (lqb.warn ? "<br><span style=\"font-weight:700;font-size:10.5px;color:var(--down)\">" + lqb.txt + "</span>" : "") + "</span>"; if (evb) evb.innerHTML = chips;
+        sb.classList.toggle("open", !!SBO);
         var vc = $("v-chart"); vc.classList.add("hasbar");
         requestAnimationFrame(function () { vc.style.setProperty("--sbh", sb.offsetHeight + "px"); draw(); });
       }
@@ -5644,6 +5648,8 @@ var DRW = (function () {
     Array.prototype.forEach.call(el.querySelectorAll("[data-chkb]"), function (b) { b.addEventListener("click", function () { var o = SC_MAP[b.dataset.chkb]; if (o) { if (o.chk && o.chk !== "run") o.chk = null; chkRun(o); } }); });
     Array.prototype.forEach.call(el.querySelectorAll("[data-fw]"), function (b) { b.addEventListener("click", function () { var o = SC_MAP[b.dataset.fw]; if (!o) return; if (fwAdd(o, 1)) { fwSave(); toast("Đã thêm vào theo dõi và ví"); fwPanelRefresh(); fwUpdate(true); } else if (fwHas(fwId(o))) { var qq = FW.j.filter(function (x) { return x.id === fwId(o); })[0]; if (qq && !qq.done) askOk("Bỏ theo dõi kèo này khỏi nhật ký?", function () { FW.j = FW.j.filter(function (x) { return x !== qq; }); fwSave(); fwPanelRefresh(); toast("Đã bỏ theo dõi"); b.className = "fwb"; b.textContent = "+ Theo dõi"; }); return; } else { toast("Mã này đang có kèo cùng chiến lược chưa kết thúc, không ghi thêm"); return; } b.className = "fwb on"; b.textContent = "✓ Đang theo dõi"; }); });
   }
+  var SBO = lsGet("ictSigOpen", 0);
+  (function () { var t = $("sigtg"), sb = $("sigbar"), vc = $("v-chart"); if (t && sb) t.addEventListener("click", function () { SBO = SBO ? 0 : 1; lsSet("ictSigOpen", SBO); sb.classList.toggle("open", !!SBO); requestAnimationFrame(function () { vc.style.setProperty("--sbh", sb.offsetHeight + "px"); draw(); }); }); })();
   (function () { var c = $("sigchip"); if (c) c.addEventListener("click", function () { SIGLV = null; lsSet("ictSigLv", null); syncSigChip(); draw(); toast("Đã ẩn mức SL/TP của kèo"); }); })();
   /* ----- top tăng / giảm trong ngày ----- */
   var MV = { t: 0 };
