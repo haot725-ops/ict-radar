@@ -633,7 +633,7 @@ html[data-theme="lux"] .subbar.slid button.on, html[data-theme="lux"] .tfs.slid 
 /* thanh/tiến độ chạy từ 0 */
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .conf i, .tk-prog i, .pbar b { transform-origin: left center; animation: grow .8s cubic-bezier(.2,.8,.2,1) both; }
-.conf i { transition: width .5s ease; }
+.conf i { transition: width .5s ease; } #scbar { animation: none !important; transform: none !important; }
 /* thẻ hiện lần lượt */
 @keyframes cardin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .view.on > .card, .view.on > div > .card, .view.on > .sggrid > .sgw { animation: cardin .45s cubic-bezier(.2,.8,.2,1) both; }
@@ -3054,7 +3054,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-02.73";
+  var VER = "2026-12-07.74";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -5391,7 +5391,7 @@ var DRW = (function () {
     x.fillStyle = "rgba(234,57,67,.10)"; x.fillRect(x0, Math.min(yE, ySL), x1 - x0, Math.abs(ySL - yE));
     x.fillStyle = "rgba(22,199,132,.08)"; if (gOn) x.fillRect(x0, Math.min(yE, gTop), x1 - x0, Math.abs(gTop - yE));
     var lq = levLine(L.e, L.sl, L.dir, L.sym || S.sym), yLq = Y(lq.liq);
-    if (lq.warn) { x.fillStyle = "rgba(234,57,67,.16)"; if (L.dir === 1) { if (yLq < ph) x.fillRect(x0, Math.max(0, yLq), pw - x0, ph - Math.max(0, yLq)); } else if (yLq > 0) x.fillRect(x0, 0, pw - x0, Math.min(ph, yLq)); }
+    if (lq.warn) { x.fillStyle = "rgba(234,57,67,.16)"; var wTop = Math.max(0, Math.min(yLq, ySL)), wBot = Math.min(ph, Math.max(yLq, ySL)); if (wBot > wTop) x.fillRect(x0, wTop, pw - x0, wBot - wTop); }
     var lines = [["Entry", L.e, COL.cyan], ["SL", L.sl, COL.down], ["TP1", L.tp[0], COL.up], ["TP2", L.tp[1], COL.up], ["TP3", L.tp[2], COL.up]];
     x.font = "700 10px Inter, sans-serif"; x.lineWidth = 1;
     var items = [], lqc = lq.warn ? COL.down : "#ff7a45", cpY = C.length ? Y(C[C.length - 1].c) : -999, LO = 62, HI = ph - 74, GAP = 17;
@@ -6158,6 +6158,7 @@ var DRW = (function () {
     function sw(k, def) { return "<button class='ssw' data-k='" + k + "'><b style='background:" + (W[k] || def) + "'></b></button>"; }
     function render() {
       ov.innerHTML = "<div class='sbox'><div class='sh'><b>Màu biểu đồ</b><button class='sx' data-a='x'>✕</button></div>" +
+        "<div class='sg'>MẪU CÓ SẴN</div><div class='sr'><span>Chọn nhanh</span><div class='sws'><button class='sreset' data-a='pdark'>Mặc định</button><button class='sreset' data-a='pice'>Ice Glacier</button></div></div>" +
         "<div class='sg'>NỀN</div><div class='sr'><span>Màu nền</span><div class='sws'><button class='sreset' data-a='nobg'>Mặc định</button>" + sw("bg", "#000000") + "</div></div>" +
         "<div class='sg'>NẾN</div>" + chk("pc", "Màu theo đóng cửa phiên trước", "sr") +
         "<div class='sr'>" + chk("bo", "Thân", "sl") + "<div class='sws'>" + sw("bu", STYD.bu) + sw("bd", STYD.bd) + "</div></div>" +
@@ -6189,6 +6190,8 @@ var DRW = (function () {
       else if (ac === "ok") { lsSet("ictSty", STY); close(); }
       else if (ac === "reset") { W = {}; live(); rerender(); }
       else if (ac === "nobg") { delete W.bg; live(); rerender(); }
+      else if (ac === "pdark") { W = {}; live(); rerender(); }
+      else if (ac === "pice") { W = { bg: "#eaeff1", bu: "#2e5a7d", bd: "#aeb9c2", wu: "#2e5a7d", wd: "#93a1ae", eu: "#2e5a7d", ed: "#93a1ae" }; live(); rerender(); }
     });
     ov.addEventListener("change", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-c"); if (!c) return; if (c === "pc") { if (e.target.checked) W.pc = 1; else delete W.pc; } else { if (e.target.checked) delete W[c]; else W[c] = 0; } live(); });
     render(); document.body.appendChild(ov);
