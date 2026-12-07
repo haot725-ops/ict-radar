@@ -149,6 +149,7 @@ function nullTest(sets) {
       const cfg = M.mkCfg(M.PROFILES[name]), dl = ["", "CHẨN ĐOÁN KÈO THẬT (" + N + " lệnh) – tách theo chiều:"].concat(DG.breakdown(real));
       const vr = DG.variants(M, cfg, sets, real);
       dl.push("", "THỬ CÁCH THOÁT LỆNH KHÁC trên đúng " + vr.n + " lệnh thật (vào lệnh y nguyên; dev = 70% đầu theo thời gian, holdout = 30% cuối; chỉ tin nếu CẢ HAI tốt hơn 'gốc'):", ...vr.lines);
+      dl.push("", "PHÉP THỬ ĐẶT TRƯỚC TRÊN ĐOẠN DỮ LIỆU CHƯA TỪNG NHÌN (BT_SPLIT_DATE=YYYY-MM-DD để đổi mốc; chạy days=730 thì đoạn CŨ là năm trước):", ...DG.segTest(real, process.env.BT_SPLIT_DATE ? Date.parse(process.env.BT_SPLIT_DATE) : 0), "", DG.gapWarn(sets));
       diagTxt = dl.join("\n");
     } catch (e) { diagTxt = "\n(chẩn đoán lỗi: " + e.message + ")"; }
   }

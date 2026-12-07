@@ -8,7 +8,8 @@ function grp(fl) { const w = fl.filter(x => x.R > 0), sum = fl.reduce((s, x) => 
 function label(n) { return n < 30 ? "mẫu quá ít" : n < 100 ? "chỉ là gợi ý" : "đủ để cân nhắc"; }
 function breakdown(done) {
   const fl = filled(done), by = (f) => { const o = {}; fl.forEach(x => { const k = f(x); if (k == null) return; (o[k] = o[k] || []).push(x); }); const r = {}; Object.keys(o).forEach(k => { r[k] = grp(o[k]); }); return r; };
-  return { all: grp(fl), grade: by(x => x.grade), side: by(x => x.side), src: by(x => x.src) };
+  return { all: grp(fl), grade: by(x => x.grade), side: by(x => x.side), src: by(x => x.src),
+    swing: by(x => x.src == null ? null : x.src === "swing" ? "swing" : "không-swing"), slb: by(x => x.riskPct == null ? null : x.riskPct < 1 ? "SL<1%" : "SL≥1%") };
 }
 /* ngưỡng cần đạt (đặt trước): đủ lệnh đóng; tổng R > 0; winrate >= mức hoà vốn theo RR thắng trung bình; vẫn dương khi bỏ 2 lệnh thắng lớn nhất */
 function readiness(done) {
@@ -21,12 +22,26 @@ function readiness(done) {
     { k: "vẫn dương khi bỏ 2 lệnh thắng lớn nhất", ok: g.n > 2 && noTop > 0, v: noTop + "R" }];
   return { n: g.n, checks: checks, ok: checks.every(c => c.ok), sumRNoTop2: noTop, breakeven: +be.toFixed(3) };
 }
+/* GIẢ THUYẾT ĐẶT TRƯỚC (07/12/2026, từ backtest 86 lệnh – chưa đủ tin, đây là phép thử tiến tới):
+   H1: sweep nguồn swing kém hơn các nguồn còn lại (EQH/EQL/PDH/PDL);  H2: SL < 1% giá kém hơn SL ≥ 1%.
+   Chỉ kết luận khi MỖI nhóm có ≥ 20 lệnh đóng. Ủng hộ = nhóm "tốt" có R trung bình > 0 và lớn hơn nhóm kia. KHÔNG tự đổi bot theo kết quả này. */
+const HY_MIN = 20;
+function hypo(done) {
+  const b = breakdown(done), one = (g, good, bad, name) => {
+    const a = g[good], c = g[bad], n1 = a ? a.n : 0, n2 = c ? c.n : 0;
+    if (n1 < HY_MIN || n2 < HY_MIN) return { name: name, status: "chưa đủ", txt: name + ": chưa đủ mẫu (" + good + " " + n1 + "/" + HY_MIN + ", " + bad + " " + n2 + "/" + HY_MIN + ")" };
+    const ok = a.avgR > 0 && a.avgR > c.avgR;
+    return { name: name, status: ok ? "ủng hộ" : "không ủng hộ", txt: name + ": " + (ok ? "ỦNG HỘ" : "KHÔNG ỦNG HỘ") + " — " + good + " TB " + a.avgR + "R (" + n1 + ") vs " + bad + " TB " + c.avgR + "R (" + n2 + ")" };
+  };
+  return [one(b.swing, "không-swing", "swing", "H1 sweep không-swing tốt hơn swing"), one(b.slb, "SL≥1%", "SL<1%", "H2 SL từ 1% tốt hơn SL dưới 1%")];
+}
 const pc = x => (x * 100).toFixed(0) + "%";
 function fmt(name, g) { return name + ": " + g.n + " lệnh · thắng " + pc(g.win) + " [" + pc(g.lo) + "–" + pc(g.hi) + "] · " + g.sumR + "R · TB " + g.avgR + "R (" + label(g.n) + ")"; }
 function lines(done) {
   const b = breakdown(done), out = [fmt("TỔNG", b.all)];
-  [["grade", "hạng"], ["side", "hướng"], ["src", "sweep"]].forEach(p => Object.keys(b[p[0]]).sort().forEach(k => { if (b[p[0]][k].n >= 3) out.push("  " + fmt(p[1] + " " + k, b[p[0]][k])); }));
+  [["grade", "hạng"], ["side", "hướng"], ["src", "sweep"], ["swing", "nhóm"], ["slb", "khoảng cách"]].forEach(p => Object.keys(b[p[0]]).sort().forEach(k => { if (b[p[0]][k].n >= 3) out.push("  " + fmt(p[1] + " " + k, b[p[0]][k])); }));
+  hypo(done).forEach(h => out.push("Giả thuyết đặt trước – " + h.txt));
   const r = readiness(done); out.push("Ngưỡng cân nhắc tiền thật: " + (r.ok ? "ĐẠT (vẫn nên bắt đầu vốn rất nhỏ)" : "CHƯA ĐẠT") + " — " + r.checks.map(c => (c.ok ? "✓ " : "✗ ") + c.k + " (" + c.v + ")").join("; "));
   return out;
 }
-module.exports = { wilson, grp, breakdown, readiness, lines, label, G };
+module.exports = { wilson, grp, breakdown, readiness, hypo, lines, label, G };

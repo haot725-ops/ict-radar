@@ -58,4 +58,32 @@ function variants(M, cfg, sets, trades) {
   }
   return { lines: L, cut: cut, n: ok.length, base: base };
 }
-module.exports = { breakdown, variants, resim, split, lb, agg, VARIANTS };
+
+/* PHÉP THỬ ĐẶT TRƯỚC (07/12/2026) trên đoạn dữ liệu CHƯA TỪNG NHÌN: các lệnh trước mốc splitMs (mặc định: 365 ngày trước lệnh mới nhất).
+   H1: sweep không-swing tốt hơn swing; H2: SL ≥ 1% giá tốt hơn SL < 1%. Mỗi nhóm cần ≥ 15 lệnh mới kết luận; "ủng hộ" = nhóm tốt có R TB > 0 và lớn hơn nhóm kia. Không tinh chỉnh ngưỡng sau khi thấy kết quả. */
+const MIN_G = 15;
+function segTest(trades, splitMs) {
+  const fl = trades.filter(t => t.filled && Number.isFinite(t.R)), L = [];
+  if (!fl.length) return ["  (không có lệnh)"];
+  const maxT = Math.max.apply(null, fl.map(t => t.t)), cut = splitMs || (maxT - 365 * 864e5);
+  const old = fl.filter(t => t.t < cut), neu = fl.filter(t => t.t >= cut), d = x => new Date(x).toISOString().slice(0, 10);
+  L.push("  mốc chia: " + d(cut) + " · đoạn CŨ (chưa từng nhìn): " + old.length + " lệnh · đoạn MỚI (đã dùng để hình thành giả thuyết): " + neu.length + " lệnh");
+  const tests = [["H1 không-swing > swing", t => t.swSrc !== "swing", "không-swing", "swing"], ["H2 SL≥1% > SL<1%", t => t.riskPct >= 1, "SL≥1%", "SL<1%"]];
+  [["ĐOẠN CŨ", old], ["ĐOẠN MỚI", neu]].forEach(seg => {
+    L.push("  " + seg[0] + ": " + agg(seg[1]));
+    tests.forEach(tt => {
+      const a = seg[1].filter(tt[1]), b = seg[1].filter(t => !tt[1](t)), ma = a.length ? sum(a) / a.length : 0, mb = b.length ? sum(b) / b.length : 0;
+      let v = "chưa đủ mẫu (cần ≥" + MIN_G + " mỗi nhóm)";
+      if (a.length >= MIN_G && b.length >= MIN_G) v = ma > 0 && ma > mb ? "ỦNG HỘ" : "KHÔNG ỦNG HỘ";
+      L.push("     " + tt[0] + ": " + tt[2] + " " + agg(a) + " | " + tt[3] + " " + agg(b) + " → " + v);
+    });
+  });
+  return L;
+}
+/* cảnh báo dữ liệu nến thiếu (gap): cặp có > 1% nến M5 bị thiếu trong khoảng đã tải */
+function gapWarn(sets) {
+  const bad = [];
+  sets.forEach(S => { const m = S.m5 || []; if (m.length < 2) return; let miss = 0; for (let i = 1; i < m.length; i++) miss += Math.max(0, Math.round((m[i].t - m[i - 1].t) / 3e5) - 1); const exp = Math.round((m[m.length - 1].t - m[0].t) / 3e5) + 1, r = miss / Math.max(1, exp); if (r > 0.01) bad.push(S.symbol + " " + (r * 100).toFixed(1) + "%"); });
+  return bad.length ? "CẢNH BÁO dữ liệu: " + bad.length + " cặp thiếu >1% nến M5: " + bad.slice(0, 12).join(", ") + (bad.length > 12 ? "…" : "") : "Dữ liệu nến: không có cặp nào thiếu >1% nến M5.";
+}
+module.exports = { segTest, gapWarn, breakdown, variants, resim, split, lb, agg, VARIANTS };

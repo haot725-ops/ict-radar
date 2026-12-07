@@ -17,4 +17,12 @@ r = R.readiness(many); ok(r.ok === true && r.checks.length === 4, "mẫu đủ, 
 const lucky = []; for (let i = 0; i < 58; i++) lucky.push(mk("sl", -0.3)); lucky.push(mk("tp1", 10)); lucky.push(mk("tp1", 10));
 r = R.readiness(lucky); ok(r.checks[1].ok === true && r.checks[3].ok === false && r.ok === false, "lãi nhờ 2 lệnh may → bị chặn ở điều kiện 'bỏ 2 lệnh thắng lớn nhất'");
 ok(R.lines(many).length >= 3 && /ĐẠT/.test(R.lines(many).slice(-1)[0]) && /CHƯA/.test(R.lines(done).slice(-1)[0]), "dòng báo cáo có kết luận ngưỡng");
+/* giả thuyết đặt trước */
+const hy = []; for (let i = 0; i < 25; i++) { hy.push(mk("tp1", 1.5, { src: "EQH", riskPct: 1.4 })); hy.push(mk("sl", -1, { src: "EQL", riskPct: 1.2 })); hy.push(mk("sl", -1, { src: "swing", riskPct: 0.6 })); hy.push(mk("tp1", 0.2, { src: "swing", riskPct: 0.7 })); }
+const h1 = R.hypo(hy); ok(h1.length === 2 && h1[0].status === "ủng hộ" && h1[1].status === "ủng hộ", "đủ 20 lệnh/nhóm và nhóm tốt hơn → ỦNG HỘ cả hai giả thuyết");
+const h2 = R.hypo(done); ok(h2[0].status === "chưa đủ" && h2[1].status === "chưa đủ", "ít lệnh → 'chưa đủ', không kết luận");
+const rev = []; for (let i = 0; i < 25; i++) { rev.push(mk("sl", -1, { src: "EQH", riskPct: 1.4 })); rev.push(mk("tp1", 2, { src: "swing", riskPct: 0.6 })); }
+ok(R.hypo(rev)[0].status === "không ủng hộ", "nhóm không-swing kém hơn → KHÔNG ỦNG HỘ (bot không tự thiên vị giả thuyết)");
+ok(R.lines(hy).some(l => /Giả thuyết đặt trước/.test(l)), "dòng báo cáo có phần giả thuyết");
+ok(R.breakdown([mk("sl", -1, { src: null }), mk("sl", -1)]).swing.swing.n === 1, "kèo cũ thiếu src/riskPct không bị tính nhầm");
 console.log("OK " + n + " FAIL 0");

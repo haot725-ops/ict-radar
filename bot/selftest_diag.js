@@ -14,4 +14,10 @@ const v = D.variants(M, cfg, sets, res.trades);
 ok(v.lines.length === D.VARIANTS.length && v.n === fl.length, "bảng biến thể đủ " + D.VARIANTS.length + " dòng");
 const b = D.breakdown(nl); ok(b.some(l => /hướng/.test(l)) && b.some(l => /phiên/.test(l)) && b.length > 20, "bảng tách theo nhiều chiều");
 const [dv, ho] = D.split(nl, 0.7); ok(dv.length + ho.length === nl.length && (!ho.length || dv[dv.length - 1].t <= ho[0].t), "chia dev/holdout theo thời gian, không trộn");
+const day = 864e5, T0 = Date.UTC(2025, 0, 1), mkT = (i, src, risk, R) => ({ filled: true, t: T0 + i * 5 * day, swSrc: src, riskPct: risk, R: R });
+const synth = []; for (let i = 0; i < 30; i++) { synth.push(mkT(i, "EQH", 1.5, i % 2 ? 1.5 : -1)); synth.push(mkT(i, "swing", 0.6, i % 2 ? -1 : -0.5)); }
+const sg = D.segTest(synth, T0 + 20 * 5 * day); ok(sg.length >= 6 && sg.some(l => /ĐOẠN CŨ/.test(l)) && sg.some(l => /ỦNG HỘ/.test(l)), "segTest: chia đoạn cũ/mới và kết luận khi đủ mẫu");
+const few = D.segTest(synth.slice(0, 6), T0 + 100 * day); ok(few.some(l => /chưa đủ mẫu/.test(l)), "segTest: ít lệnh → 'chưa đủ mẫu', không kết luận");
+const gs = [{ symbol: "OKUSDT", m5: [{ t: 0 }, { t: 3e5 }, { t: 6e5 }] }, { symbol: "HOLEUSDT", m5: [{ t: 0 }, { t: 3e5 * 50 }] }];
+ok(/HOLEUSDT/.test(D.gapWarn(gs)) && !/OKUSDT/.test(D.gapWarn(gs)), "gapWarn: cảnh báo đúng cặp thiếu nhiều nến");
 console.log("OK " + n + " FAIL 0");

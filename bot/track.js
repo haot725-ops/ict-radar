@@ -17,7 +17,7 @@ function add(state, sig, now, key) {
 function step(t, m5, cfg, now) {
   const B = cfg.bt, d = t.side === "LONG" ? 1 : -1, risk = Math.abs(t.entry - t.sl), ms = 3e5;
   const fee = px => (t.entry * B.makerFee + px * B.takerFee) / risk;
-  const done = (res, px, at, note) => ({ id: t.id, symbol: t.symbol, side: t.side, grade: t.grade, q: t.q, result: res, R: res === "UNFILLED" ? 0 : +((d * (px - t.entry)) / risk - fee(px)).toFixed(2), sent: t.sent, fillT: t.fillT, end: at, note: note || "", src: t.src || null, rr: t.rr });
+  const done = (res, px, at, note) => ({ id: t.id, symbol: t.symbol, side: t.side, grade: t.grade, q: t.q, result: res, R: res === "UNFILLED" ? 0 : +((d * (px - t.entry)) / risk - fee(px)).toFixed(2), sent: t.sent, fillT: t.fillT, end: at, note: note || "", src: t.src || null, rr: t.rr, riskPct: risk > 0 && t.entry > 0 ? +(risk / t.entry * 100).toFixed(2) : null });
   let bars = 0;
   for (let i = 0; i < m5.length; i++) {
     const k = m5[i]; if (k.t + ms <= t.sent) continue;
