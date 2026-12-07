@@ -99,6 +99,7 @@ jobs:
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
           BT_DAILY_MINVOL: ${{ inputs.daily_minvol }}
+          BT_REFRESH_DATA: ${{ inputs.refresh_data }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
           MANUAL_SYMBOLS="$BT_SYMBOLS"
@@ -138,4 +139,5 @@ jobs:
             backtest-trades.json
             backtest-compare.json
             backtest-null.txt
+            backtest-null.json
           if-no-files-found: ignore
