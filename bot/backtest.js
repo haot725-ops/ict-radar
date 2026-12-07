@@ -100,6 +100,15 @@ function nullTest(sets) {
   const N = real.length, sum = a => a.reduce((x, t) => x + t.R, 0), win = a => a.length ? a.filter(t => t.R > 0).length / a.length : 0;
   const geoms = real.map(t => ({ riskPct: t.riskPct, rr: t.rr })).filter(g => g.riskPct > 0 && g.rr > 0);
   const lines = ["KIỂM TRA ĐỐI CHỨNG (vào lệnh ngẫu nhiên) · hồ sơ " + name + " · " + sets.length + " cặp", "Kèo thật: " + N + " lệnh khớp · thắng " + (win(real) * 100).toFixed(0) + "% · " + sum(real).toFixed(1) + "R · TB " + (N ? sum(real) / N : 0).toFixed(3) + "R"];
+  const DG = require("./diag.js"); let diagTxt = "";
+  if (N >= Math.min(5, +process.env.BT_NULL_MIN || 5)) {
+    try {
+      const cfg = M.mkCfg(M.PROFILES[name]), dl = ["", "CHẨN ĐOÁN KÈO THẬT (" + N + " lệnh) – tách theo chiều:"].concat(DG.breakdown(real));
+      const vr = DG.variants(M, cfg, sets, real);
+      dl.push("", "THỬ CÁCH THOÁT LỆNH KHÁC trên đúng " + vr.n + " lệnh thật (vào lệnh y nguyên; dev = 70% đầu theo thời gian, holdout = 30% cuối; chỉ tin nếu CẢ HAI tốt hơn 'gốc'):", ...vr.lines);
+      diagTxt = dl.join("\n");
+    } catch (e) { diagTxt = "\n(chẩn đoán lỗi: " + e.message + ")"; }
+  }
   if (N < (+process.env.BT_NULL_MIN || 10) || !geoms.length) { lines.push("Quá ít lệnh thật để so sánh."); console.log(lines.join("\n")); return; }
   const per = Math.max(10, Math.ceil(6000 / Math.max(1, sets.length)));
   const rng = (() => { let a = 12345; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
@@ -114,7 +123,7 @@ function nullTest(sets) {
     lines.push("     xác suất ngẫu nhiên ≥ kèo thật: tổng R " + (geS / B * 100).toFixed(1) + "% · winrate " + (geW / B * 100).toFixed(1) + "%  (≤5% = thật hơn xúc xắc rõ; 5–25% = hơi hơn; >25% = chưa phân biệt được với may rủi)");
   }
   lines.push("Lưu ý: baseline vào lệnh tại giá đóng nến M5 với SL/RR lấy từ kèo thật nên so cùng 'khung rủi ro'; kèo thật vào ở vùng POI. Mẫu nhỏ ⇒ chỉ là gợi ý.");
-  const txt = lines.join("\n"); console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
+  const txt = lines.join("\n") + diagTxt; console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
   try { fs.writeFileSync("backtest-null.txt", txt); } catch (e) { }
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Đối chứng ngẫu nhiên\n```\n" + txt + "\n```\n"); } catch (e) { } }
 }
