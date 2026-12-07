@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { loadLib } = require("./load.js");
 const { Bitget, Mock } = require("./data.js");
+const { buildNullArtifact } = require("./backtest_artifact.js");
 
 const S = loadLib(), M = S.MTF;
 /* BT_PROFILE: strict = luật hiện tại; loose = chỉ để THỬ (vùng cân bằng 45-55%, không cấm Premium/Discount, cấu trúc D1 thắng khi xung đột DOL) */
@@ -70,6 +71,47 @@ function dailyApply(sets, trades) {
   const o = { minVol: +process.env.BT_DAILY_MINVOL || (CLEAN ? (+process.env.BT_MINVOL || 1e6) : cfg.universe.minVol), top: +process.env.BT_DAILY_TOP || Math.max(2, Math.ceil(sets.length / 2)) };
   const r = BU.filterTrades(sets, trades, o); log("  lọc danh sách quét theo ngày (volume ngày ≥ " + o.minVol / 1e6 + "M, top " + o.top + "/" + sets.length + " cặp đã tải): giữ " + r.kept.length + "/" + trades.length + " lệnh"); return r.kept;
 }
+function saveNullArtifact(sets, trades, randomTests, status, profile) {
+  const symbols = (process.env.BT_SYMBOLS || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+  const payload = buildNullArtifact({
+    generatedAt: new Date().toISOString(), status, sets, trades, randomTests,
+    run: {
+      provider: process.env.GITHUB_ACTIONS === "true" ? "github-actions" : "local",
+      id: process.env.GITHUB_RUN_ID || null,
+      number: process.env.GITHUB_RUN_NUMBER || null,
+      attempt: process.env.GITHUB_RUN_ATTEMPT || null,
+      sha: process.env.GITHUB_SHA || null,
+      ref: process.env.GITHUB_REF || null,
+      workflow: process.env.GITHUB_WORKFLOW || null,
+    },
+    software: { node: process.version, coreVersion: S.__VER },
+    config: {
+      profile,
+      indexFile: process.env.INDEX_HTML || "index.html",
+      days: DAYS,
+      top: TOP,
+      cryptoOnly: CRYPTO,
+      symbols,
+      symbolsPreset: process.env.BT_SYMBOLS_PRESET || null,
+      universe: UNIVERSE || null,
+      dailyUniverse: DAILY,
+      dailyMinVol: +process.env.BT_DAILY_MINVOL || null,
+      dailyTop: +process.env.BT_DAILY_TOP || null,
+      grid: process.env.BT_GRID === "1",
+      compareProfiles: COMPARE_NAMES,
+      nullMin: +process.env.BT_NULL_MIN || 10,
+      refreshData: process.env.BT_REFRESH_DATA || null,
+      dataMode: process.env.BT_MOCK === "1" ? "mock" : (process.env.BT_DATA_DIR ? "directory-or-cache" : "network-loader"),
+      dataDir: process.env.BT_DATA_DIR || null,
+    },
+  });
+  try {
+    fs.writeFileSync("backtest-null.json", JSON.stringify(payload, null, 2) + "\n");
+    log("Đã ghi artifact máy đọc được: backtest-null.json");
+  } catch (e) {
+    console.error("Không ghi được backtest-null.json: " + e.message);
+  }
+}
 function compare(sets) {
   const names = COMPARE_NAMES, rows = [], out = [];
   const agg = fl => { const w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0); return fl.length + " lệnh · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R"; };
@@ -96,7 +138,8 @@ function nullTest(sets) {
   const name = process.env.BT_PROFILE || "loose";
   if (!(name in M.PROFILES)) { console.log("Không có hồ sơ " + name); process.exit(1); }
   const res = M.backtest(sets, M.PROFILES[name], null);
-  const real = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades).filter(t => t.filled);
+  const scopedTrades = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades);
+  const real = scopedTrades.filter(t => t.filled), randomTests = [];
   const N = real.length, sum = a => a.reduce((x, t) => x + t.R, 0), win = a => a.length ? a.filter(t => t.R > 0).length / a.length : 0;
   const geoms = real.map(t => ({ riskPct: t.riskPct, rr: t.rr })).filter(g => g.riskPct > 0 && g.rr > 0);
   const lines = ["KIỂM TRA ĐỐI CHỨNG (vào lệnh ngẫu nhiên) · hồ sơ " + name + " · " + sets.length + " cặp", "Kèo thật: " + N + " lệnh khớp · thắng " + (win(real) * 100).toFixed(0) + "% · " + sum(real).toFixed(1) + "R · TB " + (N ? sum(real) / N : 0).toFixed(3) + "R"];
@@ -109,22 +152,49 @@ function nullTest(sets) {
       diagTxt = dl.join("\n");
     } catch (e) { diagTxt = "\n(chẩn đoán lỗi: " + e.message + ")"; }
   }
-  if (N < (+process.env.BT_NULL_MIN || 10) || !geoms.length) { lines.push("Quá ít lệnh thật để so sánh."); console.log(lines.join("\n")); return; }
+  if (N < (+process.env.BT_NULL_MIN || 10) || !geoms.length) {
+    lines.push("Quá ít lệnh thật để so sánh."); console.log(lines.join("\n"));
+    saveNullArtifact(sets, scopedTrades, randomTests, "insufficient_sample", name);
+    return;
+  }
   const per = Math.max(10, Math.ceil(6000 / Math.max(1, sets.length)));
-  const rng = (() => { let a = 12345; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+  const bootstrapSeed = 12345;
+  const rng = (() => { let a = bootstrapSeed; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
   const out = [];
   for (const mode of ["rand", "d1"]) {
-    const pool = M.btNull(sets, M.PROFILES[name], { per, seed: mode === "rand" ? 7 : 11, geoms, mode, skipBtc: NOBTC });
-    if (pool.length < N * 3) { lines.push("  [" + mode + "] pool chỉ " + pool.length + " lệnh khớp (cần ≥ " + N * 3 + ") – bỏ qua"); continue; }
+    const poolSeed = mode === "rand" ? 7 : 11;
+    const pool = M.btNull(sets, M.PROFILES[name], { per, seed: poolSeed, geoms, mode, skipBtc: NOBTC });
+    if (pool.length < N * 3) {
+      randomTests.push({ mode, poolSize: pool.length, sampleSize: N, candidateSeed: poolSeed, skipped: true, skipReason: "pool below 3x real sample" });
+      lines.push("  [" + mode + "] pool chỉ " + pool.length + " lệnh khớp (cần ≥ " + N * 3 + ") – bỏ qua"); continue;
+    }
     const B = 3000, sums = [], wins = []; let geS = 0, geW = 0;
     for (let b = 0; b < B; b++) { let s = 0, w = 0; for (let k = 0; k < N; k++) { const t = pool[Math.floor(rng() * pool.length)]; s += t.R; if (t.R > 0) w++; } sums.push(s); wins.push(w / N); if (s >= sum(real)) geS++; if (w / N >= win(real)) geW++; }
     sums.sort((a, b) => a - b); const q = p => sums[Math.min(B - 1, Math.floor(p * B))];
-    lines.push("  [" + (mode === "rand" ? "hướng ngẫu nhiên" : "hướng theo bias D1") + "] pool " + pool.length + " lệnh · thắng " + (win(pool) * 100).toFixed(0) + "% · TB " + (sum(pool) / pool.length).toFixed(3) + "R · mẫu " + N + " lệnh: tổng R trung vị " + q(0.5).toFixed(1) + " (khoảng 5–95%: " + q(0.05).toFixed(1) + " … " + q(0.95).toFixed(1) + ")");
+    const q05 = q(0.05), q50 = q(0.5), q95 = q(0.95);
+    randomTests.push({
+      mode,
+      poolSize: pool.length,
+      poolWinRate: win(pool),
+      poolAvgR: sum(pool) / pool.length,
+      sampleSize: N,
+      simulations: B,
+      samplingWithReplacement: true,
+      candidateSeed: poolSeed,
+      bootstrapSeed,
+      observedTotalR: sum(real),
+      observedWinRate: win(real),
+      sampleTotalR: { q05, median: q50, q95 },
+      probabilityTotalRAtLeastObserved: geS / B,
+      probabilityWinRateAtLeastObserved: geW / B,
+    });
+    lines.push("  [" + (mode === "rand" ? "hướng ngẫu nhiên" : "hướng theo bias D1") + "] pool " + pool.length + " lệnh · thắng " + (win(pool) * 100).toFixed(0) + "% · TB " + (sum(pool) / pool.length).toFixed(3) + "R · mẫu " + N + " lệnh: tổng R trung vị " + q50.toFixed(1) + " (khoảng 5–95%: " + q05.toFixed(1) + " … " + q95.toFixed(1) + ")");
     lines.push("     xác suất ngẫu nhiên ≥ kèo thật: tổng R " + (geS / B * 100).toFixed(1) + "% · winrate " + (geW / B * 100).toFixed(1) + "%  (≤5% = thật hơn xúc xắc rõ; 5–25% = hơi hơn; >25% = chưa phân biệt được với may rủi)");
   }
   lines.push("Lưu ý: baseline vào lệnh tại giá đóng nến M5 với SL/RR lấy từ kèo thật nên so cùng 'khung rủi ro'; kèo thật vào ở vùng POI. Mẫu nhỏ ⇒ chỉ là gợi ý.");
   const txt = lines.join("\n") + diagTxt; console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
   try { fs.writeFileSync("backtest-null.txt", txt); } catch (e) { }
+  saveNullArtifact(sets, scopedTrades, randomTests, "complete", name);
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Đối chứng ngẫu nhiên\n```\n" + txt + "\n```\n"); } catch (e) { } }
 }
 
