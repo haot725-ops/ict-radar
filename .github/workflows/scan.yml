@@ -50,12 +50,17 @@ jobs:
       - name: Kiểm thử lõi
         run: node bot/selftest.js
 
+      # resvg để vẽ ảnh SVG→PNG; lỗi cài thì bot tự dùng ảnh cũ
+      - name: Cài resvg (vẽ ảnh)
+        run: npm install --no-save --no-audit --no-fund @resvg/resvg-js || echo "resvg không cài được, dùng ảnh cũ"
+
       - name: Quét
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           SCAN_SYMBOLS: ${{ inputs.symbols }}
         run: node bot/scan.js
