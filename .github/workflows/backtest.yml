@@ -77,6 +77,7 @@ jobs:
           node-version: 20
       # Dữ liệu nến Bitget tải một lần rồi lưu cache; các lần chạy sau (cùng days/top/crypto_only) dùng lại để so sánh nhiều hồ sơ trên CÙNG dữ liệu
       - name: Khôi phục dữ liệu nến
+        id: restore_data
         if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' }}
         uses: actions/cache/restore@v4
         with:
@@ -100,6 +101,8 @@ jobs:
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
           BT_DAILY_MINVOL: ${{ inputs.daily_minvol }}
           BT_REFRESH_DATA: ${{ inputs.refresh_data }}
+          BT_CACHE_RESTORE_OUTCOME: ${{ steps.restore_data.outcome }}
+          BT_CACHE_RESTORE_HIT: ${{ steps.restore_data.outputs.cache-hit }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
           MANUAL_SYMBOLS="$BT_SYMBOLS"
@@ -124,6 +127,20 @@ jobs:
             exit 2
           fi
           if [ -f .btdata/_partial ]; then echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."; elif [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          PROVENANCE_CACHE_DIR="${BT_SAVE_DIR:-.btdata}"
+          PROVENANCE_SNAPSHOT="$RUNNER_TEMP/backtest-cache-before.json"
+          PROVENANCE_STARTED="$RUNNER_TEMP/backtest-started.txt"
+          PROVENANCE_FINISHED="$RUNNER_TEMP/backtest-finished.txt"
+          node bot/backtest_provenance.js snapshot "$PROVENANCE_CACHE_DIR" "$PROVENANCE_SNAPSHOT"
+          date -u +'%Y-%m-%dT%H:%M:%S.%3NZ' > "$PROVENANCE_STARTED"
+          finalize_provenance() {
+            local status=$?
+            trap - EXIT
+            date -u +'%Y-%m-%dT%H:%M:%S.%3NZ' > "$PROVENANCE_FINISHED"
+            node bot/backtest_provenance.js finalize backtest-null.json "$PROVENANCE_CACHE_DIR" "$PROVENANCE_SNAPSHOT" "$PROVENANCE_STARTED" "$PROVENANCE_FINISHED" || true
+            return "$status"
+          }
+          trap finalize_provenance EXIT
           node bot/backtest.js
       - name: Lưu dữ liệu nến
         if: always() && inputs.symbols == ''
