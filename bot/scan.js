@@ -140,7 +140,7 @@ async function callAI(sig) {
         if (M.dedupSeen(pst, sg, NOW, lcfg)) return null;
         M.dedupMark(pst, sg, NOW, lcfg); trk.add(state, sg, NOW, "paper"); if (PTON) { try { pt.link(state, sg.symbol, sg.side, NOW); } catch (e) {} } return sg;
       };
-      const pr = await pool(syms, 4, s => paperOne(s)); pr.forEach(r => { if (r && !r.error) { paperNew++; log("Sổ giấy (loose): ghi " + r.symbol + " " + r.side + " hạng " + r.grade); } else if (r && r.error) bump("PAPER_ERROR"); });
+      const pr = await pool(syms, 4, s => paperOne(s)); pr.forEach(r => { if (r && !r.error) { paperNew++; log("Sổ giấy (loose): ghi " + r.symbol + " " + r.side + " hạng " + r.grade); } else if (r && r.error) { bump("PAPER_ERROR"); log("PAPER_ERROR: " + String(r.error && r.error.message || r.error).slice(0, 160)); } });
       M.dedupPrune(pst, NOW); state.psent = pst.sent;
     } catch (e) { log("Sổ giấy lỗi: " + e.message); }
   }
