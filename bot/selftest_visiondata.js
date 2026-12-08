@@ -1,0 +1,17 @@
+"use strict";
+const assert = require("assert");
+const V = require("./visiondata.js");
+const rows = [];
+for (let i = 0; i < 48; i++) rows.push({ t: i * 300000, o: 100 + i, h: 101 + i, l: 99 + i, c: 100.5 + i, v: 10 });
+assert.strictEqual(V.aggregate(rows, 900000).length, 16, "15m phải có 16 nến");
+assert.strictEqual(V.aggregate(rows, 14400000).length, 1, "4h phải có 1 nến");
+assert.strictEqual(V.aggregate(rows.slice(0, 47), 14400000).length, 0, "4h thiếu nến không được tổng hợp");
+const csv = "open_time,open,high,low,close,volume,close_time\n0,100,101,99,100.5,10,299999\n300000,100.5,102,100,101.5,11,599999\n600000,101.5,103,101,102.5,12,899999\n";
+assert.strictEqual(V.parseCsv(csv, "5m", 0, 900000).length, 3, "CSV parser");
+assert.strictEqual(V.parseChecksum("abc"), null, "checksum lỗi phải bị từ chối");
+assert.deepStrictEqual(V.parseChecksum("a".repeat(64) + "  BTCUSDT-5m-2022-01.zip"), { hash: "a".repeat(64), file: "BTCUSDT-5m-2022-01.zip" });
+const g = V.gapStats(rows.slice(0, 47), 300000, 0, 48 * 300000);
+assert.strictEqual(g.missing, 1); assert.strictEqual(g.missingPct, 1 / 48);
+assert.strictEqual(V.expectedBars("5m", "2022-01"), 8928);
+assert.deepStrictEqual(V.months(Date.parse("2022-01-02T00:00:00Z"), Date.parse("2022-02-28T23:59:59Z")), ["2022-01", "2022-02"]);
+console.log("selftest_visiondata: all assertions passed");
