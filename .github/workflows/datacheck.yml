@@ -1,0 +1,40 @@
+name: Historical Data Availability Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - manus/prereg-datacheck
+
+permissions:
+  contents: read
+
+jobs:
+  datacheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Self-test data analysis (offline)
+        run: node bot/selftest_datacheck.js
+
+      - name: Probe historical data sources
+        env:
+          DATACHECK_OUT: ${{ runner.temp }}/datacheck/datacheck-results.json
+        run: |
+          mkdir -p "$(dirname "$DATACHECK_OUT")"
+          node bot/datacheck.js
+
+      - name: Upload data-check results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: datacheck-results-${{ github.run_id }}
+          path: ${{ runner.temp }}/datacheck/datacheck-results.json
+          if-no-files-found: warn
+          retention-days: 14
