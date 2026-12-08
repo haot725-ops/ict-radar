@@ -1,0 +1,26 @@
+name: Gửi tin thử
+
+# Gửi 1 tin MẪU (2 ảnh) tới Telegram và Discord để kiểm tra cấu hình. Không quét thị trường, không ghi sổ.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cài resvg (vẽ ảnh)
+        run: npm install --no-save --no-audit --no-fund @resvg/resvg-js || echo "resvg không cài được"
+      - name: Gửi tin thử
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node bot/testsend.js
