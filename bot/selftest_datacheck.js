@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { analyzeCandles, compareClosings, monthRange, parseCsv } = require('./datacheck');
+const { analyzeCandles, compareClosings, monthRange, parseCsv, parseVisionCandles } = require('./datacheck');
 
 const startTime = Date.UTC(2024, 0, 1);
 const endTime = startTime + 4 * 5 * 60 * 1000;
@@ -48,6 +48,12 @@ const headerless = parseCsv('1704067200000,10,11,9,10.5,1704067499999\n170406750
 assert.equal(headerless.rows.length, 2, 'headerless archives keep their first candle');
 assert.equal(headerless.rows[0].column_0, '1704067200000');
 assert.equal(headerless.rows[0].column_4, '10.5');
+const visionCandles = parseVisionCandles(headerless.rows);
+assert.deepEqual(visionCandles, [
+  { openTime: '1704067200000', close: '10.5' },
+  { openTime: '1704067500000', close: '11.5' },
+]);
+assert.equal(compareClosings(visionCandles, visionCandles).overlapCount, 2, 'Vision candle objects keep close values for comparison');
 
 const month = monthRange('2024-11', '5m');
 assert.equal(month.expectedCount, 30 * 288);

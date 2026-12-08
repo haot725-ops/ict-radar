@@ -61,6 +61,13 @@ function parseCsv(text) {
   };
 }
 
+function parseVisionCandles(rows) {
+  return (rows || []).map((row) => ({
+    openTime: row.open_time ?? row['open time'] ?? Object.values(row)[0],
+    close: row.close ?? Object.values(row)[4],
+  }));
+}
+
 function monthRange(month, interval) {
   if (!/^\d{4}-\d{2}$/.test(month)) throw new Error(`Invalid month: ${month}`);
   const [year, monthNumber] = month.split('-').map(Number);
@@ -263,7 +270,7 @@ async function loadVision(symbol, interval, month, monthInfo) {
     const csvPath = fs.readdirSync(tempDir).find((name) => name.toLowerCase().endsWith('.csv'));
     if (!csvPath) throw new Error('ZIP contains no CSV file');
     const parsed = parseCsv(fs.readFileSync(path.join(tempDir, csvPath), 'utf8'));
-    candles = parsed.rows.map((row) => [row.open_time ?? row['open time'] ?? Object.values(row)[0], row.close ?? Object.values(row)[4]]);
+    candles = parseVisionCandles(parsed.rows);
     const analysis = analyzeCandles(candles, {
       startTime: range.startTime, endTime: range.endTime, barMs: range.barMs, expectedCount: range.expectedCount,
     });
@@ -494,4 +501,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { analyzeCandles, compareClosings, monthRange, parseCsv };
+module.exports = { analyzeCandles, compareClosings, monthRange, parseCsv, parseVisionCandles };
