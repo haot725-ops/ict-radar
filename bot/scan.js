@@ -8,6 +8,8 @@ const path = require("path");
 const { loadLib } = require("./load.js");
 const { Bitget, Mock } = require("./data.js");
 const { drawSignal } = require("./chart.js");
+const chart2 = require("./chart2.js");
+const dc = require("./discord.js");
 const tg = require("./telegram.js");
 const trk = require("./track.js");
 const pt = require("./pretouch.js");
@@ -91,7 +93,7 @@ async function callAI(sig) {
       if (oi) { inp.oi = oi; sig = M.evaluate(inp, cfg); sig.warnings = (sig.warnings || []).concat("OI: " + src2 + " (" + oi.length + " điểm)"); }
       else { bump("OI_UNAVAILABLE"); log("OI_UNAVAILABLE " + sym + " · OKX=" + okxReason + " · Bitget=" + bitgetReason); }
     }
-    sig._m5 = m5Closed; return sig;
+    sig._m5 = m5Closed; sig._m15 = M.closed(m15, TF.m15, NOW); return sig;
   }
   const results = [];
   let btcBias = null;
@@ -149,14 +151,20 @@ async function callAI(sig) {
     const sig = await callAI(raw), errs = M.schemaCheck(M.toSchema(sig));
     if (errs.length) { log("Bỏ " + sig.symbol + ": schema sai " + errs.join("; ")); continue; }
     const text = tg.formatAlert(sig), png = drawSignal(sig, sig._m5, { avwap: M.avwapSeries(sig._m5, Math.max(0, sig._m5.findIndex(k => k.t >= (sig.ctx.sweep ? sig.ctx.sweep.t : 0)))) });
+    /* ảnh mới 2 khung (M15 bối cảnh + M5 xác nhận); CHART=0 hoặc vẽ lỗi → dùng ảnh cũ */
+    let imgs = []; if (process.env.CHART !== "0") { try { imgs = chart2.drawCharts(sig, { m15: sig._m15, m5: sig._m5 }, { M: M }); } catch (e) { imgs = []; } }
     if (DRY || !token || !chat) {
-      const f = path.join(CACHE, "alert_" + sig.symbol + ".png"); fs.writeFileSync(f, png);
+      const f = path.join(CACHE, "alert_" + sig.symbol + ".png"); fs.writeFileSync(f, png); imgs.forEach(im => fs.writeFileSync(path.join(CACHE, "alert_" + sig.symbol + "_" + im.name + ".png"), im.png));
       log("\n--- [" + (DRY ? "DRY" : "THIẾU TOKEN") + "] " + sig.symbol + " (ảnh: " + f + ") ---\n" + text.replace(/<[^>]+>/g, "") + "\n"); sent.push(sig); continue;
     }
     try {
-      if (text.length <= 1000) await tg.sendPhoto(token, chat, png, text);
-      else { await tg.sendPhoto(token, chat, png, "<b>" + tg.esc(sig.symbol) + " · " + sig.side + " · Hạng " + sig.grade + "</b>"); await tg.sendMessage(token, chat, text); }
+      const cap = "<b>" + tg.esc(sig.symbol) + " · " + sig.side + " · Hạng " + sig.grade + "</b>";
+      if (imgs.length === 2) { await tg.sendPhoto(token, chat, imgs[0].png, ""); await tg.sendPhoto(token, chat, imgs[1].png, text.length <= 1000 ? text : cap); if (text.length > 1000) await tg.sendMessage(token, chat, text); }
+      else if (text.length <= 1000) await tg.sendPhoto(token, chat, png, text);
+      else { await tg.sendPhoto(token, chat, png, cap); await tg.sendMessage(token, chat, text); }
       M.dedupMark(state, sig, NOW, cfg); trk.add(state, sig, NOW); sent.push(sig); log("Đã gửi Telegram: " + sig.symbol);
+      /* Discord (thêm, không bắt buộc): lỗi chỉ ghi log, không ảnh hưởng Telegram */
+      if (dc.enabled(process.env.DISCORD_WEBHOOK_URL)) { try { await dc.send(process.env.DISCORD_WEBHOOK_URL, sig, text, imgs.length ? imgs : [{ name: "setup", png: png }]); log("Đã gửi Discord: " + sig.symbol); } catch (e) { log("Gửi Discord lỗi (" + sig.symbol + "): " + e.message); } }
     } catch (e) { log("Gửi Telegram lỗi (" + sig.symbol + "): " + e.message + " — sẽ thử lại lần quét sau"); }
   }
   M.dedupPrune(state, NOW);
