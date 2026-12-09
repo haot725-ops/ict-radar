@@ -20,6 +20,8 @@ Universe chính cố định gồm đúng 35 cặp từ `bot/symbols35.txt`:
 
 Với từng mã trong danh sách khóa, chỉ tính từ listing chính thức và sau khi đủ warm-up dữ liệu; không tạo nến/giao dịch trước đó. Nếu bị delist, giữ mã đến thời điểm delist; vị thế còn mở phải đóng tại mức giá cuối hợp lệ và ghi rõ đây là xử lý delisting. Mã niêm yết muộn chỉ đủ điều kiện từ ngày listing cộng warm-up.
 
+D1 phải dùng ranh giới mở nến **16:00 UTC**, cùng quy ước dữ liệu Bitget production. D1 được dựng từ nến 5m với đúng 288 nến 5m liên tiếp trong mỗi ngày; thiếu bất kỳ nến nào thì bỏ ngày D1 đó, không forward-fill. Không dùng nến 1d 00:00 UTC của Binance cho tín hiệu hoặc để trộn vào chuỗi D1 này. Lý do: nếu dùng ranh giới 00:00 UTC, ngày D1 không cùng kỳ với dữ liệu production và có thể làm thay đổi cấu trúc D1, bias và tín hiệu đa khung.
+
 ### H0 — holdout lịch sử một lần, tiền-đăng-ký
 
 H0 được đề xuất là đoạn **2022-01-01 đến 2024-10-31 UTC**, sử dụng các file lịch sử Binance Vision đã tải và kiểm tra checksum. Đây là một holdout lịch sử một lần để bổ sung bằng chứng ngoài các giai đoạn Bitget đã được phân tích. H0 **không được gọi là blind holdout**: chiến lược, mã nguồn và một phần kết quả lịch sử đã tồn tại trước khi bản 1.1 được soạn, và chưa có bằng chứng độc lập rằng không ai đã xem mọi quan sát trong H0. Nhãn chính xác là **holdout lịch sử tiền-đăng-ký, một lần, không blind**.
@@ -38,14 +40,14 @@ Nếu muốn có sensitivity run không thiên lệch mã sống sót, trước 
 
 Đếm **fills** là giao dịch đã khớp; đếm **closed** là giao dịch đã đóng. Net R của mỗi giao dịch phải trừ phí và funding. Kết quả thiếu cỡ mẫu tối thiểu là **inconclusive**, không phải FAIL. H0 chỉ được đánh giá bằng các tiêu chí dưới đây; đây là đề xuất, chưa phải quyết định đã chấp nhận.
 
-- Có ít nhất 100 fills trong dev và ít nhất 50 giao dịch đã đóng trong paper OOS. Riêng H0 phải có ít nhất 100 giao dịch đã đóng để được đánh giá các tiêu chí H0; nếu dưới ngưỡng thì H0 là inconclusive. H0 không thay thế ngưỡng paper OOS.
+- Có ít nhất 100 fills trong dev và ít nhất 50 giao dịch đã đóng trong paper OOS. Riêng H0 phải có ít nhất 100 giao dịch đã đóng để được đánh giá các tiêu chí H0; nếu H0 có dưới 100 lệnh đóng thì kết quả về số lượng là **inconclusive**, vẫn báo cáo mô tả đầy đủ và không dùng đó làm lý do đổi tiêu chí. H0 không thay thế ngưỡng paper OOS.
 - Net R tổng dương.
 - Win là giao dịch có net R dương; hòa vốn không tính là thắng. Break-even win rate theo payoff ròng là `mean(loss magnitude) / (mean(win) + mean(loss magnitude))`. Tính Wilson 95% lower bound cho win rate. Tính phân vị 95 của break-even rate bằng 5.000 block-bootstrap mẫu 7 ngày đồng bộ giữa các symbol, seed `20261208`. PASS điều kiện này khi Wilson lower bound ≥ phân vị 95 của break-even rate; payoff không đủ để tính thì inconclusive.
 - Net R vẫn dương sau khi lần lượt bỏ 2 và 5 giao dịch thắng có net R lớn nhất.
 - Năm symbol có positive net R lớn nhất đóng góp không quá 60% tổng positive symbol net R. Nếu tổng positive symbol net R không dương hoặc không đủ nhóm, là inconclusive.
 - Null cluster-aware gồm 5.000 mô phỏng, seed `20261209`. Chia lịch theo block UTC 7 ngày và dùng cùng block cho tất cả symbol để giữ trạng thái thị trường chung. Trong mỗi block, xáo thời điểm vào ngẫu nhiên theo từng slot, giữ số lệnh và tỷ lệ LONG/SHORT từng symbol; dùng hình học risk/exit chỉ từ dev, mô phỏng cùng quy tắc khớp/thoát/phí/funding và cấm lệnh chồng lấn như run thật. PASS khi net R quan sát lớn hơn phân vị 95 của null.
 
-Các tiêu chí trên có thể rất khó đạt ở cỡ mẫu khoảng 50–100, đặc biệt điều kiện Wilson lower bound phải vượt phân vị 95 của break-even rate và điều kiện bỏ top-2/top-5. Vì vậy phải báo thêm **inconclusive do power thấp** thay vì diễn giải là chiến lược thất bại. Ước lượng power trước H0 nên dùng mô phỏng với phân bố payoff giả định được khóa trước, không lấy tham số từ kết quả H0. Minh họa độc lập: khi break-even gần 50%, với n=50, Wilson lower bound chỉ vượt 50% khi số win quan sát xấp xỉ 34/50 trở lên; với n=100, cần khoảng 65/100 trở lên. So sánh với phân vị bootstrap 95% và payoff bất đối xứng thường còn khó hơn. Đây là ước lượng độ nhạy, không phải kết quả H0 và không phải lý do để nới tiêu chí sau khi xem dữ liệu.
+Các tiêu chí trên có thể rất khó đạt ở cỡ mẫu khoảng 50–100, đặc biệt điều kiện Wilson lower bound phải vượt phân vị 95 của break-even rate và điều kiện bỏ top-2/top-5. Vì vậy phải báo thêm **inconclusive do power thấp** thay vì diễn giải là chiến lược thất bại. Ước lượng power trước H0 nên dùng mô phỏng với phân bố payoff giả định được khóa trước, không lấy tham số từ kết quả H0. Minh họa độc lập: khi break-even gần 50%, với n=50, Wilson lower bound chỉ vượt 50% khi số win quan sát ít nhất khoảng 32/50; với n=100, cần khoảng 60/100 trở lên. So sánh với phân vị bootstrap 95% và payoff bất đối xứng thường còn khó hơn. Đây là ước lượng độ nhạy, không phải kết quả H0 và không phải lý do để nới tiêu chí sau khi xem dữ liệu.
 
 ## Chi phí, funding và các rủi ro phải khóa trước
 
