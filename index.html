@@ -1031,40 +1031,140 @@ html.custbg body[data-tab="chart"] .top .bchip { background: none !important; bo
 html.lightbg body[data-tab="chart"] .top .bchip { filter: none; }
 html.lightbg body[data-tab="chart"] .top .bchip.neu { color: #8a5a00; } html.lightbg body[data-tab="chart"] .top .bchip.bull { color: #0a7a4f; } html.lightbg body[data-tab="chart"] .top .bchip.bear { color: #b3202c; }
 html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
+.fpctl { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 10px 0; }
+.fpctl label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--dim); font-weight: 700; }
+.fpctl select { padding: 8px 10px; border-radius: 10px; background: var(--card2, rgba(255,255,255,.06)); color: var(--fg); border: 1px solid var(--line); font-size: 13px; }
+.fpctl .go { padding: 10px 18px; width: auto; }
+.fpw { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
+.fpsvg { display: block; }
+.fpsvg .fpx { font: 600 10px var(--mono, monospace); fill: var(--dim); }
+.fpsvg .fpc { font: 600 10.5px var(--mono, monospace); fill: var(--fg); }
+.fpsvg .fpc.fps { fill: #ff6b75; font-weight: 800; } .fpsvg .fpc.fpb { fill: #2be39a; font-weight: 800; }
+.fpsvg .fpd { font: 800 11.5px var(--mono, monospace); } .fpsvg .fpd.u { fill: #2be39a; } .fpsvg .fpd.d { fill: #ff6b75; }
+.fpleg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 10.5px; color: var(--dim); margin-top: 8px; }
+.fpleg .fpb { color: #2be39a; font-weight: 700; } .fpleg .fps { color: #ff6b75; font-weight: 700; }
 /* ===== GIAO DIỆN MÁY TÍNH (laptop/PC): chỉ bật khi màn ≥1100px và có chuột. Điện thoại/máy tính bảng giữ nguyên. ===== */
+.dkonly { display: none; }
+#dkpb { display: none; }
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
-  #app { max-width: 1760px; display: grid; grid-template-columns: 216px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 0; }
-  .top { grid-column: 2; grid-row: 1; padding-left: 22px; padding-right: 22px; }
+  .dkonly { display: block; }
+  #app { max-width: none; display: grid; grid-template-columns: 68px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .top { grid-column: 2; grid-row: 1; padding-left: 14px; padding-right: 14px; }
   main { grid-column: 2; grid-row: 2; }
-  /* thanh tab → menu dọc bên trái */
-  .tabs { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 4px; margin: 14px 0 14px 14px; padding: 14px 10px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: none; align-self: stretch; }
-  .tabs::before { content: "ICT RADAR"; display: block; padding: 6px 12px 16px; font-size: 12px; font-weight: 800; letter-spacing: .22em; color: var(--dim); }
-  .tab { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; letter-spacing: 0; cursor: pointer; }
+  /* menu trái: thanh icon nhỏ, rê chuột vào thì bung ra */
+  .tabs { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 48px; z-index: 40; margin: 0; padding: 10px 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: none; transition: width .18s ease, box-shadow .18s ease; }
+  .tabs:hover, .tabs:focus-within { width: 208px; box-shadow: 0 16px 48px rgba(0,0,0,.45); }
+  .tabs::before { content: "IR"; display: block; padding: 4px 0 14px 11px; font-size: 12px; font-weight: 800; letter-spacing: .2em; color: var(--dim); white-space: nowrap; }
+  .tabs:hover::before, .tabs:focus-within::before { content: "ICT RADAR"; padding-left: 12px; }
+  .tab { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 11px; border-radius: 12px; font-size: 0; letter-spacing: 0; cursor: pointer; white-space: nowrap; width: 100%; box-sizing: border-box; }
+  .tabs:hover .tab, .tabs:focus-within .tab { font-size: 13.5px; padding: 11px 12px; }
   .tab svg { width: 20px; height: 20px; flex: none; }
-  .tab:hover:not(.on) { background: rgba(255,255,255,.05); color: var(--fg); }
-  .tab .kdot { position: static; margin-left: auto; }
-  .tab::after { content: attr(data-key); margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .45; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; line-height: 16px; }
-  .tab .kdot:not([hidden]) ~ * { display: none; }
-  /* biểu đồ rộng + bảng kèo bên phải */
-  body[data-tab="chart"] #v-chart { right: 404px; }
-  body[data-tab="chart"] .top { left: 0; right: 404px; }
-  body[data-tab="chart"] #v-sig { display: flex; flex-direction: column; position: absolute; top: 0; left: auto; right: 0; bottom: 0; width: 392px; overflow-y: auto; padding: 4px 14px 18px 6px; gap: 12px; border-left: 1px solid var(--line); animation: none; }
-  body[data-tab="chart"] #v-sig .card.hero { margin-top: 2px; }
+  .tab::before { display: none; }
+  .tab:hover:not(.on) { background: rgba(127,127,127,.12); color: var(--fg); }
+  .tab::after { display: none; content: attr(data-key); margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .45; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; line-height: 16px; }
+  .tabs:hover .tab::after, .tabs:focus-within .tab::after { display: block; }
+  .tab .kdot { position: absolute; left: 30px; top: 8px; margin: 0; }
+  /* tab Biểu đồ: thanh công cụ trên cùng (mã · giá · khung giờ) thay cho "bánh xe" dưới đáy */
+  body[data-tab="chart"] .top { position: relative; left: auto; right: auto; top: auto; z-index: 8; height: 44px; padding: 0 12px; display: flex; flex-direction: row; align-items: center; gap: 10px; background: var(--bg); border-bottom: 1px solid var(--line); pointer-events: auto; grid-column: 2; grid-row: 1; }
+  body[data-tab="chart"] .top > .row1 { display: contents; }
+  body[data-tab="chart"] .top .symblk { position: static; order: 1; flex: none; }
+  body[data-tab="chart"] .top .sp { display: none; }
+  body[data-tab="chart"] .top .px { order: 2; flex: none; position: static; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+  body[data-tab="chart"] .top .px b { font-size: 15px; text-shadow: none; }
+  body[data-tab="chart"] .top .pill { font-size: 11px; padding: 2px 7px; }
+  body[data-tab="chart"] .top .icon { position: static; width: 30px; height: 30px; order: 9; flex: none; }
+  body[data-tab="chart"] .top .row2 { order: 3; position: static; display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; padding: 0; right: auto; top: auto; }
+  body[data-tab="chart"] .top .tfs { display: flex; flex: none; padding: 2px; gap: 2px; background: rgba(127,127,127,.1); border: 1px solid var(--line); border-radius: 10px; overflow: visible; }
+  body[data-tab="chart"] .top .tf { padding: 5px 10px; font-size: 12px; border-radius: 8px; cursor: pointer; }
+  body[data-tab="chart"] .top .tf:hover:not(.on) { background: rgba(127,127,127,.14); color: var(--fg); }
+  body[data-tab="chart"] .top .row2 .bchip { margin-left: auto; height: 28px; }
+  body[data-tab="chart"] .top .status { display: none; }
+  body[data-tab="chart"] .top .status.err { display: block; position: static; flex: 0 1 360px; min-width: 0; }
+  body[data-tab="chart"] #v-chart .cwrap { top: 0; }
+  body[data-tab="chart"] #v-chart .cwrap .ohlc, body[data-tab="chart"] .ohlcT { top: 8px; }
+  /* bỏ "bánh xe" chọn mã/khung ở đáy: chỉ giữ nút bút vẽ nổi ở góc trái biểu đồ */
+  #v-chart { --dkh: 0px; }
+  .dock { inset: 0; height: auto; padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; display: block; }
+  .dock > *:not(.dpen):not(.dpop) { display: none; }
+  .dock .dpen { position: absolute; left: 10px; top: 44px; width: 34px; height: 34px; pointer-events: auto; z-index: 6; cursor: pointer; }
+  .dock .dpop { bottom: auto; top: 86px; pointer-events: auto; }
+  /* bảng kèo bên phải: thu gọn, có nút ẩn/hiện */
+  body[data-tab="chart"] #v-chart { right: 292px; }
+  body[data-tab="chart"] #v-sig { display: flex; flex-direction: column; position: absolute; top: 0; left: auto; right: 0; bottom: 0; width: 284px; overflow-y: auto; padding: 6px 8px 14px 8px; gap: 8px; border-left: 1px solid var(--line); animation: none; -webkit-user-select: text; user-select: text; }
+  body[data-tab="chart"].dkp0 #v-chart { right: 0; }
+  body[data-tab="chart"].dkp0 #v-sig { display: none; }
+  body[data-tab="chart"] #dkpb { display: grid; place-items: center; position: absolute; z-index: 9; top: 50%; right: 284px; width: 16px; height: 56px; margin-top: -28px; padding: 0; color: var(--dim); background: var(--card); border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; font-size: 13px; line-height: 1; cursor: pointer; }
+  body[data-tab="chart"].dkp0 #dkpb { right: 0; }
+  body[data-tab="chart"] #dkpb:hover { color: var(--fg); }
+  body[data-tab="chart"] #v-sig .card, body[data-tab="chart"] #v-sig .hero { padding: 10px 12px; border-radius: 12px; }
+  body[data-tab="chart"] #v-sig .herot b { font-size: 15px; letter-spacing: 0; }
+  body[data-tab="chart"] #v-sig .herot small { font-size: 9.5px; }
+  body[data-tab="chart"] #v-sig .herot .go { min-height: 32px !important; padding: 0 14px !important; font-size: 12px; border-radius: 9px; }
+  body[data-tab="chart"] #v-sig .tk-sum { gap: 4px; flex-wrap: wrap; }
+  body[data-tab="chart"] #v-sig .tk-sum span { font-size: 10.5px; padding: 3px 7px; }
+  body[data-tab="chart"] #v-sig .hero .note { font-size: 10px; line-height: 1.35; opacity: .8; }
+  body[data-tab="chart"] #v-sig .sset > summary { padding: 8px 10px; font-size: 12px; }
+  body[data-tab="chart"] #v-sig .sset > summary small { display: none; }
   body[data-tab="chart"] #v-sig .sggrid { grid-template-columns: minmax(0, 1fr); }
-  /* các tab còn lại: giới hạn bề rộng cho dễ đọc, cho phép bôi đen chép số */
+  /* các tab còn lại: dùng hết bề ngang, cho phép bôi đen chép số */
   .view.scroll { padding: 8px 22px 26px; -webkit-user-select: text; user-select: text; }
-  body[data-tab="chart"] #v-sig { -webkit-user-select: text; user-select: text; }
   #v-mkt.view.scroll.on { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
   #v-keo .tgrp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sggrid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-  /* thanh cuộn mảnh, con trỏ tay cho phần tử bấm được */
   .view.scroll, #v-sig { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   button, .sgc, .rrow, .symblk { cursor: pointer; }
 }
-@media (min-width: 1100px) and (hover: hover) and (pointer: fine) and (min-width: 1500px) {
-  body[data-tab="chart"] #v-chart { right: 444px; }
-  body[data-tab="chart"] .top { right: 444px; }
-  body[data-tab="chart"] #v-sig { width: 432px; }
+@media (min-width: 1700px) and (hover: hover) and (pointer: fine) {
+  body[data-tab="chart"] #v-chart { right: 312px; }
+  body[data-tab="chart"] #v-sig { width: 304px; }
+  body[data-tab="chart"] #dkpb { right: 304px; }
+}
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  /* ===== v.81: các tab còn lại bố trí nhiều cột cho màn rộng ===== */
+  .view.scroll { padding: 6px 26px 30px; }
+  #v-sig.view.scroll.on, #v-keo.view.scroll.on, #v-bt.view.scroll.on { max-width: 1760px; margin-left: auto; margin-right: auto; }
+  body:not([data-tab="chart"]) #v-sig.view.on { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 14px; align-content: start; padding-top: 12px; }
+  body:not([data-tab="chart"]) #v-sig > #sigl { grid-column: 1 / -1; }
+  body:not([data-tab="chart"]) #v-sig > .card { margin: 0; }
+  #v-keo.view.on, #v-bt.view.on { display: block; }
+  .subbar { position: sticky; top: 0; padding: 10px 0 12px; margin: 0 0 4px; backdrop-filter: blur(6px); }
+  .subbar button { cursor: pointer; }
+  .subbar button:hover:not(.on) { background: rgba(127,127,127,.18); color: var(--fg); }
+  /* Kèo ICT: thẻ chính + 2 cột mức giá */
+  #plan { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 14px; align-content: start; }
+  #plan > * { margin: 0; min-width: 0; }
+  #plan > h2, #plan > .state, #plan > .hero, #plan > .note, #plan > .sc, #plan > h3, #plan > ul, #plan > details, #plan > div:not(.lv) { grid-column: 1 / -1; }
+  /* Nhận định: 2 cột */
+  #bias { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; align-items: start; }
+  #bias > * { margin: 0; min-width: 0; }
+  #bias > :first-child { grid-column: 1 / -1; }
+  /* VP / Order flow cạnh nhau */
+  #v-keo details.insight-group[open] { display: block; }
+  #v-keo details.insight-group[open] > div.card { display: inline-block; vertical-align: top; width: calc(50% - 7px); margin: 8px 0 0 0; box-sizing: border-box; }
+  #v-keo details.insight-group[open] > div.card:nth-of-type(odd) { margin-right: 14px; }
+  /* Thời gian: 2x2, màn rất rộng thì 4 cột */
+  #v-keo .tgrp { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  #v-keo .tgrp > .card:first-child { grid-column: auto; }
+  /* Thị trường */
+  #v-mkt.view.scroll.on { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; max-width: 1760px; margin-left: auto; margin-right: auto; }
+  #v-mkt.view.scroll.on > .card { margin: 0; min-width: 0; }
+  /* Backtest */
+  #v-bt.view.on > .card { margin-bottom: 14px; }
+  #v-bt.view.on > [data-sub="ict"] { display: inline-block; vertical-align: top; width: calc(33.33% - 10px); box-sizing: border-box; margin-right: 14px; }
+  #v-bt.view.on > [data-sub="ict"]:nth-of-type(3n+1) { margin-right: 14px; }
+  #v-bt.view.on > [data-sub="ict"][hidden] { display: none; }
+  #v-bt.view.on > [data-sub="ict"]#btr { width: calc(100% - 0px); display: block; margin-right: 0; }
+  .card { transition: border-color .15s ease; }
+  .card:hover { border-color: rgba(var(--accrgb), .28); }
+  .rrow, .strow { cursor: pointer; }
+  .rrow:hover { background: rgba(127,127,127,.14); }
+}
+@media (min-width: 1700px) and (hover: hover) and (pointer: fine) {
+  #v-keo .tgrp { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  #plan { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  #v-mkt.view.scroll.on { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
 }
 </style>
 </head>
@@ -1114,6 +1214,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
       <div class="subbar" id="sb-keo"></div>
       <div data-sub="plan" class="card" id="plan"></div>
       <div data-sub="mtf" class="card" id="mtfc"></div>
+      <div data-sub="t2" class="card" id="fpc"></div>
       <div data-sub="bias"><div id="bias">Đang chờ dữ liệu…</div>
         <div class="warn">Công cụ hỗ trợ phân tích kỹ thuật. Các mức và nhận định do thuật toán tự đánh dấu theo định nghĩa phổ biến của SMC/ICT, có thể khác cách bạn vẽ tay. Đây không phải lời khuyên đầu tư. Quản lý vốn và tự chịu trách nhiệm với lệnh của mình.</div></div>
       <details data-sub="vp" class="insight-group"><summary>Volume &amp; Order Flow <small>đọc lực mua bán và vùng giá</small></summary><div data-sub="vp" class="card" id="vpc"></div><div data-sub="vp" class="card" id="ofc"></div></details>
@@ -1128,6 +1229,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
       <div class="subbar" id="sb-bt"></div>
       <div data-sub="st" class="card" id="stc"></div><div data-sub="cal" class="card" id="calc"></div><div data-sub="ict" class="card" id="btr"></div><div data-sub="ict" class="card" id="btc"></div><div data-sub="ict" class="card" id="indc"></div><div data-sub="mtb" class="card" id="mtbc"></div>
     </section>
+  <button id="dkpb" title="Ẩn/hiện bảng kèo (phím P)" aria-label="Ẩn hoặc hiện bảng kèo">›</button>
   </main>
 
   <nav class="tabs" id="tabs">
@@ -1159,6 +1261,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
       <div class="f"><label for="lim">Số nến</label><select id="lim"><option>300</option><option selected>500</option><option>1000</option></select></div>
       <div class="f"><label for="tzm">Giờ hiển thị</label><select id="tzm"><option value="local">Giờ máy</option><option value="ny">Giờ New York</option></select></div>
       <div class="f"><label for="rrmin">R:R tối thiểu (TP1)</label><select id="rrmin"><option value="1.5">1 : 1.5</option><option value="2" selected>1 : 2</option><option value="3">1 : 3</option></select></div>
+      <div class="f dkonly"><label for="zsn">Độ nhạy cuộn chuột (zoom biểu đồ)</label><select id="zsn"><option value="0.4">Rất chậm</option><option value="0.7">Chậm</option><option value="1" selected>Vừa</option><option value="1.6">Nhanh</option><option value="2.4">Rất nhanh</option></select></div>
       <div class="f"><label for="swl">Độ nhạy cấu trúc</label><select id="swl"><option value="3">Nhạy (3)</option><option value="5" selected>Vừa (5)</option><option value="8">Chắc (8)</option></select></div>
     </div>
     <details class="sset"><summary>Lớp hiển thị trên biểu đồ <small>BOS, OB, FVG…</small></summary><div class="sb"><div id="layers"></div></div></details>
@@ -3083,6 +3186,84 @@ var DRW = (function () {
   return { create: create, list: list };
 })();
 </script>
+<script id="fp">
+/* Footprint (Tầng 2): gom từng lệnh khớp (aggTrades) thành ô mua/bán theo từng mức giá. Hàm thuần, không đụng DOM, có selftest riêng.
+   Quy ước aggTrades của Binance: m=true nghĩa là người mua là maker => lệnh BÁN chủ động; m=false => MUA chủ động. */
+var FP = (function () {
+  function niceStep(x) {
+    if (!(x > 0) || !isFinite(x)) return 1;
+    var e = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), f = x / e, m = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return m * e;
+  }
+  /* trades: mảng [T(ms), giá, khối lượng, m(0/1)] */
+  function autoTick(trades, o) {
+    var n = o.n, lo = [], hi = [], i, k, r = [];
+    for (i = 0; i < n; i++) { lo.push(Infinity); hi.push(-Infinity); }
+    for (i = 0; i < trades.length; i++) { k = Math.floor((trades[i][0] - o.t0) / o.tfMs); if (k < 0 || k >= n) continue; if (trades[i][1] < lo[k]) lo[k] = trades[i][1]; if (trades[i][1] > hi[k]) hi[k] = trades[i][1]; }
+    for (i = 0; i < n; i++) if (hi[i] > -Infinity) r.push(hi[i] - lo[i]);
+    if (!r.length) return 1;
+    r.sort(function (a, b) { return a - b; });
+    var med = r[Math.floor(r.length / 2)];
+    return niceStep(med / 12);
+  }
+  function build(trades, o) {
+    var n = o.n, tick = o.tick, ratio = o.ratio || 3, cs = [], i, k, t, key;
+    for (i = 0; i < n; i++) cs.push({ t: o.t0 + i * o.tfMs, o: null, h: -Infinity, l: Infinity, c: null, vol: 0, buy: 0, sell: 0, delta: 0, cnt: 0, L: {} });
+    for (i = 0; i < trades.length; i++) {
+      t = trades[i]; k = Math.floor((t[0] - o.t0) / o.tfMs); if (k < 0 || k >= n) continue;
+      var c = cs[k], p = t[1], q = t[2], sell = t[3] ? 1 : 0;
+      key = Math.floor(p / tick + 1e-9);
+      var cell = c.L[key] || (c.L[key] = [0, 0]);
+      cell[sell ? 0 : 1] += q;
+      if (c.o === null) c.o = p; c.c = p; if (p > c.h) c.h = p; if (p < c.l) c.l = p;
+      c.vol += q; c.cnt++; if (sell) c.sell += q; else c.buy += q;
+    }
+    var gmin = Infinity, gmax = -Infinity, maxCell = 0;
+    cs.forEach(function (c) {
+      c.delta = c.buy - c.sell; c.rows = [];
+      var keys = Object.keys(c.L).map(Number).sort(function (a, b) { return b - a; }), pocK = null, pocV = -1;
+      keys.forEach(function (kk) {
+        var v = c.L[kk], tot = v[0] + v[1];
+        if (tot > pocV) { pocV = tot; pocK = kk; }
+        if (tot > maxCell) maxCell = tot; if (kk < gmin) gmin = kk; if (kk > gmax) gmax = kk;
+      });
+      var minV = c.vol * 0.01;
+      keys.forEach(function (kk) {
+        var v = c.L[kk], dn = c.L[kk - 1], up = c.L[kk + 1], row = { k: kk, price: kk * tick, sell: v[0], buy: v[1], bi: false, si: false, poc: kk === pocK };
+        /* mất cân bằng chéo: mua ở giá này so với bán ở mức ngay dưới; bán ở giá này so với mua ở mức ngay trên */
+        if (dn && v[1] >= minV && v[1] >= ratio * Math.max(dn[0], 1e-12)) row.bi = true;
+        if (up && v[0] >= minV && v[0] >= ratio * Math.max(up[1], 1e-12)) row.si = true;
+        c.rows.push(row);
+      });
+      c.poc = pocK === null ? null : pocK * tick;
+      function stack(flag) { var best = 0, cur = 0, prev = null; c.rows.forEach(function (r) { if (r[flag] && (prev === null || r.k === prev - 1)) cur++; else cur = r[flag] ? 1 : 0; prev = r[flag] ? r.k : null; if (cur > best) best = cur; }); return best; }
+      c.stackBuy = stack("bi"); c.stackSell = stack("si");
+    });
+    return { candles: cs, tick: tick, kmin: gmin === Infinity ? 0 : gmin, kmax: gmax === -Infinity ? 0 : gmax, maxCell: maxCell, rowsN: gmin === Infinity ? 0 : gmax - gmin + 1 };
+  }
+  /* nhận xét mô tả (không phải khuyến nghị): hấp thụ, mất cân bằng chồng, và khối lượng trong vùng entry */
+  function insight(res, zone) {
+    var out = [], cs = res.candles.filter(function (c) { return c.vol > 0; });
+    if (!cs.length) return out;
+    var l = cs[cs.length - 1], dr = l.vol ? l.delta / l.vol : 0;
+    if (l.c > l.o && dr < -0.1) out.push({ d: -1, t: "Nến gần nhất giá tăng nhưng bán chủ động áp đảo (delta " + (dr * 100).toFixed(0) + "% khối lượng): có thể lực mua bị hấp thụ." });
+    else if (l.c < l.o && dr > 0.1) out.push({ d: 1, t: "Nến gần nhất giá giảm nhưng mua chủ động áp đảo (delta +" + (dr * 100).toFixed(0) + "% khối lượng): có thể lực bán bị hấp thụ." });
+    else out.push({ d: 0, t: "Nến gần nhất: delta " + (dr >= 0 ? "+" : "") + (dr * 100).toFixed(0) + "% khối lượng, cùng hướng với giá, chưa thấy dấu hiệu hấp thụ." });
+    cs.forEach(function (c, i) {
+      if (c.stackBuy >= 3) out.push({ d: 1, t: "Nến thứ " + (res.candles.indexOf(c) + 1) + ": " + c.stackBuy + " mức mua chủ động mất cân bằng liên tiếp (lực mua dồn)." });
+      if (c.stackSell >= 3) out.push({ d: -1, t: "Nến thứ " + (res.candles.indexOf(c) + 1) + ": " + c.stackSell + " mức bán chủ động mất cân bằng liên tiếp (lực bán dồn)." });
+    });
+    if (zone && zone.top > zone.bottom) {
+      var b = 0, s = 0;
+      res.candles.forEach(function (c) { c.rows.forEach(function (r) { if (r.price + res.tick > zone.bottom && r.price <= zone.top) { b += r.buy; s += r.sell; } }); });
+      if (b + s > 0) out.push({ d: b - s > 0 ? 1 : -1, zone: { buy: b, sell: s }, t: "Trong vùng entry của kèo: mua chủ động " + b.toPrecision(3) + ", bán chủ động " + s.toPrecision(3) + " (delta " + (b - s >= 0 ? "+" : "") + (b - s).toPrecision(3) + ")." });
+      else out.push({ d: 0, t: "Giá chưa chạm vùng entry trong các nến đang xem, chưa có dữ liệu tại vùng này." });
+    }
+    return out;
+  }
+  return { niceStep: niceStep, autoTick: autoTick, build: build, insight: insight };
+})();
+</script>
 <script id="ui">
 (function () {
   function $(id) { return document.getElementById(id); }
@@ -3092,7 +3273,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-09.79";
+  var VER = "2026-12-09.82";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -3102,7 +3283,7 @@ var DRW = (function () {
   if (ST.lim) $("lim").value = ST.lim;
   if (ST.sw) $("swl").value = ST.sw;
   if (ST.rr) $("rrmin").value = ST.rr;
-  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"]], mkt: [["mv", "Top tăng giảm"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
+  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["mv", "Top tăng giảm"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
   SUB.mkt = SUB.mkt || "mv"; if (["st", "cal", "ict"].indexOf(SUB.bt) < 0) SUB.bt = ["opt", "cfg", "ind", "run"].indexOf(SUB.bt) >= 0 ? "ict" : "st";
   if (ST.tab === "news") { SUB.mkt = "news"; ST.tab = "mkt"; }
   if (ST.tab === "bias" || ST.tab === "plan" || ST.tab === "time") { SUB.keo = ST.tab; ST.tab = "keo"; }
@@ -3421,9 +3602,14 @@ var DRW = (function () {
   function isDesk() { return !!(DESKMQ && DESKMQ.matches); }
   setTimeout(function () { if (isDesk() && tab === "chart") { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }, 700);
   try { DESKMQ && DESKMQ.addEventListener("change", function () { if (tab === "chart" && isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } requestAnimationFrame(draw); }); } catch (e) {}
+  var dkpb = $("dkpb");
+  function dkPanel(hide, save) { document.body.classList.toggle("dkp0", !!hide); if (dkpb) dkpb.textContent = hide ? "‹" : "›"; if (save) { try { localStorage.setItem("ictDkPanel", hide ? "0" : "1"); } catch (e) {} } requestAnimationFrame(draw); }
+  try { dkPanel(localStorage.getItem("ictDkPanel") === "0", false); } catch (e) {}
+  if (dkpb) dkpb.addEventListener("click", function () { dkPanel(!document.body.classList.contains("dkp0"), true); });
   document.addEventListener("keydown", function (e) {
     if (!isDesk() || e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target, tg = t && t.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || (t && t.isContentEditable)) return;
+    if ((e.key === "p" || e.key === "P") && tab === "chart") { dkPanel(!document.body.classList.contains("dkp0"), true); return; }
     var i = "12345".indexOf(e.key); if (i < 0 || e.key.length !== 1) return;
     var ovl = ["sheet", "pk", "dlg", "sg"].some(function (id) { var el = $(id); return el && !el.hidden; }); if (ovl) return;
     setTab(["chart", "sig", "mkt", "keo", "bt"][i], null, true);
@@ -3923,16 +4109,25 @@ var DRW = (function () {
   try { if (!lsGet("ictChHint", 0)) { setTimeout(function () { if (tab === "chart") { toast("Kéo để dời biểu đồ · nhấn giữ để hiện con trỏ"); lsSet("ictChHint", 1); } }, 4500); } } catch (e) {}
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { hover = -1; hy = -1; draw(); } });
+  /* độ nhạy cuộn chuột: bước zoom tỉ lệ với quãng cuộn (chuột 1 nấc ≈ 8%; touchpad mượt theo ngón tay), chỉnh được ở Cài đặt */
+  var ZSENS = 1; try { var zs0 = parseFloat(localStorage.getItem("ictZoomSens")); if (zs0 > 0) ZSENS = zs0; } catch (e) {}
+  function wheelFactor(e) {
+    var d = e.deltaY; if (e.deltaMode === 1) d *= 33; else if (e.deltaMode === 2) d *= 400;
+    if (e.ctrlKey) d *= 4;
+    d = Math.max(-240, Math.min(240, d));
+    return Math.exp(d * 0.0008 * ZSENS);
+  }
   cv.addEventListener("wheel", function (e) {
     if (!G) return; e.preventDefault();
-    var p = posOf(e), up2 = e.deltaY > 0;
-    if (p.x > G.pw) { enterManual(); if (!V.yrTo) V.yrTo = V.yr; V.yrTo = Math.max(Math.abs(D.c) * 1e-5, V.yrTo * (up2 ? 1.1 : 0.9)); }
+    var p = posOf(e), f = wheelFactor(e); if (Math.abs(f - 1) < 1e-4) return;
+    if (p.x > G.pw) { enterManual(); if (!V.yrTo) V.yrTo = V.yr; V.yrTo = Math.max(Math.abs(D.c) * 1e-5, V.yrTo * f); }
     else {
       if (!V.barsTo) { V.barsTo = V.bars; V.zAnchor = p.x / G.bw + V.start; V.zPx = p.x; }
-      V.barsTo = Math.max(20, Math.min(400, V.barsTo * (up2 ? 1.1 : 0.91)));
+      V.barsTo = Math.max(20, Math.min(400, V.barsTo * f));
     }
     draw();
   }, { passive: false });
+  (function () { var z = $("zsn"); if (!z) return; z.value = String(ZSENS); if (z.value !== String(ZSENS)) { var o = document.createElement("option"); o.value = String(ZSENS); o.textContent = "Tùy chỉnh (" + ZSENS + ")"; z.appendChild(o); z.value = String(ZSENS); } z.addEventListener("change", function () { var v = parseFloat(z.value); if (v > 0) { ZSENS = v; try { localStorage.setItem("ictZoomSens", String(v)); } catch (e) {} } }); })();
   if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe($("v-chart")); else window.addEventListener("resize", draw);
 
   /* ----- panel ----- */
@@ -5800,6 +5995,7 @@ var DRW = (function () {
 
   function onSub(g) {
     if (g === "keo" && SUB.keo === "mtf") mtShow();
+    if (g === "keo" && SUB.keo === "t2") fpIdle();
     if (g === "bt" && SUB.bt === "mtb") mtbRender();
     if (g === "mkt") { if (SUB.mkt === "news") fetchNews(false); else { renderMovers(); if (Date.now() - MV.t > 60000) { MV.t = Date.now(); loadSymbols().then(renderMovers); } } }
   }
@@ -5868,6 +6064,103 @@ var DRW = (function () {
     h += "<span>LVN</span><span>" + (vp.lvn.length ? vp.lvn.map(fmtP).join(" · ") : "không rõ") + " · vùng giá chạy nhanh, ít cản</span></div>";
     $("vpc").innerHTML = h;
   }
+  /* ---------- Tầng 2: Footprint (từng lệnh khớp Binance) ---------- */
+  var FPS = lsGet("ictFp", { tf: "5m", n: 6, mul: 1 }), FPR = null, FPBUSY = false, FPGEN = 0;
+  function fpFmt(v) { return v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v >= 0.01 ? v.toFixed(3) : v > 0 ? "<.01" : "0"; }
+  async function fpFetchTrades(sym, t0, t1, prog, gen) {
+    var srcs = ["https://fapi.binance.com/fapi/v1/aggTrades", "https://api.binance.com/api/v3/aggTrades", "https://data-api.binance.vision/api/v3/aggTrades"], MAXP = 60, lastErr = "";
+    for (var si = 0; si < srcs.length; si++) {
+      var out = [], from = 0, pages = 0, truncated = false, covered = t0;
+      try {
+        while (pages < MAXP) {
+          if (gen !== FPGEN) return null;
+          var u = srcs[si] + "?symbol=" + encodeURIComponent(sym) + "&limit=1000" + (from ? "&fromId=" + from : "&startTime=" + t0);
+          var r = await fetch(u); if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+          var a = await r.json(); pages++;
+          if (!a.length) break;
+          for (var i = 0; i < a.length; i++) out.push([a[i].T, +a[i].p, +a[i].q, a[i].m ? 1 : 0]);
+          covered = a[a.length - 1].T; from = a[a.length - 1].a + 1;
+          if (prog) prog(pages, covered);
+          if (covered >= t1 || a.length < 1000) break;
+        }
+        if (pages >= MAXP && covered < t1) truncated = true;
+        return { trades: out, src: si === 0 ? "Binance Futures" : "Binance Spot", truncated: truncated, covered: covered };
+      } catch (e2) { lastErr = e2.message || String(e2); if (e2.status === 400) { continue; } }
+    }
+    throw new Error(lastErr || "không lấy được dữ liệu");
+  }
+  function fpIdle(msg) {
+    var el = $("fpc"); if (!el) return;
+    if (FPR && (FPR.sym !== S.sym)) FPR = null;
+    var tfo = ["1m", "3m", "5m", "15m", "30m"].filter(function (k) { return TFMS[k]; });
+    if (isFx()) { el.innerHTML = "<h2>Footprint <span>Tầng 2</span></h2><div class=\"note\">Forex không có dữ liệu từng lệnh khớp. Footprint chỉ chạy với coin có trên Binance.</div>"; return; }
+    var h = "<h2>Footprint <span>mua/bán chủ động theo từng mức giá</span></h2>";
+    h += "<div class=\"fpctl\"><label>Khung nến <select id=\"fptf\">" + tfo.map(function (k) { return "<option" + (k === FPS.tf ? " selected" : "") + ">" + k + "</option>"; }).join("") + "</select></label>";
+    h += "<label>Số nến <select id=\"fpn\">" + [3, 4, 6, 8, 12].map(function (k) { return "<option" + (k === FPS.n ? " selected" : "") + ">" + k + "</option>"; }).join("") + "</select></label>";
+    h += "<label>Bước giá <select id=\"fpm\">" + [["0.5", "mịn"], ["1", "tự động"], ["2", "thô"], ["4", "rất thô"]].map(function (k) { return "<option value=\"" + k[0] + "\"" + (+k[0] === FPS.mul ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>";
+    h += "<button class=\"go\" id=\"fpgo\">" + (FPR ? "TẢI LẠI" : "TẢI FOOTPRINT") + "</button></div>";
+    h += "<div id=\"fpout\">" + (msg || (FPR ? "" : "<div class=\"note\">Bấm nút để tải từng lệnh khớp của " + S.sym + " ở " + FPS.n + " nến " + FPS.tf + " gần nhất. Dữ liệu nặng nên chỉ tải khi ông bấm (tối đa khoảng 60.000 lệnh).</div>")) + "</div>";
+    el.innerHTML = h;
+    $("fptf").addEventListener("change", function () { FPS.tf = this.value; lsSet("ictFp", FPS); });
+    $("fpn").addEventListener("change", function () { FPS.n = +this.value; lsSet("ictFp", FPS); });
+    $("fpm").addEventListener("change", function () { FPS.mul = +this.value; lsSet("ictFp", FPS); if (FPR) fpDraw(); });
+    $("fpgo").addEventListener("click", fpLoad);
+    if (FPR && !msg) fpDraw();
+  }
+  async function fpLoad() {
+    if (FPBUSY) return; if (isFx()) return;
+    var gen = ++FPGEN, ms = TFMS[FPS.tf], now = Date.now(), t0 = Math.floor(now / ms) * ms - (FPS.n - 1) * ms, out = $("fpout"), btn = $("fpgo");
+    FPBUSY = true; if (btn) btn.disabled = true;
+    out.innerHTML = "<div class=\"note\">Đang tải lệnh khớp…</div>";
+    try {
+      var r = await fpFetchTrades(S.sym, t0, now, function (p, cv) { var o2 = $("fpout"); if (o2 && gen === FPGEN) o2.innerHTML = "<div class=\"note\">Đang tải lệnh khớp… trang " + p + " · tới " + new Date(cv).toLocaleTimeString("vi-VN") + "</div>"; }, gen);
+      if (!r) return;
+      FPR = { sym: S.sym, tf: FPS.tf, n: FPS.n, t0: t0, ms: ms, trades: r.trades, src: r.src, truncated: r.truncated, covered: r.covered, at: now };
+      fpDraw();
+    } catch (e) {
+      out.innerHTML = "<div class=\"note\">Không tải được: " + (e.message || e) + ". Mã " + S.sym + " có thể không có trên Binance, hoặc mạng đang chặn Binance.</div>";
+    } finally { FPBUSY = false; var b2 = $("fpgo"); if (b2) { b2.disabled = false; b2.textContent = FPR ? "TẢI LẠI" : "TẢI FOOTPRINT"; } }
+  }
+  function fpDraw() {
+    var out = $("fpout"); if (!out || !FPR) return;
+    if (!FPR.trades.length) { out.innerHTML = "<div class=\"note\">Không có lệnh khớp nào trong khoảng này.</div>"; return; }
+    var o = { t0: FPR.t0, tfMs: FPR.ms, n: FPR.n }, tick = FP.autoTick(FPR.trades, o) * (FPS.mul || 1), res;
+    for (var g = 0; g < 8; g++) { res = FP.build(FPR.trades, { t0: o.t0, tfMs: o.tfMs, n: o.n, tick: tick }); if (res.rowsN <= 70) break; tick *= 2; }
+    var LK = typeof PLK !== "undefined" ? PLK : null, zone = LK && LK.bottom ? { bottom: LK.bottom, top: LK.top } : null;
+    var RH = 15, CW = 104, LW = 64, HD = 24, FT = 44, rows = res.rowsN, W = LW + res.candles.length * CW + 4, H = HD + rows * RH + FT, svg = "", i, j;
+    function yOf(k) { return HD + (res.kmax - k) * RH; }
+    svg += "<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"none\"/>";
+    for (var k = res.kmin; k <= res.kmax; k++) {
+      var py = k * res.tick, inZ = zone && py + res.tick > zone.bottom && py <= zone.top;
+      if (inZ) svg += "<rect x=\"0\" y=\"" + yOf(k) + "\" width=\"" + W + "\" height=\"" + RH + "\" fill=\"rgba(245,183,59,.13)\"/>";
+      if ((res.kmax - k) % 2 === 0) svg += "<text x=\"" + (LW - 6) + "\" y=\"" + (yOf(k) + 11) + "\" text-anchor=\"end\" class=\"fpx\">" + fmtP(py) + "</text>";
+    }
+    res.candles.forEach(function (c, ci) {
+      var x0 = LW + ci * CW, up = c.c !== null && c.c >= c.o;
+      svg += "<text x=\"" + (x0 + CW / 2) + "\" y=\"15\" text-anchor=\"middle\" class=\"fpx\">" + new Date(c.t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "</text>";
+      c.rows.forEach(function (r) {
+        var y = yOf(r.k), tot = r.buy + r.sell, a = Math.min(.55, tot / res.maxCell * .7 + .04), bs = r.buy >= r.sell;
+        svg += "<rect x=\"" + (x0 + 1) + "\" y=\"" + (y + .5) + "\" width=\"" + (CW - 2) + "\" height=\"" + (RH - 1) + "\" rx=\"2\" fill=\"" + (bs ? "rgba(22,199,132," : "rgba(234,57,67,") + a.toFixed(2) + ")\"" + (r.poc ? " stroke=\"#f5b73b\" stroke-width=\"1.2\"" : "") + "/>";
+        svg += "<text x=\"" + (x0 + CW / 2 - 5) + "\" y=\"" + (y + 11) + "\" text-anchor=\"end\" class=\"fpc" + (r.si ? " fps" : "") + "\">" + fpFmt(r.sell) + "</text>";
+        svg += "<text x=\"" + (x0 + CW / 2) + "\" y=\"" + (y + 11) + "\" text-anchor=\"middle\" class=\"fpx\">×</text>";
+        svg += "<text x=\"" + (x0 + CW / 2 + 5) + "\" y=\"" + (y + 11) + "\" text-anchor=\"start\" class=\"fpc" + (r.bi ? " fpb" : "") + "\">" + fpFmt(r.buy) + "</text>";
+      });
+      var fy = HD + rows * RH + 14;
+      svg += "<text x=\"" + (x0 + CW / 2) + "\" y=\"" + fy + "\" text-anchor=\"middle\" class=\"fpd " + (c.delta >= 0 ? "u" : "d") + "\">Δ " + (c.delta >= 0 ? "+" : "") + fpFmt(Math.abs(c.delta)).replace(/^/, c.delta < 0 ? "-" : "") + "</text>";
+      svg += "<text x=\"" + (x0 + CW / 2) + "\" y=\"" + (fy + 15) + "\" text-anchor=\"middle\" class=\"fpx\">KL " + fpFmt(c.vol) + "</text>";
+    });
+    svg += "<text x=\"" + (LW - 6) + "\" y=\"" + (HD + rows * RH + 14) + "\" text-anchor=\"end\" class=\"fpx\">Delta</text>";
+    var h = "<div class=\"fpw\"><svg viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" height=\"" + H + "\" class=\"fpsvg\">" + svg + "</svg></div>";
+    h += "<div class=\"fpleg\"><span>bán × mua (đơn vị " + fpUnit() + ")</span><span class=\"fpb\">xanh đậm = mua chủ động mất cân bằng</span><span class=\"fps\">đỏ đậm = bán chủ động mất cân bằng</span><span>viền vàng = POC của nến</span>" + (zone ? "<span>dải vàng = vùng entry của kèo</span>" : "") + "</div>";
+    var ins = FP.insight(res, zone);
+    h += "<ul class=\"why\">" + ins.map(function (x) { return "<li class=\"" + (x.d > 0 ? "bull" : x.d < 0 ? "bear" : "") + "\">" + x.t + "</li>"; }).join("") + "</ul>";
+    var tmin = Math.round((Date.now() - FPR.at) / 6e4);
+    h += "<div class=\"note\">Nguồn: " + FPR.src + " · " + FPR.trades.length.toLocaleString("vi-VN") + " lệnh khớp · bước giá " + fmtP(res.tick) + " · tải cách đây " + tmin + " phút." + (FPR.truncated ? " <b>Đã chạm giới hạn 60 trang: các nến mới nhất có thể chưa đủ dữ liệu.</b> Hãy giảm số nến hoặc chọn khung nhỏ hơn." : "") + " Mất cân bằng = mua ở giá này ≥ 3 lần bán ở mức ngay dưới (và ngược lại). Footprint chỉ là lớp quan sát tham khảo, chưa được backtest và không nằm trong điểm chấm kèo.</div>";
+    out.innerHTML = h;
+    var w = out.querySelector(".fpw"); if (w) w.scrollLeft = w.scrollWidth;
+  }
+  function fpUnit() { return splitSym(S.sym).b || "coin"; }
+
   function renderOF() {
     var o = A.of;
     if (!o.has) { $("ofc").innerHTML = "<h2>Order Flow</h2><div class=\"note\">Mã này không có dữ liệu mua/bán chủ động (Forex không có). Order flow chỉ chạy với coin Binance.</div>"; return; }
