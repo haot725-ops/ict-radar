@@ -1031,6 +1031,41 @@ html.custbg body[data-tab="chart"] .top .bchip { background: none !important; bo
 html.lightbg body[data-tab="chart"] .top .bchip { filter: none; }
 html.lightbg body[data-tab="chart"] .top .bchip.neu { color: #8a5a00; } html.lightbg body[data-tab="chart"] .top .bchip.bull { color: #0a7a4f; } html.lightbg body[data-tab="chart"] .top .bchip.bear { color: #b3202c; }
 html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
+/* ===== GIAO DIỆN MÁY TÍNH (laptop/PC): chỉ bật khi màn ≥1100px và có chuột. Điện thoại/máy tính bảng giữ nguyên. ===== */
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  #app { max-width: 1760px; display: grid; grid-template-columns: 216px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 0; }
+  .top { grid-column: 2; grid-row: 1; padding-left: 22px; padding-right: 22px; }
+  main { grid-column: 2; grid-row: 2; }
+  /* thanh tab → menu dọc bên trái */
+  .tabs { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 4px; margin: 14px 0 14px 14px; padding: 14px 10px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: none; align-self: stretch; }
+  .tabs::before { content: "ICT RADAR"; display: block; padding: 6px 12px 16px; font-size: 12px; font-weight: 800; letter-spacing: .22em; color: var(--dim); }
+  .tab { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; letter-spacing: 0; cursor: pointer; }
+  .tab svg { width: 20px; height: 20px; flex: none; }
+  .tab:hover:not(.on) { background: rgba(255,255,255,.05); color: var(--fg); }
+  .tab .kdot { position: static; margin-left: auto; }
+  .tab::after { content: attr(data-key); margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .45; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; line-height: 16px; }
+  .tab .kdot:not([hidden]) ~ * { display: none; }
+  /* biểu đồ rộng + bảng kèo bên phải */
+  body[data-tab="chart"] #v-chart { right: 404px; }
+  body[data-tab="chart"] .top { left: 0; right: 404px; }
+  body[data-tab="chart"] #v-sig { display: flex; flex-direction: column; position: absolute; top: 0; left: auto; right: 0; bottom: 0; width: 392px; overflow-y: auto; padding: 4px 14px 18px 6px; gap: 12px; border-left: 1px solid var(--line); animation: none; }
+  body[data-tab="chart"] #v-sig .card.hero { margin-top: 2px; }
+  body[data-tab="chart"] #v-sig .sggrid { grid-template-columns: minmax(0, 1fr); }
+  /* các tab còn lại: giới hạn bề rộng cho dễ đọc, cho phép bôi đen chép số */
+  .view.scroll { padding: 8px 22px 26px; -webkit-user-select: text; user-select: text; }
+  body[data-tab="chart"] #v-sig { -webkit-user-select: text; user-select: text; }
+  #v-mkt.view.scroll.on { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  #v-keo .tgrp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sggrid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  /* thanh cuộn mảnh, con trỏ tay cho phần tử bấm được */
+  .view.scroll, #v-sig { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  button, .sgc, .rrow, .symblk { cursor: pointer; }
+}
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) and (min-width: 1500px) {
+  body[data-tab="chart"] #v-chart { right: 444px; }
+  body[data-tab="chart"] .top { right: 444px; }
+  body[data-tab="chart"] #v-sig { width: 432px; }
+}
 </style>
 </head>
 <body>
@@ -1096,11 +1131,11 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
   </main>
 
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-v="chart"><svg viewBox="0 0 24 24"><path d="M6 4v3M6 17v3M4 7h4v10H4zM18 3v4M18 15v6M16 7h4v8h-4zM12 9v2M12 19v2M10 11h4v8h-4z"/></svg>Biểu đồ</button>
-    <button class="tab" data-v="sig"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tín hiệu</button>
-    <button class="tab" data-v="mkt"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Thị trường</button>
-    <button class="tab" data-v="keo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>ICT<i class="kdot" id="kdot" hidden></i></button>
-    <button class="tab" data-v="bt"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg>Backtest</button>
+    <button class="tab on" data-v="chart" data-key="1" title="Biểu đồ (phím 1)"><svg viewBox="0 0 24 24"><path d="M6 4v3M6 17v3M4 7h4v10H4zM18 3v4M18 15v6M16 7h4v8h-4zM12 9v2M12 19v2M10 11h4v8h-4z"/></svg>Biểu đồ</button>
+    <button class="tab" data-v="sig" data-key="2" title="Tín hiệu (phím 2)"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tín hiệu</button>
+    <button class="tab" data-v="mkt" data-key="3" title="Thị trường (phím 3)"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Thị trường</button>
+    <button class="tab" data-v="keo" data-key="4" title="ICT (phím 4)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>ICT<i class="kdot" id="kdot" hidden></i></button>
+    <button class="tab" data-v="bt" data-key="5" title="Backtest (phím 5)"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg>Backtest</button>
   </nav>
 </div>
 
@@ -3057,7 +3092,7 @@ var DRW = (function () {
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0 };
-  var VER = "2026-12-07.78";
+  var VER = "2026-12-09.79";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
   (function () { var tz = document.getElementById("tzm"); if (tz) { tz.value = lsGet("ictTz", "local"); tz.addEventListener("change", function () { TZL = tz.value; lsSet("ictTz", TZL); if (typeof draw === "function") draw(); }); } })();
@@ -3381,12 +3416,24 @@ var DRW = (function () {
   $("autoBtn").addEventListener("click", function () { V.auto = true; syncAuto(); draw(); });
   $("biasChip").addEventListener("click", function () { setTab("keo", "bias"); });
   Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) { b.addEventListener("click", function () { setTab(b.dataset.v, null, true); }); });
+  /* máy tính: màn ≥1100px có chuột → hiện bảng kèo cạnh biểu đồ + phím tắt 1-5 đổi tab */
+  var DESKMQ = window.matchMedia ? window.matchMedia("(min-width: 1100px) and (hover: hover) and (pointer: fine)") : null;
+  function isDesk() { return !!(DESKMQ && DESKMQ.matches); }
+  setTimeout(function () { if (isDesk() && tab === "chart") { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }, 700);
+  try { DESKMQ && DESKMQ.addEventListener("change", function () { if (tab === "chart" && isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } requestAnimationFrame(draw); }); } catch (e) {}
+  document.addEventListener("keydown", function (e) {
+    if (!isDesk() || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tg = t && t.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || (t && t.isContentEditable)) return;
+    var i = "12345".indexOf(e.key); if (i < 0 || e.key.length !== 1) return;
+    var ovl = ["sheet", "pk", "dlg", "sg"].some(function (id) { var el = $(id); return el && !el.hidden; }); if (ovl) return;
+    setTab(["chart", "sig", "mkt", "keo", "bt"][i], null, true);
+  });
   function setTab(v, sub, user) {
     tab = v; document.body.setAttribute("data-tab", v); if (sub && GR[v]) SUB[v] = sub; saveState();
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) { b.className = "tab" + (b.dataset.v === v ? " on" : ""); });
     ["chart", "sig", "mkt", "keo", "bt"].forEach(function (k) { var el = $("v-" + k); el.className = "view" + (k !== "chart" ? " scroll" : "") + (k === v ? " on" : ""); });
     if (GR[v]) applySub(v);
-    if (v === "chart") { syncSigChip(); requestAnimationFrame(draw); }
+    if (v === "chart") { syncSigChip(); requestAnimationFrame(draw); if (isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }
     if (v === "mkt") onSub("mkt");
     if (v === "keo" || v === "bt") onSub(v);
     if (v === "sig") { SCE = true; sigLoad(); renderBtcCard(); btcRefresh(true); renderSig(); sigAutoChk(); setTimeout(function () { sigKRefresh(false); recRefresh(true); }, 300); }
