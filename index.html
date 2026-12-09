@@ -2003,7 +2003,9 @@ var MTF = (function () {
     fvgBig: { gap: 0.35, ratio: 0.55 },                       /* H4 trở lên; M15/M5 dùng bộ lọc chặt sẵn có của core */
     mss: { big: 0.80, small: 0.90 },                          /* thân nến đẩy tối thiểu (x ATR) */
     cisd: { dojiBody: 0.10, maxLook: 12, longChain: 8, minChain: 2 },
+    /* Tầng chính giữ chặt; fallback chỉ mở rộng khi không có sweep và vẫn phải nằm trong POI H4. */
     sweep: { maxReclaim: 3, minAtr: 0.05, maxAtr: 1.5 },
+    sweepFallback: { enabled: true, nM15: 12, maxReclaim: 4, maxAtr: 2.0 },
     avwap: { k: 2, tol: 0.10 },
     oi: { win: 6, minPts: 40, zHist: 288, zNeg: 1.0, zFlat: 0.5, farAtr: 1.5, conflictKill: true },
     /* Live balanced: vẫn loại vùng Premium/Discount cực đoan, nhưng cho phép biên 60–65% và 35–40% đi tiếp để không bỏ quá nhiều setup. */
@@ -2314,10 +2316,18 @@ var MTF = (function () {
     if (!zones.length) return stop(sig, "h4", "NO_POI", "H4 không có POI " + (d === 1 ? "mua" : "bán") + " còn hiệu lực");
     var atr4 = A4.atr[h4.length - 1];
 
-    /* 3. M15: Sweep (reclaim <= 3 nến) tại POI H4 + MSS/CISD, trong 6 nến gần nhất */
+    /* 3. M15: tầng chính 3/6; fallback 4/12/2 ATR chỉ khi sweep mở rộng nằm trong POI H4 */
     var n15 = c15.length, A15 = cached(cache, sym + "|m15|" + lastOf(c15).t, function () { return lean(c15, TFMS.m15, L.m15); });
     var pool = levelPool(c15, A15, L.m15), minB = n15 - cfg.chain.nM15;
     var sw = sweepsMR(c15, A15.atr, pool, cfg, minB).filter(function (s) { return s.dir === d; });
+    if (!sw.length && cfg.sweepFallback && cfg.sweepFallback.enabled) {
+      var FB = cfg.sweepFallback, fb = merge(clone(cfg), { sweep: { maxReclaim: FB.maxReclaim, maxAtr: FB.maxAtr }, chain: { nM15: FB.nM15 } });
+      var fbMinB = n15 - FB.nM15;
+      sw = sweepsMR(c15, A15.atr, pool, fb, fbMinB).filter(function (s) {
+        return s.dir === d && !!poiHit(zones, s.ext, atr4, fb);
+      });
+      if (sw.length) minB = fbMinB;
+    }
     if (!sw.length) return stop(sig, "m15", "NO_SWEEP", "M15 chưa có sweep " + (d === 1 ? "SSL" : "BSL") + " reclaim trong " + cfg.chain.nM15 + " nến");
     var swAt = null, poi = null;
     sw.sort(function (a, b) { return b.ri - a.ri; }).forEach(function (s) { if (swAt) return; var z = poiHit(zones, s.ext, atr4, cfg); if (z) { swAt = s; poi = z; } });
