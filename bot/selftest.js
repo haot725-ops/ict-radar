@@ -95,7 +95,7 @@ const atrFlat = (n, a) => Array(n).fill(a);
 {
   const tk = [{ symbol: "BTCUSDT", quoteVolume: 5e9, change24h: 1 }, { symbol: "USDCUSDT", quoteVolume: 9e9, change24h: 0 }, { symbol: "TINYUSDT", quoteVolume: 2e7, change24h: 40 }, { symbol: "XYZUSDT", quoteVolume: 3.1e7, change24h: 12 }, { symbol: "ETHUSDC", quoteVolume: 9e9, change24h: 1 }];
   const u = M.universePick(tk, cfg).map(x => x.symbol).sort().join(",");
-  t("universe: bỏ stable, bỏ < 30M, bỏ cặp không USDT", u === "BTCUSDT,XYZUSDT", u);
+  t("universe: bỏ stable, bỏ < 10M, bỏ cặp không USDT", u === "BTCUSDT,TINYUSDT,XYZUSDT", u);
   t("spread: chỉ loại khi vượt CẢ HAI ngưỡng", M.spreadTooWide(100, 100.2, 5, cfg) === false && M.spreadTooWide(100, 100.2, 0.1, cfg) === true);
   t("spread nhỏ không bị loại", M.spreadTooWide(100, 100.01, 0.01, cfg) === false);
 }

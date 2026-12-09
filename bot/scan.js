@@ -48,18 +48,19 @@ async function callAI(sig) {
   const events = loadEvents(), reasons = {}, bump = c => { reasons[c] = (reasons[c] || 0) + 1; };
   log("ICT scan · lõi " + S.__VER + " · " + new Date(NOW).toISOString() + (DRY ? " · DRY" : "") + (MOCK ? " · MOCK" : "") + " · sự kiện " + events.length);
 
-  /* 1. Universe */
+  /* 1. Universe: mặc định chỉ lấy crypto futures; --symbols/SCAN_SYMBOLS vẫn là lựa chọn thủ công của người dùng */
   const tickers = await src.tickers(), tmap = {}; tickers.forEach(t => { tmap[t.symbol] = t; });
+  let contracts = null;
+  try { contracts = await src.contracts(); } catch (e) { log("Không lấy được metadata RWA, giữ universe ticker và ghi cảnh báo: " + e.message); }
+  const autoTickers = contracts ? tickers.filter(t => !(contracts[t.symbol] && contracts[t.symbol].isRwa)) : tickers;
   const symArg = val("--symbols") || (process.env.SCAN_SYMBOLS || "").trim();
-  let picks = symArg ? symArg.split(",").map(x => x.trim().toUpperCase()).map(x => tmap[x]).filter(Boolean) : M.universePick(tickers, cfg);
+  let picks = symArg ? symArg.split(",").map(x => x.trim().toUpperCase()).map(x => tmap[x]).filter(Boolean) : M.universePick(autoTickers, cfg);
   if (!picks.length) { log("Universe rỗng (volume < " + cfg.universe.minVol / 1e6 + "M USDT hoặc API lỗi)."); }
   const syms = picks.map(t => t.symbol); if (!syms.includes("BTCUSDT") && tmap.BTCUSDT) syms.unshift("BTCUSDT");
   syms.sort((a, b) => (a === "BTCUSDT" ? -1 : b === "BTCUSDT" ? 1 : 0));
   log("Universe: " + syms.length + " cặp");
-  try { /* chỉ để GHI LOG, không đổi danh sách quét: liệt kê cặp và đánh dấu cặp RWA (cổ phiếu/hàng hoá token hoá) */
-    const ct = await src.contracts(), rw = syms.filter(x => ct[x] && ct[x].isRwa);
-    log("Danh sách quét: " + syms.join(",")); log("Trong đó RWA (không phải crypto thuần): " + (rw.length ? rw.length + " cặp — " + rw.join(",") : "không có"));
-  } catch (e) { log("Không lấy được metadata RWA: " + e.message); }
+  const rw = contracts ? syms.filter(x => contracts[x] && contracts[x].isRwa) : [];
+  log("Danh sách quét: " + syms.join(",")); log("Trong đó RWA (không phải crypto thuần): " + (rw.length ? rw.length + " cặp — " + rw.join(",") : "không có"));
 
   /* 2. Log OI live của Bitget (mỗi lần quét): chỉ để đối chiếu/backtest sau này và làm dự phòng, KHÔNG nối với OI của sàn khác */
   syms.forEach(s => { const t = tmap[s]; if (t && t.oi > 0) state.oi[s] = M.oiLogAppend(state.oi[s], NOW, t.oi, 700); });

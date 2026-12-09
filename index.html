@@ -2006,14 +2006,16 @@ var MTF = (function () {
     sweep: { maxReclaim: 3, minAtr: 0.05, maxAtr: 1.5 },
     avwap: { k: 2, tol: 0.10 },
     oi: { win: 6, minPts: 40, zHist: 288, zNeg: 1.0, zFlat: 0.5, farAtr: 1.5, conflictKill: true },
-    d1: { eqLo: 0.40, eqHi: 0.60, room: 0.25, ratio: 0.80, pdVeto: true, structWins: false },
+    /* Live balanced: vẫn loại vùng Premium/Discount cực đoan, nhưng cho phép biên 60–65% và 35–40% đi tiếp để không bỏ quá nhiều setup. */
+    d1: { eqLo: 0.40, eqHi: 0.60, pdVetoLo: 0.35, pdVetoHi: 0.65, room: 0.25, ratio: 0.80, pdVeto: true, structWins: false },
     chain: { nM15: 6, nM5: 8, nM1: 15, useM1: false, m5From: "close" },
     poi: { atrH4: 0.50 },
     entry: { fvgMode: "ce", obMode: "edge", slBuf: 0.35, rrMin: 2.0, ttlMin: 60, minRiskAtr: 0.2, minRiskPct: 0.25 },
     check: { atr: 0.50 },
     score: { A: 6, B: 4, minGrade: "B", btcPenalty: -2 },
     alerts: { total: 3, perSide: 2 },
-    universe: { minVol: 3e7, spreadPct: 0.05, spreadAtr: 0.15, top: 40, minD1: 30, minH4: 60, minM15: 150, minM5: 300 },
+    /* Live balanced: 10M USDT/24h giữ thanh khoản tối thiểu nhưng không bó universe còn vài mã. */
+    universe: { minVol: 1e7, spreadPct: 0.05, spreadAtr: 0.15, top: 40, minD1: 30, minH4: 60, minM15: 150, minM5: 300 },
     blackout: { fundingMin: 5, fundingMode: "warn", eventMode: "block", eventPre: 15, eventPost: 45 },
     dedup: { bucketAtr: 0.25 },
     bt: { step: 3, window: { d1: 150, h4: 300, m15: 500, m5: 600 }, makerFee: 0.0002, takerFee: 0.0006, fundingRate: 0.0001,
@@ -2245,7 +2247,8 @@ var MTF = (function () {
     if (R.dir === 0) { R.why.push(conflict ? "cấu trúc và DOL ngược nhau" : "chưa đủ điểm D1"); return R; }
     if (R.pct === null) { R.code = "DATA_INSUFFICIENT"; R.why.push("không dựng được range D1"); return R; }
     if (R.pct >= K.eqLo && R.pct <= K.eqHi) { R.code = "PRICE_IN_EQUILIBRIUM"; R.why.push("giá ở vùng 40–60% range D1"); return R; }
-    if (K.pdVeto !== false && ((R.dir === 1 && R.pct > K.eqHi) || (R.dir === -1 && R.pct < K.eqLo))) { R.code = "PD_VETO"; R.why.push(R.dir === 1 ? "Bias tăng nhưng giá ở Premium: chờ hồi về Discount" : "Bias giảm nhưng giá ở Discount: chờ hồi lên Premium"); return R; }
+    var vetoLo = K.pdVetoLo != null ? K.pdVetoLo : K.eqLo, vetoHi = K.pdVetoHi != null ? K.pdVetoHi : K.eqHi;
+    if (K.pdVeto !== false && ((R.dir === 1 && R.pct > vetoHi) || (R.dir === -1 && R.pct < vetoLo))) { R.code = "PD_VETO"; R.why.push(R.dir === 1 ? "Bias tăng nhưng giá ở Premium cực đoan: chờ hồi về Discount" : "Bias giảm nhưng giá ở Discount cực đoan: chờ hồi lên Premium"); return R; }
     return R;
   }
 
