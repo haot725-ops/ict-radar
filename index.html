@@ -2008,10 +2008,12 @@ var MTF = (function () {
     sweepFallback: { enabled: true, nM15: 12, maxReclaim: 4, maxAtr: 2.0 },
     avwap: { k: 2, tol: 0.10 },
     oi: { win: 6, minPts: 40, zHist: 288, zNeg: 1.0, zFlat: 0.5, farAtr: 1.5, conflictKill: true },
-    /* Live balanced: vẫn loại vùng Premium/Discount cực đoan, nhưng cho phép biên 60–65% và 35–40% đi tiếp để không bỏ quá nhiều setup. */
-    d1: { eqLo: 0.40, eqHi: 0.60, pdVetoLo: 0.35, pdVetoHi: 0.65, room: 0.25, ratio: 0.80, pdVeto: true, structWins: false },
+    /* Intraday: D1 chỉ định hướng; vị trí Premium/Discount dùng range H4 của POI. */
+    d1: { eqLo: 0.40, eqHi: 0.60, pdVetoLo: 0.35, pdVetoHi: 0.65, eqGate: false, room: 0.25, ratio: 0.80, pdVeto: false, structWins: false },
     chain: { nM15: 6, nM5: 8, nM1: 15, useM1: false, m5From: "close" },
+    /* POI Long ở Discount H4 (≤55%), POI Short ở Premium H4 (≥45%). */
     poi: { atrH4: 0.50 },
+    h4pd: { on: true, lookback: 60, eq: 0.55 },
     entry: { fvgMode: "ce", obMode: "edge", slBuf: 0.35, rrMin: 2.0, ttlMin: 60, minRiskAtr: 0.2, minRiskPct: 0.25 },
     check: { atr: 0.50 },
     score: { A: 6, B: 4, minGrade: "B", btcPenalty: -2 },
@@ -2248,7 +2250,7 @@ var MTF = (function () {
     if (R.dir === 0 && K.structWins && conflict) { R.dir = R.s > 0 ? 1 : -1; R.bias = R.dir === 1 ? "BULLISH" : "BEARISH"; R.code = "OK"; R.why.push("cấu trúc D1 thắng khi xung đột DOL (chế độ thử)"); }
     if (R.dir === 0) { R.why.push(conflict ? "cấu trúc và DOL ngược nhau" : "chưa đủ điểm D1"); return R; }
     if (R.pct === null) { R.code = "DATA_INSUFFICIENT"; R.why.push("không dựng được range D1"); return R; }
-    if (R.pct >= K.eqLo && R.pct <= K.eqHi) { R.code = "PRICE_IN_EQUILIBRIUM"; R.why.push("giá ở vùng 40–60% range D1"); return R; }
+    if (K.eqGate !== false && R.pct >= K.eqLo && R.pct <= K.eqHi) { R.code = "PRICE_IN_EQUILIBRIUM"; R.why.push("giá ở vùng 40–60% range D1"); return R; }
     var vetoLo = K.pdVetoLo != null ? K.pdVetoLo : K.eqLo, vetoHi = K.pdVetoHi != null ? K.pdVetoHi : K.eqHi;
     if (K.pdVeto !== false && ((R.dir === 1 && R.pct > vetoHi) || (R.dir === -1 && R.pct < vetoLo))) { R.code = "PD_VETO"; R.why.push(R.dir === 1 ? "Bias tăng nhưng giá ở Premium cực đoan: chờ hồi về Discount" : "Bias giảm nhưng giá ở Discount cực đoan: chờ hồi lên Premium"); return R; }
     return R;
@@ -2294,6 +2296,13 @@ var MTF = (function () {
     return out;
   }
 
+  /* Vị trí POI trong range H4 intraday: 0 = đáy, 1 = đỉnh. */
+  function h4pdPos(h4, top, bottom, lookback) {
+    var n = Math.min(h4.length, lookback), hh = -Infinity, hl = Infinity, i;
+    for (i = h4.length - n; i < h4.length; i++) { if (h4[i].h > hh) hh = h4[i].h; if (h4[i].l < hl) hl = h4[i].l; }
+    var r = hh - hl; return { pos: r > 0 ? ((top + bottom) / 2 - hl) / r : 0.5, hi: hh, lo: hl };
+  }
+
   /* ---------- Bộ gộp đa khung ---------- */
   function evaluate(inp, cfgIn) {
     var cfg = cfgIn || CFG, now = inp.nowMs, sym = inp.symbol, sig = mkSig(sym, now), U = cfg.universe, cache = inp.cache, ctx = sig.ctx, L = cfg.swing;
@@ -2332,6 +2341,9 @@ var MTF = (function () {
     var swAt = null, poi = null;
     sw.sort(function (a, b) { return b.ri - a.ri; }).forEach(function (s) { if (swAt) return; var z = poiHit(zones, s.ext, atr4, cfg); if (z) { swAt = s; poi = z; } });
     if (!swAt) return stop(sig, "m15", "NO_POI", "Sweep M15 không nằm trong/sát POI H4");
+    var hp4 = cfg.h4pd || { on: false, lookback: 60, eq: 0.5 }, pdz = h4pdPos(h4, poi.top, poi.bottom, hp4.lookback);
+    ctx.h4pd = { pos: +pdz.pos.toFixed(3), hi: pdz.hi, lo: pdz.lo };
+    if (hp4.on && (d === 1 ? pdz.pos > hp4.eq : pdz.pos < 1 - hp4.eq)) return stop(sig, "h4", "H4_PD_VETO", "POI H4 ở " + (pdz.pos * 100).toFixed(0) + "% biên độ: " + (d === 1 ? "Long cần Discount H4 ≤" + (hp4.eq * 100) + "%" : "Short cần Premium H4 ≥" + ((1 - hp4.eq) * 100) + "%"));
     var shifts = mssList(c15, A15, false, d, Math.max(swAt.i, minB), cfg).concat(cisdFind(c15, A15.atr, d, Math.max(swAt.i, minB), cfg)).filter(function (s) { return s.i >= swAt.i; });
     shifts.sort(function (a, b) { return a.i - b.i; });
     if (!shifts.length) return stop(sig, "m15", "NO_SHIFT", "Chưa có MSS/CISD M15 sau sweep");
@@ -2481,7 +2493,7 @@ var MTF = (function () {
   }
 
   /* ---------- JSON schema + AI chỉ điền ai_score / ai_commentary ---------- */
-  var REASONS = ["OK", "D1_BIAS_NEUTRAL_OR_CONFLICT", "PRICE_IN_EQUILIBRIUM", "NO_POI", "STALE_OR_OUT_OF_ORDER_MTF_CHAIN", "OI_CONFLICT", "RR_BELOW_MIN", "SPREAD_TOO_WIDE", "DATA_INSUFFICIENT", "GRADE_BELOW_MIN", "EXPIRED",
+  var REASONS = ["OK", "D1_BIAS_NEUTRAL_OR_CONFLICT", "PRICE_IN_EQUILIBRIUM", "NO_POI", "H4_PD_VETO", "STALE_OR_OUT_OF_ORDER_MTF_CHAIN", "OI_CONFLICT", "RR_BELOW_MIN", "SPREAD_TOO_WIDE", "DATA_INSUFFICIENT", "GRADE_BELOW_MIN", "EXPIRED",
     "PD_VETO", "NO_SWEEP", "NO_SHIFT", "NO_SETUP", "EVENT_BLACKOUT", "ALERT_LIMIT"];
   var STATUSES = ["PENDING_LIMIT", "POSSIBLY_FILLED", "NO_TRADE", "EXPIRED"];
   function toSchema(s) {
@@ -2649,7 +2661,7 @@ var MTF = (function () {
     return L.join("\n");
   }
 
-  return { CFG: CFG, PROFILES: PROFILES, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR,
+  return { CFG: CFG, PROFILES: PROFILES, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR, h4pdPos: h4pdPos,
     avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiValidate: oiValidate, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
     priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
     REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
@@ -5686,7 +5698,7 @@ var DRW = (function () {
   }
   /* ---------- Đa khung D1 → H4 → M15 → M5 (lõi MTF v4.2, dùng chung với bot Telegram) ---------- */
   var MT = { busy: false, cache: {}, last: null, ev: null, bt: null, btRun: false };
-  var MTR = { OK: "Đạt đủ cổng", D1_BIAS_NEUTRAL_OR_CONFLICT: "D1 chưa rõ hướng hoặc các yếu tố xung đột", PRICE_IN_EQUILIBRIUM: "Giá đang lưng chừng range D1 (40–60%)", PD_VETO: "Bias đã rõ nhưng giá ở vùng bất lợi, chờ hồi", NO_POI: "Chưa có POI H4 hoặc sweep M15 không nằm ở POI", NO_SWEEP: "M15 chưa quét thanh khoản", NO_SHIFT: "M15 chưa có MSS/CISD sau sweep", NO_SETUP: "Chưa có điểm vào M5 hợp lệ", STALE_OR_OUT_OF_ORDER_MTF_CHAIN: "Chuỗi đa khung quá hạn hoặc sai thứ tự", RR_BELOW_MIN: "Không có mục tiêu đạt R:R tối thiểu", OI_CONFLICT: "OI mâu thuẫn với hướng giá", SPREAD_TOO_WIDE: "Spread quá rộng", DATA_INSUFFICIENT: "Thiếu dữ liệu nến", GRADE_BELOW_MIN: "Có kèo nhưng hạng thấp (C) nên không báo", EXPIRED: "Setup đã hết hạn", EVENT_BLACKOUT: "Đang sát tin lớn / giờ chặn" };
+  var MTR = { OK: "Đạt đủ cổng", D1_BIAS_NEUTRAL_OR_CONFLICT: "D1 chưa rõ hướng hoặc các yếu tố xung đột", PRICE_IN_EQUILIBRIUM: "D1 chỉ dùng làm bias, không còn chặn equilibrium", PD_VETO: "D1 bias không dùng PD làm cổng live", H4_PD_VETO: "POI H4 đang sai phía Premium/Discount theo hướng lệnh", NO_POI: "Chưa có POI H4 hoặc sweep M15 không nằm ở POI", NO_SWEEP: "M15 chưa quét thanh khoản", NO_SHIFT: "M15 chưa có MSS/CISD sau sweep", NO_SETUP: "Chưa có điểm vào M5 hợp lệ", STALE_OR_OUT_OF_ORDER_MTF_CHAIN: "Chuỗi đa khung quá hạn hoặc sai thứ tự", RR_BELOW_MIN: "Không có mục tiêu đạt R:R tối thiểu", OI_CONFLICT: "OI mâu thuẫn với hướng giá", SPREAD_TOO_WIDE: "Spread quá rộng", DATA_INSUFFICIENT: "Thiếu dữ liệu nến", GRADE_BELOW_MIN: "Có kèo nhưng hạng thấp (C) nên không báo", EXPIRED: "Setup đã hết hạn", EVENT_BLACKOUT: "Đang sát tin lớn / giờ chặn" };
   var MTP = { fvgOb: "FVG trùng OB", keySweep: "Sweep trúng mức thanh khoản chính", avwap: "AVWAP thuận", oi: "OI đồng thuận", killzone: "Đúng Killzone", btc: "Thuận Bias BTC D1", rr3: "R:R ≥ 3", misc: "Hợp lưu cấu trúc phụ" };
   function mtEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   async function mtLoad(sym, n) {
