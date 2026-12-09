@@ -1,0 +1,120 @@
+name: Binance Vision History to R2
+
+# Chạy thủ công theo batch. Không sửa backtest.yml và không chạy backtest nhiều năm.
+# Nếu chưa tạo R2 secrets, workflow vẫn tạo artifact để kiểm tra; bước upload sẽ được bỏ qua.
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Danh sách mã, cách nhau bằng dấu phẩy; nên chia 8-9 mã mỗi batch"
+        required: false
+        default: ""
+      from:
+        description: "Ngày bắt đầu UTC, inclusive"
+        required: true
+        default: "2022-01-01"
+      to:
+        description: "Ngày kết thúc UTC, inclusive"
+        required: true
+        default: "2024-10-31"
+      workers:
+        description: "Số lượt tải song song, 1-6"
+        required: false
+        default: "3"
+      upload_r2:
+        description: "1 = upload dữ liệu lên R2 (cần 4 GitHub Secrets R2_*)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Self-test loader và R2 adapter
+        run: |
+          node bot/selftest_visiondata.js
+          node --check bot/r2data.js
+
+      - name: Tải Binance Vision 5m và dựng D1 16:00 UTC
+        env:
+          VISION_SYMBOLS: ${{ inputs.symbols }}
+          VISION_FROM: ${{ inputs.from }}
+          VISION_TO: ${{ inputs.to }}
+          VISION_WORKERS: ${{ inputs.workers }}
+          VISION_OUT: visiondata
+        run: node bot/visiondata.js
+
+      - name: Kiểm tra manifest và file backtest
+        run: |
+          test -s visiondata-manifest.json
+          count=$(find visiondata -maxdepth 1 -name '*.json.gz' | wc -l)
+          echo "Số file cache: $count"
+          test "$count" -gt 0
+          node - <<'NODE'
+          const fs = require('fs'), zlib = require('zlib'), path = require('path');
+          const m = JSON.parse(fs.readFileSync('visiondata-manifest.json'));
+          if (m.d1Rule !== '16:00 UTC; exactly 288 consecutive 5m bars; incomplete days dropped') throw new Error('Sai quy tắc D1');
+          const files = fs.readdirSync('visiondata').filter(x => x.endsWith('.json.gz'));
+          for (const f of files) {
+            const j = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join('visiondata', f))));
+            for (const k of ['d1','h4','m15','m5']) if (!Array.isArray(j[k])) throw new Error(`${f}: thiếu ${k}`);
+            if (j.m5.length < 1000 || j.d1.length < 30) throw new Error(`${f}: thiếu dữ liệu tối thiểu`);
+            if (j.d1.some(x => new Date(x.t).getUTCHours() !== 16 || new Date(x.t).getUTCMinutes() !== 0)) throw new Error(`${f}: D1 không mở lúc 16:00 UTC`);
+          }
+          console.log(`Đã xác minh ${files.length} file tương thích BT_DATA_DIR`);
+          NODE
+
+      - name: Kiểm tra cấu hình R2
+        id: r2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if [ -n "$R2_ACCOUNT_ID" ] && [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] && [ -n "$R2_BUCKET" ]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cài rclone
+        if: ${{ inputs.upload_r2 == '1' && steps.r2.outputs.configured == 'true' }}
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Upload cache lên Cloudflare R2
+        if: ${{ inputs.upload_r2 == '1' && steps.r2.outputs.configured == 'true' }}
+        env:
+          R2_REMOTE: r2:${{ secrets.R2_BUCKET }}/ict-radar/vision
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          RCLONE_CONFIG_R2_REGION: auto
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+        run: node bot/r2data.js upload visiondata visiondata-manifest.json
+
+      - name: Ghi chú nếu chưa cấu hình R2
+        if: ${{ inputs.upload_r2 == '1' && steps.r2.outputs.configured != 'true' }}
+        run: echo 'Bỏ qua upload R2 vì chưa đủ GitHub Secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifact tạm
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binance-vision-data-${{ github.run_id }}
+          path: |
+            visiondata
+            visiondata-manifest.json
+          if-no-files-found: warn
+          retention-days: 14
