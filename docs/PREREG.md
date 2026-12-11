@@ -1,14 +1,14 @@
 # Pre-registration: kiểm tra chiến lược ICT Radar
 
-**Phiên bản 1.0 — đăng ký 2026-12-08.** Các định nghĩa và ngưỡng dưới đây được đóng băng tại ngày đăng ký. Không điều chỉnh chúng theo kết quả của những giai đoạn đã xem.
+**Phiên bản 1.1 — đề xuất ngày 2026-12-09, chưa được chấp nhận.** Tài liệu này là đề xuất để review trên một PR riêng. Việc thêm H0 không tự động biến dữ liệu lịch sử thành blind holdout và không cho phép thay đổi hồ sơ, exit, chi phí hoặc tiêu chí sau khi đã xem kết quả.
 
 ## Thiết lập đóng băng
 
-Dùng nguyên cấu hình `loose = {d1:{eqLo:.45,eqHi:.55,pdVeto:false,structWins:true}}`, logic exit gốc đang có trong bot, phí maker 0.02%, phí taker 0.06%, funding 0.01% và `maxHoldBars = 288`. Khóa lõi chiến lược tại commit `006ac67c00ef48ce3bec333ded4f71190b964885`; mọi sửa đổi logic trước khi chạy nhiều năm đều cần phiên bản prereg mới. Không đổi tham số, exit, chi phí hay thời gian giữ lệnh đã đăng ký. Ghi nhận sai lệch vận hành, không thay chúng bằng thiết lập mới.
+Dùng nguyên cấu hình `loose = {d1:{eqLo:.45,eqHi:.55,pdVeto:false,structWins:true}}`, logic exit gốc đang có trong bot, phí maker 0.02%, phí taker 0.06%, funding 0.01% và `maxHoldBars = 288`. Khóa lõi chiến lược tại commit `006ac67c00ef48ce3bec333ded4f71190b964885`; mọi sửa đổi logic trước khi chạy đánh giá mới đều cần phiên bản prereg mới. Không đổi tham số, exit, chi phí hay thời gian giữ lệnh đã đăng ký. Ghi nhận sai lệch vận hành, không thay chúng bằng thiết lập mới.
 
 ## Universe và dữ liệu lịch sử
 
-Universe cố định gồm đúng 35 cặp từ `bot/symbols35.txt`:
+Universe chính cố định gồm đúng 35 cặp từ `bot/symbols35.txt`:
 
 - BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, HYPEUSDT
 - PEPEUSDT, NEARUSDT, ENAUSDT, DOGEUSDT, ADAUSDT
@@ -18,27 +18,47 @@ Universe cố định gồm đúng 35 cặp từ `bot/symbols35.txt`:
 - RENDERUSDT, INJUSDT, HBARUSDT, FETUSDT, TRXUSDT
 - ATOMUSDT, DOTUSDT, OPUSDT, JUPUSDT, CRVUSDT
 
-Với từng mã trong danh sách khóa, chỉ tính từ listing chính thức và sau khi đủ warm-up dữ liệu; không tạo nến/giao dịch trước đó. Nếu bị delist, giữ mã đến thời điểm delist, không thay bằng mã khác; vị thế còn mở phải đóng tại mức giá cuối hợp lệ, ghi rõ đây là xử lý delisting. Mã niêm yết muộn chỉ đủ điều kiện từ ngày listing cộng warm-up. Mã delist ngoài danh sách 35 không tự ý thêm vào primary run; chỉ đưa vào sensitivity run nếu trước khi tải dữ liệu đã đóng băng được manifest gồm mọi USDT perpetual từng hoạt động trong kỳ, kể cả delisted, theo lịch listing/delisting chính thức. Lưu manifest và checksum. Nếu không có manifest đầy đủ thì survivorship bias còn nguyên; chỉ kết luận cho bộ 35 mã, không khái quát toàn thị trường.
+Với từng mã trong danh sách khóa, chỉ tính từ listing chính thức và sau khi đủ warm-up dữ liệu; không tạo nến/giao dịch trước đó. Nếu bị delist, giữ mã đến thời điểm delist; vị thế còn mở phải đóng tại mức giá cuối hợp lệ và ghi rõ đây là xử lý delisting. Mã niêm yết muộn chỉ đủ điều kiện từ ngày listing cộng warm-up.
 
-Dữ liệu lịch sử từ lần hợp lệ đầu tiên của từng cặp đến hết 2026-12-07 là **dev/exploratory**, không phải blind holdout. Run #23 (2024–2026) và run #21 (365 ngày 2025–2026) đã được phân tích. PR #3 hiện đang mở; provenance đề xuất tại đó có thể ghi nguồn, snapshot và thời điểm fetch, nhưng không xác nhận rằng người dùng chưa xem dữ liệu. Trạng thái con người đã xem các ngày khác không được chứng minh. Vì vậy không gọi bất kỳ giai đoạn lịch sử nào là “chưa từng nhìn”. Ngày 2022–2024, nếu có trong dữ liệu, cũng chỉ được xếp exploratory/dev.
+D1 phải dùng ranh giới mở nến **16:00 UTC**, cùng quy ước dữ liệu Bitget production. D1 được dựng từ nến 5m với đúng 288 nến 5m liên tiếp trong mỗi ngày; thiếu bất kỳ nến nào thì bỏ ngày D1 đó, không forward-fill. Không dùng nến 1d 00:00 UTC của Binance cho tín hiệu hoặc để trộn vào chuỗi D1 này. Lý do: nếu dùng ranh giới 00:00 UTC, ngày D1 không cùng kỳ với dữ liệu production và có thể làm thay đổi cấu trúc D1, bias và tín hiệu đa khung.
 
-**Split cố định:** dev là toàn bộ lịch sử hợp lệ đến hết 2026-12-07. Holdout là paper OOS prospective bắt đầu 2026-12-09 00:00 UTC; ngày đăng ký 2026-12-08 không thuộc holdout. Các quan sát paper phát sinh sau mốc này có thể được gọi unseen. Dữ liệu lịch sử chỉ được gọi unseen nếu test set được khóa/quarantine và quyền truy cập được xác nhận; nếu không, báo cáo descriptive, không tuyên bố blind. Không dùng kết quả holdout để thay đổi thiết lập hay ngưỡng.
+### H0 — holdout lịch sử một lần, tiền-đăng-ký
 
-## Tiêu chí PASS/FAIL
+H0 được đề xuất là đoạn **2022-01-01 đến 2024-10-31 UTC**, sử dụng các file lịch sử Binance Vision đã tải và kiểm tra checksum. Đây là một holdout lịch sử một lần để bổ sung bằng chứng ngoài các giai đoạn Bitget đã được phân tích. H0 **không được gọi là blind holdout**: chiến lược, mã nguồn và một phần kết quả lịch sử đã tồn tại trước khi bản 1.1 được soạn, và chưa có bằng chứng độc lập rằng không ai đã xem mọi quan sát trong H0. Nhãn chính xác là **holdout lịch sử tiền-đăng-ký, một lần, không blind**.
 
-Đếm **fills** là giao dịch đã khớp; đếm **closed** là giao dịch đã đóng. Net R của mỗi giao dịch phải trừ phí và funding. PASS chỉ khi đồng thời thỏa tất cả điều kiện sau ở dev và paper OOS; thiếu số lượng mẫu tối thiểu thì kết quả là **inconclusive**, không PASS.
+Trước khi chạy H0 phải khóa trong artifact/manifest: commit lõi, phiên bản prereg được dùng, hồ sơ loose, danh sách mã, khoảng thời gian, nguồn, URL từng file, checksum, timezone, chi phí, funding convention, warm-up, quy tắc listing/delisting, quy tắc lệnh chồng lấn và tiêu chí PASS/FAIL. Chạy đúng một lần với thiết lập đã khóa. Sau khi kết quả được đọc, không tinh chỉnh tham số, exit, universe, chi phí, khoảng thời gian hay tiêu chí để chạy lại H0. Phải ghi `accessedAtUtc`, người/agent thực hiện, commit chạy và artifact hash; nếu không lưu được lịch sử truy cập thì chỉ báo cáo H0 là descriptive.
 
-- Dev có ít nhất 100 fills; paper OOS có ít nhất 50 giao dịch đã đóng.
-- Net R tổng dương ở cả dev và paper OOS.
-- Win là giao dịch có net R dương; giao dịch hòa vốn tính là không thắng. Break-even win rate trên payoff ròng là `mean(loss magnitude) / (mean(win) + mean(loss magnitude))`. Tính Wilson 95% lower bound cho win rate và 95th percentile của break-even rate từ 5.000 block-bootstrap mẫu 7 ngày đồng bộ giữa các symbol (seed `20261208`). PASS chỉ khi Wilson lower bound ≥ 95th percentile break-even; nếu phân bố payoff không đủ để tính thì inconclusive.
-- Net R vẫn dương sau khi lần lượt loại 2 và 5 giao dịch thắng có net R lớn nhất.
-- 5 symbol có positive net R lớn nhất đóng góp không quá 60% tổng positive symbol net R.
-- Cluster-aware random null gồm 5.000 mô phỏng (seed `20261209`). Chia lịch thành block UTC 7 ngày và lấy cùng các block cho cả 35 symbol để giữ giai đoạn thị trường chung. Trong từng block, đặt lại thời điểm vào ngẫu nhiên cho từng slot, giữ số lệnh và số LONG/SHORT mỗi symbol; lấy hình học risk/exit chỉ từ dev, chạy cùng mô phỏng khớp/thoát/chi phí và cấm lệnh chồng lấn theo cùng quy tắc. PASS chỉ khi net R quan sát lớn hơn phân vị 95 của null.
+H0 không thay thế paper OOS prospective. Paper OOS vẫn bắt đầu từ **2026-12-09 00:00 UTC**; ngày 2026-12-08 không thuộc paper OOS. Chỉ các quan sát paper phát sinh sau mốc này mới có thể gọi là prospective/unseen theo đúng log thời gian.
 
-Các ngưỡng trên là tiêu chuẩn quyết định đã chọn, không phải bảo đảm rằng cỡ mẫu đủ lực thống kê hay rằng phép kiểm định loại hết mọi dạng phụ thuộc.
+### Survivorship và manifest mở rộng
 
-## Phân tích nhóm và paper/live
+Primary run giữ nguyên bộ 35 mã để bảo toàn prereg hiện có. Không được kết luận rằng H0 đại diện cho toàn bộ thị trường nếu không có manifest point-in-time của mọi USDT perpetual từng hoạt động trong giai đoạn.
+
+Nếu muốn có sensitivity run không thiên lệch mã sống sót, trước khi tải dữ liệu phải dựng manifest gồm tối thiểu: mã hợp đồng, loại hợp đồng, venue, ngày/giờ listing, ngày/giờ delist hoặc ngày kiểm tra còn hoạt động, URL nguồn, thời điểm truy vấn và checksum/snapshot. Nguồn ưu tiên là danh mục hợp đồng và lịch sử công bố chính thức của venue; một danh sách hiện tại không đủ để suy ra các mã đã delist. Manifest phải được đóng băng trước khi xem kết quả, lưu cùng artifact và chỉ đưa vào sensitivity run các mã có dữ liệu hợp lệ sau listing. Nếu không dựng được manifest đầy đủ, phải ghi rõ giới hạn survivorship và chỉ kết luận cho 35 mã còn sống; không đổi nhãn thành kết luận cho toàn thị trường.
+
+## Tiêu chí PASS/FAIL đã đề xuất trước H0
+
+Đếm **fills** là giao dịch đã khớp; đếm **closed** là giao dịch đã đóng. Net R của mỗi giao dịch phải trừ phí và funding. Kết quả thiếu cỡ mẫu tối thiểu là **inconclusive**, không phải FAIL. H0 chỉ được đánh giá bằng các tiêu chí dưới đây; đây là đề xuất, chưa phải quyết định đã chấp nhận.
+
+- Có ít nhất 100 fills trong dev và ít nhất 50 giao dịch đã đóng trong paper OOS. Riêng H0 phải có ít nhất 100 giao dịch đã đóng để được đánh giá các tiêu chí H0; nếu H0 có dưới 100 lệnh đóng thì kết quả về số lượng là **inconclusive**, vẫn báo cáo mô tả đầy đủ và không dùng đó làm lý do đổi tiêu chí. H0 không thay thế ngưỡng paper OOS.
+- Net R tổng dương.
+- Win là giao dịch có net R dương; hòa vốn không tính là thắng. Break-even win rate theo payoff ròng là `mean(loss magnitude) / (mean(win) + mean(loss magnitude))`. Tính Wilson 95% lower bound cho win rate. Tính phân vị 95 của break-even rate bằng 5.000 block-bootstrap mẫu 7 ngày đồng bộ giữa các symbol, seed `20261208`. PASS điều kiện này khi Wilson lower bound ≥ phân vị 95 của break-even rate; payoff không đủ để tính thì inconclusive.
+- Net R vẫn dương sau khi lần lượt bỏ 2 và 5 giao dịch thắng có net R lớn nhất.
+- Năm symbol có positive net R lớn nhất đóng góp không quá 60% tổng positive symbol net R. Nếu tổng positive symbol net R không dương hoặc không đủ nhóm, là inconclusive.
+- Null cluster-aware gồm 5.000 mô phỏng, seed `20261209`. Chia lịch theo block UTC 7 ngày và dùng cùng block cho tất cả symbol để giữ trạng thái thị trường chung. Trong mỗi block, xáo thời điểm vào ngẫu nhiên theo từng slot, giữ số lệnh và tỷ lệ LONG/SHORT từng symbol; dùng hình học risk/exit chỉ từ dev, mô phỏng cùng quy tắc khớp/thoát/phí/funding và cấm lệnh chồng lấn như run thật. PASS khi net R quan sát lớn hơn phân vị 95 của null.
+
+Các tiêu chí trên có thể rất khó đạt ở cỡ mẫu khoảng 50–100, đặc biệt điều kiện Wilson lower bound phải vượt phân vị 95 của break-even rate và điều kiện bỏ top-2/top-5. Vì vậy phải báo thêm **inconclusive do power thấp** thay vì diễn giải là chiến lược thất bại. Ước lượng power trước H0 nên dùng mô phỏng với phân bố payoff giả định được khóa trước, không lấy tham số từ kết quả H0. Minh họa độc lập: khi break-even gần 50%, với n=50, Wilson lower bound chỉ vượt 50% khi số win quan sát ít nhất khoảng 32/50; với n=100, cần khoảng 60/100 trở lên. So sánh với phân vị bootstrap 95% và payoff bất đối xứng thường còn khó hơn. Đây là ước lượng độ nhạy, không phải kết quả H0 và không phải lý do để nới tiêu chí sau khi xem dữ liệu.
+
+## Chi phí, funding và các rủi ro phải khóa trước
+
+Giữ nguyên phí maker 0.02%, phí taker 0.06%, funding 0.01% như bản 1.0. Phải ghi rõ funding 0.01% là quy ước chi phí đã đăng ký hay là chuỗi funding lịch sử thực tế; không được gọi nó là funding lịch sử Binance nếu không có dữ liệu funding Binance tương ứng theo timestamp. Nếu nguồn chỉ có funding của venue khác, không trộn vào giá Binance mà phải ghi là sensitivity hoặc thiếu dữ liệu.
+
+Phải khóa quy tắc khi nhiều mã có tín hiệu cùng thời điểm: giới hạn vị thế/tổng rủi ro, thứ tự khớp, khả năng chồng lấn lệnh giữa các mã và cách tính vốn dùng chung. Nếu runner hiện tại không áp dụng giới hạn danh mục hoặc không có vốn dùng chung, phải ghi đó là giới hạn của phép thử thay vì ngầm coi các lệnh độc lập là một danh mục giao dịch được.
+
+Phải ghi timezone UTC, thời điểm mở nến, nến đóng dùng cho tín hiệu, latency/slippage, ngày listing và xử lý delist. Không tạo nến trước listing, không forward-fill khoảng thiếu và không gọi dữ liệu Binance Vision raw OHLCV là dữ liệu đã bao gồm funding.
+
+## Phân tích nhóm, paper và live
 
 Không tinh chỉnh ngưỡng trên bất kỳ giai đoạn đã xem. H1 chỉ được kiểm định trên dữ liệu thực sự unseen hoặc paper prospective; mỗi nhóm phải có ít nhất 15 fills. Nếu thiếu, chỉ mô tả, không kết luận xác nhận hay bác bỏ H1.
 
-Paper log phải lưu cả lệnh không khớp, spread và slippage quan sát được, phí thực trả và funding. Live gate giữ nguyên: ít nhất 50 giao dịch đã đóng, net R dương, win rate không thấp hơn break-even sau chi phí, và net R vẫn dương khi bỏ 2 giao dịch thắng lớn nhất. Các mục tiêu live này không thay thế tiêu chí PASS/FAIL của dev và paper OOS.
+Paper log phải lưu cả lệnh không khớp, spread và slippage quan sát được, phí thực trả và funding. Live gate giữ nguyên: ít nhất 50 giao dịch đã đóng, net R dương, win rate không thấp hơn break-even sau chi phí, và net R vẫn dương khi bỏ 2 giao dịch thắng lớn nhất. Các mục tiêu live này không thay thế tiêu chí PASS/FAIL của dev, H0 hay paper OOS.
