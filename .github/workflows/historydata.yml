@@ -1,0 +1,116 @@
+name: Binance Vision History Data
+
+# Chỉ tải và kiểm tra dữ liệu; không chạy backtest nhiều năm.
+# Artifact/cache riêng, không ghi .btdata hoặc cache backtest hiện có.
+# Loader chỉ tải 5m; D1 được dựng từ 288 nến 5m liên tiếp theo ranh giới 16:00 UTC.
+# Ước lượng H0 2022-01 đến 2024-10 cho 35 mã: khoảng 1.190 archive tháng 5m,
+# khoảng 10,6 triệu nến 5m; kích thước tải phụ thuộc mã/lịch sử (thường cỡ hàng trăm MB
+# đến vài GB gồm zip, CSV tạm và cache). Chia thành khoảng 4 batch, mỗi batch 8–9 mã,
+# bằng input `symbols`, để giảm thời gian chạy và tránh rate-limit; không chạy 35 mã một lần
+# nếu mục tiêu chỉ là smoke test.
+on:
+  workflow_dispatch:
+    inputs:
+      symbols_preset:
+        description: "Bộ mã: 35 hoặc để trống nếu dùng symbols"
+        required: false
+        default: "35"
+      symbols:
+        description: "Danh sách mã tùy chọn, cách nhau bằng dấu phẩy; dùng để chia batch 8–9 mã"
+        required: false
+        default: ""
+      from:
+        description: "Ngày bắt đầu UTC, inclusive (YYYY-MM-DD)"
+        required: true
+        default: "2022-01-01"
+      to:
+        description: "Ngày kết thúc UTC, inclusive (YYYY-MM-DD)"
+        required: true
+        default: "2024-10-31"
+      workers:
+        description: "Số tải song song, 1-6; giảm nếu bị rate-limit"
+        required: false
+        default: "3"
+      smoke:
+        description: "1 = chạy thêm smoke test backtest với 2 mã × 2 tháng, không phải backtest nhiều năm"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  historydata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Self-test bộ tải offline
+        run: node bot/selftest_visiondata.js
+
+      - name: Tải Binance Vision 5m và tạo D1 16:00 UTC
+        env:
+          VISION_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
+          VISION_SYMBOLS: ${{ inputs.symbols }}
+          VISION_FROM: ${{ inputs.from }}
+          VISION_TO: ${{ inputs.to }}
+          VISION_WORKERS: ${{ inputs.workers }}
+          VISION_OUT: visiondata
+        run: node bot/visiondata.js
+
+      - name: Kiểm tra định dạng cache xuất ra
+        run: |
+          test -s visiondata-manifest.json
+          count=$(find visiondata -maxdepth 1 -name '*.json.gz' | wc -l)
+          echo "Số file cache: $count"
+          test "$count" -gt 0
+          node - <<'NODE'
+          const fs = require('fs'), zlib = require('zlib'), path = require('path');
+          const manifest = JSON.parse(fs.readFileSync('visiondata-manifest.json'));
+          if (manifest.d1Rule !== '16:00 UTC; exactly 288 consecutive 5m bars; incomplete days dropped') throw new Error('manifest không khóa đúng quy tắc D1');
+          if (manifest.files.some(x => x.timeframe === '1d')) throw new Error('không được có nguồn 1d');
+          const files = fs.readdirSync('visiondata').filter(x => x.endsWith('.json.gz'));
+          for (const f of files) {
+            const j = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join('visiondata', f))));
+            for (const k of ['d1','h4','m15','m5']) if (!Array.isArray(j[k])) throw new Error(`${f}: thiếu ${k}`);
+            if (j.m5.length < 1000 || j.d1.length < 30) throw new Error(`${f}: quá ít nến để runner đọc`);
+            if (j.d1.some(x => new Date(x.t).getUTCHours() !== 16 || new Date(x.t).getUTCMinutes() !== 0)) throw new Error(`${f}: D1 không mở lúc 16:00 UTC`);
+          }
+          console.log(`Đã xác minh ${files.length} file .json.gz tương thích BT_DATA_DIR; D1 đều mở 16:00 UTC`);
+          NODE
+
+      - name: Smoke test runner trên 2 mã × 2 tháng
+        if: ${{ inputs.smoke == '1' }}
+        env:
+          VISION_SYMBOLS_PRESET: ""
+          VISION_SYMBOLS: "BTCUSDT,ETHUSDT"
+          VISION_FROM: "2022-01-01"
+          VISION_TO: "2022-02-28"
+          VISION_WORKERS: "2"
+          VISION_OUT: smoke-visiondata
+          BT_DATA_DIR: smoke-visiondata
+          BT_SYMBOLS: BTCUSDT,ETHUSDT
+          BT_DAYS: "30"
+          BT_PROFILE: loose
+          BT_CRYPTO_ONLY: "1"
+          BT_WORKERS: "1"
+        run: |
+          node bot/visiondata.js
+          node bot/backtest.js
+
+      - name: Upload artifact dữ liệu Vision riêng
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binance-vision-data-${{ github.run_id }}
+          path: |
+            visiondata
+            visiondata-manifest.json
+            smoke-visiondata
+            smoke-visiondata-manifest.json
+          if-no-files-found: warn
+          retention-days: 14
