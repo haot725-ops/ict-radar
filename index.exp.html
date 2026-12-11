@@ -2010,6 +2010,11 @@ var MTF = (function () {
     check: { atr: 0.50 },
     /* bước 2 (thử, mặc định TẮT): POI H4 phải nằm đúng nửa Discount (mua) / Premium (bán) của biên độ H4 lookback nến gần nhất */
     h4pd: { on: false, lookback: 60, eq: 0.5 },
+    /* THỬ NGHIỆM (mặc định TẮT): mở rộng sweep M15 khi tầng chính không có. Chỉ nhận nếu sweep nằm trong POI H4 (+ vùng đệm buf theo % giá). */
+    sweepFallback: { enabled: false, nM15: 12, maxReclaim: 4, maxAtr: 2.0, buf: 0 },
+    sweepFallback2: { enabled: false, nM15: 24, maxReclaim: 6, maxAtr: 2.0, buf: 0.005 },
+    /* THỬ NGHIỆM (mặc định TẮT): kịch bản A = POI H4 + MSS/CISD M15 (kèm FVG displacement), không bắt buộc sweep M15. Vẫn qua H4 PD, M5 confirm, FVG/OB, RR, OI, grade. */
+    scenA: { enabled: false, buf: 0.005, legBars: 8, needFvg: true },
     score: { pdhBonus: 0, A: 6, B: 4, minGrade: "B", btcPenalty: -2 },
     alerts: { total: 3, perSide: 2 },
     universe: { minVol: 3e7, spreadPct: 0.05, spreadAtr: 0.15, top: 40, minD1: 30, minH4: 60, minM15: 150, minM5: 300 },
@@ -2026,6 +2031,12 @@ var MTF = (function () {
   var PROFILES = { strict: null, loose: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true } },
     /* hồ sơ thử bước 2: loose + cổng P/D của POI trên H4 (strict_h4pd = luật hiện tại + cổng) */
     loose_h4pd: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true }, h4pd: { on: true } }, strict_h4pd: { h4pd: { on: true } },
+    /* hồ sơ thử theo yêu cầu bàn giao (Manus): nền = loose + H4 PD 55/45; mỗi cờ thêm riêng để so sánh từng bước */
+    live2_base: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true }, h4pd: { on: true, eq: 0.55 } },
+    live2_fb1: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true }, h4pd: { on: true, eq: 0.55 }, sweepFallback: { enabled: true } },
+    live2_fb2: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true }, h4pd: { on: true, eq: 0.55 }, sweepFallback: { enabled: true }, sweepFallback2: { enabled: true } },
+    live2_a: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true }, h4pd: { on: true, eq: 0.55 }, scenA: { enabled: true } },
+    live2_all: { d1: { eqLo: 0.45, eqHi: 0.55, pdVeto: false, structWins: true }, h4pd: { on: true, eq: 0.55 }, sweepFallback: { enabled: true }, sweepFallback2: { enabled: true }, scenA: { enabled: true } },
     /* hồ sơ thử bias PDH/PDL (nến D1 đóng, mốc 00:00 UTC). pdh = chỉ luật PDH/PDL, không cổng P/D; pdh_pd = thêm cổng P/D D1 cũ; either = luật cũ, không đạt thì PDH/PDL; pdh_ny = mốc 0h New York (UTC-5); pdh_bonus = cộng 1 điểm khi sweep trúng PDH/PDL */
     pdh: { d1: { mode: "pdh" } }, pdh_pd: { d1: { mode: "pdh", pdGate: true } }, either: { d1: { mode: "either" } },
     pdh_ny: { d1: { mode: "pdh", dayOffsetMin: 300 } }, pdh_ny4: { d1: { mode: "pdh", dayOffsetMin: 240 } }, pdh_noaccept: { d1: { mode: "pdh", pdhAccept: false } }, pdh_bonus: { d1: { mode: "pdh" }, score: { pdhBonus: 1 } },
@@ -2403,6 +2414,36 @@ var MTF = (function () {
     return out;
   }
 
+  /* POI H4 nới thêm b (tỉ lệ giá) hai phía; giữ tham chiếu vùng gốc ở _z */
+  function bufZones(zones, b) {
+    if (!(b > 0)) return zones;
+    return zones.map(function (z) { var c = {}, k; for (k in z) c[k] = z[k]; c.top = z.top * (1 + b); c.bottom = z.bottom * (1 - b); c._z = z; return c; });
+  }
+  /* Kịch bản A: không có sweep M15 nhưng giá vừa chạm POI H4 (đệm buf) và M15 có MSS/CISD cùng hướng lệnh sau nhịp chạm đó.
+     Không bao giờ sinh tín hiệu chỉ vì chạm POI: bắt buộc có MSS/CISD (và FVG displacement nếu needFvg). */
+  function scenarioA(c15, A15, zones, d, cfg, n15, nb) {
+    var SA = cfg.scenA, zb = bufZones(zones, SA.buf), i, j, z, k;
+    var shifts = mssList(c15, A15, false, d, nb, cfg).concat(cisdFind(c15, A15.atr, d, nb, cfg)).sort(function (a, b) { return a.i - b.i; });
+    if (!shifts.length) return { ok: false, code: "NO_SWEEP", why: "Kịch bản A: chưa có MSS/CISD M15 trong " + cfg.chain.nM15 + " nến" };
+    var sawPoi = false;
+    for (i = 0; i < shifts.length; i++) {
+      var sh = shifts[i], from = Math.max(0, sh.i - SA.legBars);
+      if (SA.needFvg && !A15.fvgs.some(function (g) { return g.dir === d && g.formed >= sh.i - 2 && g.formed <= sh.i + 1; })) continue;
+      for (j = 0; j < zb.length; j++) {
+        z = zb[j]; var ei = -1, ex = d === 1 ? Infinity : -Infinity;
+        for (k = from; k <= sh.i; k++) {
+          if (d === 1 ? c15[k].l < ex : c15[k].h > ex) { ex = d === 1 ? c15[k].l : c15[k].h; ei = k; }
+        }
+        if (ei < 0) continue;
+        var touched = d === 1 ? (ex <= z.top && ex >= z.bottom) : (ex >= z.bottom && ex <= z.top);
+        if (!touched) continue;
+        sawPoi = true;
+        return { ok: true, poi: z._z || z, swAt: { i: ei, extI: ei, ri: sh.i, ext: ex, level: ex, side: d === 1 ? "SSL" : "BSL", src: "swing", depth: 0, alt: null } };
+      }
+    }
+    return { ok: false, code: sawPoi ? "NO_SHIFT" : "NO_POI", why: "Kịch bản A: MSS/CISD M15 chưa đi kèm nhịp chạm POI H4" + (SA.needFvg ? " và FVG displacement" : "") };
+  }
+
   /* ---------- Bộ gộp đa khung ---------- */
   /* vị trí giữa POI trong biên độ H4 (0 = đáy, 1 = đỉnh) của `lookback` nến H4 đã đóng gần nhất */
   function h4pdPos(h4, top, bottom, lookback) {
@@ -2436,10 +2477,25 @@ var MTF = (function () {
     var n15 = c15.length, A15 = cached(cache, sym + "|m15|" + lastOf(c15).t, function () { return lean(c15, TFMS.m15, L.m15); });
     var pool = levelPool(c15, A15, L.m15), minB = n15 - cfg.chain.nM15;
     var sw = sweepsMR(c15, A15.atr, pool, cfg, minB).filter(function (s) { return s.dir === d; });
-    if (!sw.length) return stop(sig, "m15", "NO_SWEEP", "M15 chưa có sweep " + (d === 1 ? "SSL" : "BSL") + " reclaim trong " + cfg.chain.nM15 + " nến");
+    var scenario = "B_M15_SWEEP_POI", tier = "main", zonesUse = zones;
+    if (!sw.length) {
+      [["fb1", cfg.sweepFallback], ["fb2", cfg.sweepFallback2]].forEach(function (T) {
+        var FB = T[1]; if (sw.length || !FB || !FB.enabled) return;
+        var zb = bufZones(zones, FB.buf || 0), fbc = merge(clone(cfg), { sweep: { maxReclaim: FB.maxReclaim, maxAtr: FB.maxAtr }, chain: { nM15: FB.nM15 } }), fm = n15 - FB.nM15;
+        var f = sweepsMR(c15, A15.atr, pool, fbc, fm).filter(function (s) { return s.dir === d && !!poiHit(zb, s.ext, atr4, fbc); });
+        if (f.length) { sw = f; minB = fm; tier = T[0]; zonesUse = zb; }
+      });
+    }
     var swAt = null, poi = null;
-    sw.sort(function (a, b) { return b.ri - a.ri; }).forEach(function (s) { if (swAt) return; var z = poiHit(zones, s.ext, atr4, cfg); if (z) { swAt = s; poi = z; } });
-    if (!swAt) return stop(sig, "m15", "NO_POI", "Sweep M15 không nằm trong/sát POI H4");
+    if (sw.length) {
+      sw.sort(function (a, b) { return b.ri - a.ri; }).forEach(function (s) { if (swAt) return; var z = poiHit(zonesUse, s.ext, atr4, cfg); if (z) { swAt = s; poi = z._z || z; } });
+      if (!swAt) return stop(sig, "m15", "NO_POI", "Sweep M15 không nằm trong/sát POI H4");
+    } else if (cfg.scenA && cfg.scenA.enabled) {
+      var ra = scenarioA(c15, A15, zones, d, cfg, n15, minB);
+      if (!ra.ok) return stop(sig, "m15", ra.code, ra.why);
+      swAt = ra.swAt; poi = ra.poi; scenario = "A_POI_MSS_NO_M15_SWEEP"; tier = "A";
+    } else return stop(sig, "m15", "NO_SWEEP", "M15 chưa có sweep " + (d === 1 ? "SSL" : "BSL") + " reclaim trong " + cfg.chain.nM15 + " nến");
+    ctx.scenario = scenario; ctx.sweepTier = tier;
     var hp4 = cfg.h4pd || { on: false, lookback: 60, eq: 0.5 }, pdz = h4pdPos(h4, poi.top, poi.bottom, hp4.lookback); ctx.h4pd = { pos: +pdz.pos.toFixed(3), hi: pdz.hi, lo: pdz.lo };
     if (hp4.on && (d === 1 ? pdz.pos > hp4.eq : pdz.pos < 1 - hp4.eq)) return stop(sig, "h4", "H4_PD_VETO", "POI H4 ở " + (pdz.pos * 100).toFixed(0) + "% biên độ: " + (d === 1 ? "mua phải ở Discount (≤" + hp4.eq * 100 + "%)" : "bán phải ở Premium (≥" + (1 - hp4.eq) * 100 + "%)"));
     var shifts = mssList(c15, A15, false, d, Math.max(swAt.i, minB), cfg).concat(cisdFind(c15, A15.atr, d, Math.max(swAt.i, minB), cfg)).filter(function (s) { return s.i >= swAt.i; });
@@ -2639,7 +2695,7 @@ var MTF = (function () {
   /* mô phỏng một kèo limit: khớp khi giá xuyên qua entry >= 1 tick; cùng nến chạm SL và TP -> SL trước */
   function simTrade(sig, m5, i0, cfg, fundRate) {
     var B = cfg.bt, d = sig.side === "LONG" ? 1 : -1, e = sig.entry_limit, sl = sig.stop_loss, tp1 = sig.tp1, tp2 = sig.tp2, risk = Math.abs(e - sl), tick = tickOf(e, B.tickDigits);
-    var exp = Date.parse(sig.expires_at_utc), ext = sig.ctx.sweep.ext, fi = -1, legs = [], r = { h4pos: sig.ctx && sig.ctx.h4pd ? sig.ctx.h4pd.pos : null, lvSwing: sig.ctx && sig.ctx.d1 ? sig.ctx.d1.lvSwing : null, pdhSweep: !!(sig.ctx && sig.ctx.pdhSweep), swSrc: sig.ctx && sig.ctx.sweep ? sig.ctx.sweep.src : null, d1mode: sig.ctx && sig.ctx.d1 ? sig.ctx.d1.mode : "struct", symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score, t: sig.ctx.confirmTs, entry: e, sl: sl, tp1: tp1, tp2: tp2, ext: ext, exp: exp, rr: sig.rr_tp1, riskPct: +(risk / e * 100).toFixed(2), filled: false, result: "unfilled", R: 0, Rg: 0, fees: 0, fund: 0, endT: exp };
+    var exp = Date.parse(sig.expires_at_utc), ext = sig.ctx.sweep.ext, fi = -1, legs = [], r = { h4pos: sig.ctx && sig.ctx.h4pd ? sig.ctx.h4pd.pos : null, lvSwing: sig.ctx && sig.ctx.d1 ? sig.ctx.d1.lvSwing : null, pdhSweep: !!(sig.ctx && sig.ctx.pdhSweep), swSrc: sig.ctx && sig.ctx.sweep ? sig.ctx.sweep.src : null, scenario: sig.ctx && sig.ctx.scenario ? sig.ctx.scenario : null, tier: sig.ctx && sig.ctx.sweepTier ? sig.ctx.sweepTier : null, d1mode: sig.ctx && sig.ctx.d1 ? sig.ctx.d1.mode : "struct", symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score, t: sig.ctx.confirmTs, entry: e, sl: sl, tp1: tp1, tp2: tp2, ext: ext, exp: exp, rr: sig.rr_tp1, riskPct: +(risk / e * 100).toFixed(2), filled: false, result: "unfilled", R: 0, Rg: 0, fees: 0, fund: 0, endT: exp };
     var half = B.tpMode === "split", tp1Done = false, stopAt = sl, i, k, mfe = 0, mae = 0;
     for (i = i0; i < m5.length; i++) {
       k = m5[i];
@@ -2800,7 +2856,7 @@ var MTF = (function () {
     return L.join("\n");
   }
 
-  return { d1Ledger: d1Ledger, ledgerClean: ledgerClean, anchorBias: anchorBias, pdhBias: pdhBias, dailyFrom: dailyFrom, CFG: CFG, PROFILES: PROFILES, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR,
+  return { d1Ledger: d1Ledger, ledgerClean: ledgerClean, anchorBias: anchorBias, pdhBias: pdhBias, dailyFrom: dailyFrom, CFG: CFG, PROFILES: PROFILES, mkCfg: mkCfg, TFMS: TFMS, closed: closed, prep: prep, lean: lean, fvgBig: fvgBig, cisdFind: cisdFind, mssList: mssList, levelPool: levelPool, sweepsMR: sweepsMR, bufZones: bufZones, scenarioA: scenarioA,
     avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiValidate: oiValidate, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
     priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
     h4pdPos: h4pdPos, REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
