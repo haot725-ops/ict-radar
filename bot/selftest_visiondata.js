@@ -1,6 +1,14 @@
 "use strict";
 const assert = require("assert");
 const V = require("./visiondata.js");
+assert.strictEqual(V.DEFAULT_FROM, "2021-07-01", "mặc định phải tải đủ warm-up từ 2021-07-01");
+assert.strictEqual(V.DEFAULT_SIGNAL_FROM, "2022-01-01", "mặc định H0 chỉ tính từ 2022-01-01");
+const warmupFrom = V.dateOnly(V.DEFAULT_FROM), signalFrom = V.dateOnly(V.DEFAULT_SIGNAL_FROM);
+assert.ok(V.expectedD1Bars(warmupFrom, signalFrom) >= 150, "warm-up D1 trước H0 phải có ít nhất 150 ngày");
+assert.strictEqual(V.expectedD1Bars(warmupFrom, signalFrom), 184, "warm-up 2021-07-01 đến 2022-01-01 phải có 184 mốc D1 16:00 UTC");
+const preSignal = Date.parse("2021-12-31T16:00:00.000Z"), atSignal = Date.parse("2022-01-01T16:00:00.000Z");
+assert.strictEqual(V.signalEligible(preSignal, signalFrom), false, "lệnh trước signalFrom phải bị loại");
+assert.strictEqual(V.signalEligible(atSignal, signalFrom), true, "lệnh tại signalFrom được tính");
 const rows = [];
 for (let i = 0; i < 48; i++) rows.push({ t: i * 300000, o: 100 + i, h: 101 + i, l: 99 + i, c: 100.5 + i, v: 10 });
 assert.strictEqual(V.aggregate(rows, 900000).length, 16, "15m phải có 16 nến");
