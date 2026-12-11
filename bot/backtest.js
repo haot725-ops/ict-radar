@@ -31,8 +31,22 @@ const STABLE = /^(USDC|FDUSD|TUSD|USDE|DAI|USDD|PYUSD)USDT$/;
 function preset35() { try { return fs.readFileSync(path.join(__dirname, "symbols35.txt"), "utf8").split(/\r?\n/).map(x => x.trim().toUpperCase()).filter(x => x && x[0] !== "#"); } catch (e) { return []; } }
 const NOW = Date.now();
 const CRYPTO = process.env.BT_CRYPTO_ONLY === "1", DAYS = Math.max(10, +process.env.BT_DAYS || 60), TOP = Math.max(1, +process.env.BT_TOP || 15);
+const { signalEligible } = require("./visiondata.js");
+const BT_SIGNAL_FROM = process.env.BT_SIGNAL_FROM ? Date.parse(process.env.BT_SIGNAL_FROM + "T00:00:00.000Z") : null;
+if (process.env.BT_SIGNAL_FROM && !Number.isFinite(BT_SIGNAL_FROM)) { console.error("BT_SIGNAL_FROM phải có dạng YYYY-MM-DD"); process.exit(2); }
 const log = s => console.log(s);
 const out = [];
+
+function runBacktest(sets, over) {
+  const res = M.backtest(sets, over, null);
+  if (BT_SIGNAL_FROM === null) return res;
+  const all = res.trades.length;
+  res.trades = res.trades.filter(t => signalEligible(t.t, BT_SIGNAL_FROM));
+  res.all = M.byGrade(res.trades, cfg.bt.minTrades);
+  res.wf = M.walkForward(res.trades, cfg);
+  res.signalCutoff = { fromUtc: new Date(BT_SIGNAL_FROM).toISOString(), removedTradesBeforeCutoff: all - res.trades.length };
+  return res;
+}
 
 /* BT_GRID=1: thử nhạy cảm riêng cổng sweep/POI (cổ chai) trên cùng dữ liệu, giữ nguyên D1 theo BT_PROFILE.
    Mỗi biến thể chỉ đổi 1-2 tham số quanh luật hiện tại để thấy tham số nào thực sự mở được kèo mà không làm lệnh xấu đi. */
@@ -44,7 +58,7 @@ function grid(sets) {
     ["gộp: reclaim 6 + sweep 12 + POI 1.0", { sweep: { maxReclaim: 6 }, chain: { nM15: 12 }, poi: { atrH4: 1.0 } }]];
   const rows = [];
   for (const [name, o] of V) {
-    const t0 = Date.now(), over = merge(OVER, o), res = M.backtest(sets, over, null), all = res.all, fl = res.trades.filter(t => t.filled), w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0);
+    const t0 = Date.now(), over = merge(OVER, o), res = runBacktest(sets, over), all = res.all, fl = res.trades.filter(t => t.filled), w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0);
     const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 3).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
     rows.push("  " + name + "\n     kèo " + res.trades.length + " · khớp " + fl.length + " · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · tổng " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R · " + ((Date.now() - t0) / 1000).toFixed(0) + "s\n     dừng nhiều nhất: " + top);
     console.log(rows[rows.length - 1]);
@@ -103,6 +117,7 @@ function saveNullArtifact(sets, trades, randomTests, status, profile) {
       refreshData: process.env.BT_REFRESH_DATA || null,
       dataMode: process.env.BT_MOCK === "1" ? "mock" : (process.env.BT_DATA_DIR ? "directory-or-cache" : "network-loader"),
       dataDir: process.env.BT_DATA_DIR || null,
+      signalFromUtc: BT_SIGNAL_FROM === null ? null : new Date(BT_SIGNAL_FROM).toISOString(),
     },
   });
   try {
@@ -117,7 +132,7 @@ function compare(sets) {
   const agg = fl => { const w = fl.filter(t => t.R > 0), sum = fl.reduce((a, t) => a + t.R, 0); return fl.length + " lệnh · thắng " + w.length + " (" + (fl.length ? (w.length / fl.length * 100).toFixed(0) : 0) + "%) · " + sum.toFixed(1) + "R · TB " + (fl.length ? (sum / fl.length).toFixed(2) : "0.00") + "R"; };
   for (const name of names) {
     if (!(name in M.PROFILES)) { rows.push("  " + name + ": KHÔNG CÓ hồ sơ này trong index (dùng đúng file index.exp.html?)"); continue; }
-    const t0 = Date.now(), res = M.backtest(sets, M.PROFILES[name], null); res.trades = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades); const fl = res.trades.filter(t => t.filled);
+    const t0 = Date.now(), res = runBacktest(sets, M.PROFILES[name]); res.trades = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades); const fl = res.trades.filter(t => t.filled);
     const top = Object.keys(res.log.reasons).sort((a, b) => res.log.reasons[b] - res.log.reasons[a]).slice(0, 4).map(k => k + " " + (res.log.reasons[k] / Math.max(1, res.log.steps) * 100).toFixed(0) + "%").join(", ");
     const d1 = res.log.d1, d1ok = d1.reasons.OK || 0;
     rows.push("  " + name + "\n     lượt " + res.log.steps + " · kèo " + res.trades.length + " · khớp " + fl.length + " (" + (res.trades.length ? (fl.length / res.trades.length * 100).toFixed(0) : 0) + "%) · " + agg(fl) + "\n     sweep trúng PDH/PDL: " + agg(fl.filter(t => t.pdhSweep)) + " | không trúng: " + agg(fl.filter(t => !t.pdhSweep)) +
@@ -137,7 +152,7 @@ function compare(sets) {
 function nullTest(sets) {
   const name = process.env.BT_PROFILE || "loose";
   if (!(name in M.PROFILES)) { console.log("Không có hồ sơ " + name); process.exit(1); }
-  const res = M.backtest(sets, M.PROFILES[name], null);
+  const res = runBacktest(sets, M.PROFILES[name]);
   const scopedTrades = dailyApply(sets, NOBTC ? res.trades.filter(t => !/^BTC/.test(t.symbol)) : res.trades);
   const real = scopedTrades.filter(t => t.filled), randomTests = [];
   const N = real.length, sum = a => a.reduce((x, t) => x + t.R, 0), win = a => a.length ? a.filter(t => t.R > 0).length / a.length : 0;
@@ -282,7 +297,7 @@ function coverageReport(sets) {
   if (process.env.BT_NULL === "1") return nullTest(sets);
   if (process.env.BT_COMPARE) return compare(sets);
   const t0 = Date.now();
-  const res = M.backtest(sets, OVER, null); if (NOBTC || DAILY) { if (NOBTC) res.trades = res.trades.filter(t => !/^BTC/.test(t.symbol)); res.trades = dailyApply(sets, res.trades); res.all = M.byGrade(res.trades, cfg.bt.minTrades); res.wf = M.walkForward(res.trades, cfg); }
+  const res = runBacktest(sets, OVER); if (NOBTC || DAILY) { if (NOBTC) res.trades = res.trades.filter(t => !/^BTC/.test(t.symbol)); res.trades = dailyApply(sets, res.trades); res.all = M.byGrade(res.trades, cfg.bt.minTrades); res.wf = M.walkForward(res.trades, cfg); }
   const rep = M.btReport(res);
   const per = {}; res.trades.forEach(t => { const p = per[t.symbol] = per[t.symbol] || { n: 0, r: 0 }; p.n++; p.r += (t.R || 0); });
   const lines = [rep, "", "Theo cặp (số kèo / tổng R):"].concat(Object.keys(per).sort((a, b) => per[b].n - per[a].n).map(k => "  " + k + ": " + per[k].n + " / " + per[k].r.toFixed(2)));

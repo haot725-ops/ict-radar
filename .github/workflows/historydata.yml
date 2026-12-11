@@ -22,6 +22,10 @@ on:
       from:
         description: "Ngày bắt đầu UTC, inclusive (YYYY-MM-DD)"
         required: true
+        default: "2021-07-01"
+      signal_from:
+        description: "Ngày bắt đầu tính lệnh/kết quả H0 (YYYY-MM-DD)"
+        required: true
         default: "2022-01-01"
       to:
         description: "Ngày kết thúc UTC, inclusive (YYYY-MM-DD)"
@@ -57,12 +61,16 @@ jobs:
           VISION_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
           VISION_SYMBOLS: ${{ inputs.symbols }}
           VISION_FROM: ${{ inputs.from }}
+          VISION_SIGNAL_FROM: ${{ inputs.signal_from }}
           VISION_TO: ${{ inputs.to }}
           VISION_WORKERS: ${{ inputs.workers }}
           VISION_OUT: visiondata
         run: node bot/visiondata.js
 
       - name: Kiểm tra định dạng cache xuất ra
+        env:
+          EXPECTED_WARMUP_FROM: ${{ inputs.from }}
+          EXPECTED_SIGNAL_FROM: ${{ inputs.signal_from }}
         run: |
           test -s visiondata-manifest.json
           count=$(find visiondata -maxdepth 1 -name '*.json.gz' | wc -l)
@@ -72,6 +80,10 @@ jobs:
           const fs = require('fs'), zlib = require('zlib'), path = require('path');
           const manifest = JSON.parse(fs.readFileSync('visiondata-manifest.json'));
           if (manifest.d1Rule !== '16:00 UTC; exactly 288 consecutive 5m bars; incomplete days dropped') throw new Error('manifest không khóa đúng quy tắc D1');
+          const expectedWarmup = new Date(process.env.EXPECTED_WARMUP_FROM + 'T00:00:00.000Z').toISOString();
+          const expectedSignal = new Date(process.env.EXPECTED_SIGNAL_FROM + 'T00:00:00.000Z').toISOString();
+          if (manifest.warmupFromUtc !== expectedWarmup) throw new Error('manifest không khớp mốc warm-up đã nhập');
+          if (manifest.signalFromUtc !== expectedSignal) throw new Error('manifest không khớp mốc signal cutoff đã nhập');
           if (manifest.files.some(x => x.timeframe === '1d')) throw new Error('không được có nguồn 1d');
           const files = fs.readdirSync('visiondata').filter(x => x.endsWith('.json.gz'));
           for (const f of files) {
@@ -88,13 +100,15 @@ jobs:
         env:
           VISION_SYMBOLS_PRESET: ""
           VISION_SYMBOLS: "BTCUSDT,ETHUSDT"
-          VISION_FROM: "2022-01-01"
+          VISION_FROM: "2021-07-01"
+          VISION_SIGNAL_FROM: "2022-01-01"
           VISION_TO: "2022-02-28"
           VISION_WORKERS: "2"
           VISION_OUT: smoke-visiondata
           BT_DATA_DIR: smoke-visiondata
           BT_SYMBOLS: BTCUSDT,ETHUSDT
           BT_DAYS: "30"
+          BT_SIGNAL_FROM: "2022-01-01"
           BT_PROFILE: loose
           BT_CRYPTO_ONLY: "1"
           BT_WORKERS: "1"
