@@ -38,7 +38,9 @@ function parseChecksum(s) { const m = String(s).trim().match(/^([a-f0-9]{64})\s+
 
 function parseCsv(text, tf, from, to) {
   const step = TFMS[tf], rows = [], lines = String(text).trim().split(/\r?\n/);
-  for (let i = 1; i < lines.length; i++) {
+  // Binance Vision monthly klines thường không có header; bỏ dòng đầu sẽ làm mất
+  // đúng cây nến 00:00 của mỗi tháng và có thể làm hỏng D1 16:00 qua ranh giới tháng.
+  for (let i = 0; i < lines.length; i++) {
     const f = lines[i].split(","); if (f.length < 6) continue;
     const t = Number(f[0]), o = Number(f[1]), h = Number(f[2]), l = Number(f[3]), c = Number(f[4]), v = Number(f[5]);
     if (![t, o, h, l, c, v].every(Number.isFinite) || t < from || t >= to) continue;
@@ -125,12 +127,12 @@ function symbolsFromEnv() {
   throw new Error("VISION_SYMBOLS_PRESET chỉ hỗ trợ 35 hoặc dùng VISION_SYMBOLS");
 }
 async function run() {
-  const from = dateOnly(process.env.VISION_FROM || DEFAULT_FROM), signalFrom = dateOnly(process.env.VISION_SIGNAL_FROM || DEFAULT_SIGNAL_FROM), to = dateOnly(process.env.VISION_TO || DEFAULT_TO) + DAY_MS;
+  const from = dateOnly(process.env.VISION_FROM || DEFAULT_FROM), signalFrom = dateOnly(process.env.VISION_SIGNAL_FROM || DEFAULT_SIGNAL_FROM), requestedTo = dateOnly(process.env.VISION_TO || DEFAULT_TO), to = requestedTo + DAY_MS, dataTo = to + DAY_START_UTC;
   if (to <= from) throw new Error("VISION_TO phải không sớm hơn VISION_FROM");
   if (signalFrom < from) throw new Error("VISION_SIGNAL_FROM không được sớm hơn VISION_FROM");
-  const bounds = { from, to }, syms = symbolsFromEnv(), ms = months(from, to - 1), out = process.env.VISION_OUT || ".visiondata", tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ict-vision-"));
+  const bounds = { from, to: dataTo }, syms = symbolsFromEnv(), ms = months(from, dataTo - 1), out = process.env.VISION_OUT || ".visiondata", tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ict-vision-"));
   fs.mkdirSync(out, { recursive: true });
-  const manifest = { schema: 3, generatedAtUtc: new Date().toISOString(), source: "Binance Vision futures UM monthly 5m klines", d1Rule: "16:00 UTC; exactly 288 consecutive 5m bars; incomplete days dropped", fromUtc: iso(from), warmupFromUtc: iso(from), signalFromUtc: iso(signalFrom), toExclusiveUtc: iso(to), signalRule: "loader retains warm-up bars before signalFromUtc; backtest must count trades/results only at or after signalFromUtc", symbols: syms, months: ms, output: out, files: [], pairs: [], warnings: [] };
+  const manifest = { schema: 3, generatedAtUtc: new Date().toISOString(), source: "Binance Vision futures UM monthly 5m klines", d1Rule: "16:00 UTC; exactly 288 consecutive 5m bars; incomplete days dropped", fromUtc: iso(from), warmupFromUtc: iso(from), signalFromUtc: iso(signalFrom), requestedToUtc: iso(requestedTo), toExclusiveUtc: iso(dataTo), signalRule: "loader retains warm-up bars before signalFromUtc; backtest must count trades/results only at or after signalFromUtc", symbols: syms, months: ms, output: out, files: [], pairs: [], warnings: [] };
   let queue = syms.flatMap(symbol => ms.map(month => ({ symbol, tf: "5m", month })));
   const workers = Math.max(1, Math.min(6, Number(process.env.VISION_WORKERS || 3))), results = new Map(); let done = 0;
   async function worker() { while (queue.length) { const q = queue.shift(); const r = await fetchMonth(q.symbol, q.tf, q.month, tmp, manifest, bounds); manifest.files.push(r.rec); const key = q.symbol + "/" + q.tf; if (!results.has(key)) results.set(key, []); results.get(key).push(...r.rows); done++; if (done % 20 === 0) console.log(`Đã xử lý ${done}/${syms.length * ms.length} file 5m`); await sleep(20); } }
@@ -152,7 +154,7 @@ async function run() {
   const missing = manifest.files.filter(x => x.status === "missing" || x.status === "error");
   console.log(`Hoàn tất: ${manifest.pairs.filter(x => x.counts.m5).length}/${syms.length} cặp, ${missing.length} file nguồn thiếu/lỗi.`);
   if (manifest.warnings.length) console.log("CẢNH BÁO:\n- " + manifest.warnings.join("\n- "));
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Binance Vision 5m → D1\n\n- Nguồn: Binance Vision futures UM monthly 5m\n- D1: ranh giới 16:00 UTC, đủ 288 nến liên tiếp; ngày thiếu bị bỏ\n- Warm-up: ${iso(from)}\n- Chỉ tính lệnh/kết quả từ: ${iso(signalFrom)}\n- Khoảng dữ liệu: ${iso(from)} → ${iso(to)}\n- Cặp: ${syms.length}\n- File nguồn thiếu/lỗi: ${missing.length}\n- Cảnh báo thiếu nến >1%: ${manifest.warnings.length}\n\n${manifest.warnings.slice(0, 100).map(x => `- ${x}`).join("\n")}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Binance Vision 5m → D1\n\n- Nguồn: Binance Vision futures UM monthly 5m\n- D1: ranh giới 16:00 UTC, đủ 288 nến liên tiếp; ngày thiếu bị bỏ\n- Warm-up: ${iso(from)}\n- Chỉ tính lệnh/kết quả từ: ${iso(signalFrom)}\n- Ngày yêu cầu cuối: ${iso(requestedTo)}\n- Dữ liệu tải đến: ${iso(dataTo)} để hoàn tất D1 cuối kỳ\n- Cặp: ${syms.length}\n- File nguồn thiếu/lỗi: ${missing.length}\n- Cảnh báo thiếu nến >1%: ${manifest.warnings.length}\n\n${manifest.warnings.slice(0, 100).map(x => `- ${x}`).join("\n")}\n`);
   return manifest;
 }
 if (require.main === module) run().catch(e => { console.error("visiondata lỗi:", e.stack || e); process.exit(1); });

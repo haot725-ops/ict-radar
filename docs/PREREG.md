@@ -30,11 +30,39 @@ Trước khi chạy H0 phải khóa trong artifact/manifest: commit lõi, phiên
 
 H0 không thay thế paper OOS prospective. Paper OOS vẫn bắt đầu từ **2026-12-09 00:00 UTC**; ngày 2026-12-08 không thuộc paper OOS. Chỉ các quan sát paper phát sinh sau mốc này mới có thể gọi là prospective/unseen theo đúng log thời gian.
 
+### Quy trình chạy H0 chính thức
+
+H0 chính thức phải chạy đúng một lần sau khi khóa artifact Vision mới: `profile=loose`, `index_file=index.html`, `vision_run_id=<id run historydata dùng preset h0>`, `BT_SIGNAL_FROM=2022-01-01` và dữ liệu phải có warm-up từ khoảng 2021-07-01 đến hết 2024-10-31. Khi có `vision_run_id`, workflow phải tải `binance-vision-data-<id>` và không khôi phục/lưu cache `.btdata`. PR này chỉ sửa code, selftest và hướng dẫn; **không chạy H0, backtest hoặc null thực tế**.
+
+Lõi chính thức là `index.html` của `main`, không phải `/tmp/ict-live-index.html` hay nhánh `manus/live-signal-balance`. So với commit chiến lược tham chiếu `006ac67c00ef48ce3bec333ded4f71190b964885`, người chạy phải ghi diff/commit thực tế và đánh dấu mọi thay đổi có thể ảnh hưởng tín hiệu; helper `btNull`/`btNullCluster` được thêm trong PR này chỉ được gọi ở nhánh null backtest, không được gọi từ `evaluate` hoặc đường live.
+
+Lệnh mẫu (chỉ là hướng dẫn, không phải lần chạy đã thực hiện):
+
+```text
+profile=loose
+index_file=index.html
+vision_run_id=<ID artifact mới, preset h0>
+null_test=1
+signal_from=2022-01-01
+```
+
+Null formal dùng 5.000 mô phỏng, seed `20261209`, block UTC 7 ngày, giữ số slot và tỷ lệ LONG/SHORT theo từng symbol, lấy risk/exit từ dev, dùng cùng khớp/thoát/phí/funding và loại lệnh chồng lấn. Nếu không đủ dữ liệu ứng viên trong một block, artifact phải ghi số fills null thực tế và không được tự động coi đó là PASS.
+
+Lần chạy strict trước đây dùng lõi nhánh Manus (không phải `index.html` main), có 52 fills, net `-9,64R` và không có null hợp lệ vì lõi khi đó không export `btNull`. Đó chỉ là **operational run không chính thức**, không phải H0 formal và không được gộp vào kết luận H0. H0 formal là lần chạy sau, đúng một lần, với thiết lập loose/main ở trên.
+
 ### Survivorship và manifest mở rộng
 
 Primary run giữ nguyên bộ 35 mã để bảo toàn prereg hiện có. Không được kết luận rằng H0 đại diện cho toàn bộ thị trường nếu không có manifest point-in-time của mọi USDT perpetual từng hoạt động trong giai đoạn.
 
 Nếu muốn có sensitivity run không thiên lệch mã sống sót, trước khi tải dữ liệu phải dựng manifest gồm tối thiểu: mã hợp đồng, loại hợp đồng, venue, ngày/giờ listing, ngày/giờ delist hoặc ngày kiểm tra còn hoạt động, URL nguồn, thời điểm truy vấn và checksum/snapshot. Nguồn ưu tiên là danh mục hợp đồng và lịch sử công bố chính thức của venue; một danh sách hiện tại không đủ để suy ra các mã đã delist. Manifest phải được đóng băng trước khi xem kết quả, lưu cùng artifact và chỉ đưa vào sensitivity run các mã có dữ liệu hợp lệ sau listing. Nếu không dựng được manifest đầy đủ, phải ghi rõ giới hạn survivorship và chỉ kết luận cho 35 mã còn sống; không đổi nhãn thành kết luận cho toàn thị trường.
+
+Artifact Vision hiện chỉ có tối đa **32/35 cặp**. `PEPEUSDT` và `SHIBUSDT` cần ánh xạ nguồn Binance futures tương ứng `1000PEPEUSDT` và `1000SHIBUSDT`; `HYPEUSDT` chưa có dữ liệu trong giai đoạn 2021–2024. Vì vậy H0 thực tế phải báo rõ coverage theo manifest, không điền giả dữ liệu thiếu. Bộ 35 mã hiện tại được chọn từ danh sách còn sống nên có survivorship bias; mã niêm yết muộn chỉ có dữ liệu từ ngày listing và sau warm-up.
+
+### Chẩn đoán 13 ngày D1 thiếu chung
+
+Các ngày cùng thiếu ở `SOLUSDT`, `XRPUSDT`, `NEARUSDT`, `LTCUSDT`, `XLMUSDT`, `HBARUSDT`, `TRXUSDT` là: `2021-07-31`, `2021-08-31`, `2021-09-30`, `2021-10-31`, `2021-11-30`, `2022-02-25`, `2022-02-26`, `2022-02-27`, `2022-02-28`, `2022-03-31`, `2022-04-01`, `2022-04-02`, `2024-10-31`.
+
+Kiểm tra artifact cũ cho thấy các ngày cuối tháng 2021 bị mất đúng nến đầu archive tháng kế tiếp vì parser cũ bắt đầu từ dòng 1, trong khi CSV Binance có thể không có header. Ngày `2024-10-31` còn bị ảnh hưởng bởi việc không tải archive tháng 2024-11 để đủ 288 nến sau mốc 16:00 UTC. PR này sửa hai lỗi ghép ranh giới đó và thêm selftest CSV có/không header. Các gap lớn trong archive, ví dụ 864 nến tháng 2022-02 và 576 nến tháng 2022-04 của SOL, chưa được chứng minh là lỗi sàn; phải ghi là khoảng trống archive/source hoặc cần xác minh thêm, **không gọi là sự cố Binance** khi chưa có bằng chứng độc lập.
 
 ## Tiêu chí PASS/FAIL đã đề xuất trước H0
 

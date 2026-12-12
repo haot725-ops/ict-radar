@@ -51,6 +51,11 @@ on:
         required: false
         type: string
         default: ""
+      vision_run_id:
+        description: "Run ID historydata đã tạo artifact binance-vision-data-<id>; dùng artifact và không dùng .btdata"
+        required: false
+        type: string
+        default: ""
 
       daily_universe:
         description: "1 = chỉ tính lệnh của cặp nằm trong danh sách quét của ngày đó (giống bot: nửa top volume + nửa top biến động). Không cần tải lại dữ liệu"
@@ -78,7 +83,7 @@ jobs:
       # Dữ liệu nến Bitget tải một lần rồi lưu cache; các lần chạy sau (cùng days/top/crypto_only) dùng lại để so sánh nhiều hồ sơ trên CÙNG dữ liệu
       - name: Khôi phục dữ liệu nến
         id: restore_data
-        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' }}
+        if: ${{ inputs.vision_run_id == '' && inputs.refresh_data != '1' && inputs.symbols == '' }}
         uses: actions/cache/restore@v4
         with:
           path: .btdata
@@ -87,12 +92,12 @@ jobs:
             btdata${{ inputs.symbols_preset != '' && format('-p{0}', inputs.symbols_preset) || '' }}-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-
       - name: Backtest
         env:
-          BT_DAYS: ${{ inputs.days }}
+          BT_DAYS: ${{ inputs.vision_run_id != '' && '1219' || inputs.days }}
           BT_TOP: ${{ inputs.top }}
           BT_PROFILE: ${{ inputs.profile }}
           BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
           BT_GRID: ${{ inputs.grid }}
-          BT_SAVE_DIR: .btdata
+          BT_SAVE_DIR: ${{ inputs.vision_run_id != '' && '' || '.btdata' }}
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
           BT_NULL: ${{ inputs.null_test }}
@@ -104,7 +109,21 @@ jobs:
           BT_CACHE_RESTORE_OUTCOME: ${{ steps.restore_data.outcome }}
           BT_CACHE_RESTORE_HIT: ${{ steps.restore_data.outputs.cache-hit }}
           NODE_OPTIONS: --max-old-space-size=12288
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -n "${{ inputs.vision_run_id }}" ]; then
+            echo "Tải artifact Vision từ run ${{ inputs.vision_run_id }}; không dùng cache .btdata."
+            rm -rf vision-artifact
+            gh run download "${{ inputs.vision_run_id }}" --repo "$GITHUB_REPOSITORY" --name "binance-vision-data-${{ inputs.vision_run_id }}" --dir vision-artifact
+            MANIFEST=$(find vision-artifact -name '*manifest.json' -type f | head -n 1)
+            [ -n "$MANIFEST" ] || { echo "Không tìm thấy manifest Vision trong artifact" >&2; exit 2; }
+            export BT_DATA_DIR="$(dirname "$MANIFEST")"; export BT_SIGNAL_FROM=2022-01-01; export BT_DAYS=1219
+            unset BT_SAVE_DIR; export BT_SAVE_DIR=
+            echo "BT_DATA_DIR=$BT_DATA_DIR" >> "$GITHUB_ENV"
+            echo "BT_SIGNAL_FROM=$BT_SIGNAL_FROM" >> "$GITHUB_ENV"
+            echo "BT_DAYS=$BT_DAYS" >> "$GITHUB_ENV"
+            echo "BT_SAVE_DIR=" >> "$GITHUB_ENV"
+          fi
           MANUAL_SYMBOLS="$BT_SYMBOLS"
           if [ -n "$BT_SYMBOLS" ]; then
             echo "Dùng danh sách symbols nhập tay (ưu tiên cao hơn preset)."
@@ -126,7 +145,7 @@ jobs:
             echo "Lỗi: symbols_preset chỉ nhận 35, next35, next35b, clean hoặc để trống." >&2
             exit 2
           fi
-          if [ -f .btdata/_partial ]; then echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."; elif [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          if [ -z "${{ inputs.vision_run_id }}" ] && [ -f .btdata/_partial ]; then echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."; elif [ -z "${{ inputs.vision_run_id }}" ] && [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
           PROVENANCE_CACHE_DIR="${BT_SAVE_DIR:-.btdata}"
           PROVENANCE_SNAPSHOT="$RUNNER_TEMP/backtest-cache-before.json"
           PROVENANCE_STARTED="$RUNNER_TEMP/backtest-started.txt"
@@ -143,7 +162,7 @@ jobs:
           trap finalize_provenance EXIT
           node bot/backtest.js
       - name: Lưu dữ liệu nến
-        if: always() && inputs.symbols == ''
+        if: always() && inputs.vision_run_id == '' && inputs.symbols == ''
         uses: actions/cache/save@v4
         with:
           path: .btdata

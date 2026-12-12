@@ -2746,6 +2746,55 @@ var MTF = (function () {
     return { trades: trades, all: byGrade(trades, B.minTrades), wf: walkForward(trades, cfg), log: log, cfg: B };
   }
   function backtest(sets, over, progress) { var g = btGen(sets, over, progress), r = g.next(); while (!r.done) r = g.next(); return r.value; }
+  /* Null model reproducible. Không được gọi từ evaluate hoặc đường live; chỉ dùng cho backtest. */
+  function btNull(sets, over, opts) {
+    opts = opts || {}; var cfg = mkCfg(over); cfg.score.minGrade = "C"; var B = cfg.bt, W = B.window, out = [], per = opts.per || 40, mode = opts.mode || "rand", geoms = opts.geoms && opts.geoms.length ? opts.geoms : [{ riskPct: 0.8, rr: 2 }], seed = (opts.seed || 1) >>> 0;
+    function rnd() { seed = (seed + 0x6D2B79F5) >>> 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    sets.forEach(function (S) {
+      if (opts.skipBtc && /^BTC/.test(S.symbol)) return;
+      prep(S.d1); var m5 = S.m5, lo = 300, hi = m5.length - 300; if (hi <= lo) return;
+      var cache = {}, p1 = 0, idx = [], k;
+      for (k = 0; k < per; k++) idx.push(lo + Math.floor(rnd() * (hi - lo)));
+      idx.sort(function (a, b) { return a - b; });
+      idx.forEach(function (i) {
+        var now = m5[i].t + TFMS.m5, d = rnd() < 0.5 ? 1 : -1;
+        if (mode === "d1") {
+          while (p1 < S.d1.length && S.d1[p1].t + TFMS.d1 <= now) p1++;
+          var d1win = S.d1.slice(Math.max(0, p1 - W.d1), p1); if (d1win.length < cfg.universe.minD1) return;
+          var last = d1win[d1win.length - 1], A = cached(cache, "n|d1|" + last.t, function () { return lean(d1win, TFMS.d1, cfg.swing.d1); }), b = cached(cache, "n|b1|" + last.t, function () { return d1Bias(d1win, A, cfg, null); });
+          if (b.code !== "OK" || !b.dir) return; d = b.dir;
+        }
+        var g = geoms[Math.floor(rnd() * geoms.length)], e = m5[i].c, risk = e * g.riskPct / 100, tp = e + d * g.rr * risk;
+        var sig = { symbol: S.symbol, side: d === 1 ? "LONG" : "SHORT", grade: "N", quality_score: 0, entry_limit: e, stop_loss: e - d * risk, tp1: tp, tp2: tp, rr_tp1: g.rr, expires_at_utc: new Date(now + cfg.entry.ttlMin * 60000).toISOString(), ctx: { sweep: { ext: e - d * risk, src: "null" }, confirmTs: now, d1: null } };
+        var tr = simTrade(sig, m5, i + 1, cfg, S.funding); tr.t = now; if (tr.filled) out.push(tr);
+      });
+    });
+    return out;
+  }
+  /* PREREG H0 null: cùng block UTC 7 ngày cho mọi symbol, giữ nguyên side/số slot từng symbol. */
+  function btNullCluster(sets, over, opts) {
+    opts = opts || {}; var cfg = mkCfg(over), blockMs = 7 * 86400000, slots = (opts.trades || []).filter(function (t) { return t && t.filled && t.symbol && isFinite(t.t); }), seed = (opts.seed || 20261209) >>> 0, bySym = {};
+    function rnd() { seed = (seed + 0x6D2B79F5) >>> 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+    sets.forEach(function (S) { bySym[S.symbol] = S; });
+    var groups = {}; slots.forEach(function (t) { var key = t.symbol + "|" + Math.floor(t.t / blockMs); (groups[key] || (groups[key] = [])).push(t); });
+    var planned = [];
+    Object.keys(groups).forEach(function (key) {
+      var g = groups[key], S = bySym[g[0].symbol]; if (!S) return; var block = Math.floor(g[0].t / blockMs), loT = block * blockMs, hiT = loT + blockMs, cand = [];
+      for (var i = 300; i < S.m5.length - 300; i++) if (S.m5[i].t >= loT && S.m5[i].t < hiT) cand.push(i);
+      shuffle(cand); shuffle(g.slice());
+      g.forEach(function (t, n) { if (cand[n] != null) planned.push({ t: t, S: S, i: cand[n] }); });
+    });
+    planned.sort(function (a, b) { return a.S.m5[a.i].t - b.S.m5[b.i].t; });
+    var busy = {}, out = [];
+    planned.forEach(function (p) {
+      var S = p.S, now = S.m5[p.i].t + TFMS.m5, prev = busy[S.symbol] || 0; if (now < prev) return;
+      var t = p.t, d = t.side === "LONG" ? 1 : -1, e = S.m5[p.i].c, riskPct = +t.riskPct > 0 ? +t.riskPct : 0.8, rr = +t.rr > 0 ? +t.rr : 2, risk = e * riskPct / 100, tp = e + d * rr * risk;
+      var sig = { symbol: S.symbol, side: d === 1 ? "LONG" : "SHORT", grade: t.grade || "N", quality_score: t.q || 0, entry_limit: e, stop_loss: e - d * risk, tp1: tp, tp2: tp, rr_tp1: rr, expires_at_utc: new Date(now + cfg.entry.ttlMin * 60000).toISOString(), ctx: { sweep: { ext: e - d * risk, src: "null_cluster" }, confirmTs: now, d1: null } };
+      var tr = simTrade(sig, S.m5, p.i + 1, cfg, S.funding); tr.t = now; if (tr.filled) { out.push(tr); busy[S.symbol] = tr.endT; }
+    });
+    return out;
+  }
   function pct(x) { return (x * 100).toFixed(1) + "%"; }
   function btReport(res) {
     var L = ["BACKTEST ĐA KHUNG (v4.2)", "Số lần đánh giá: " + res.log.steps + " | Kèo tạo ra: " + res.trades.length, ""];
@@ -2779,7 +2828,7 @@ var MTF = (function () {
     avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiValidate: oiValidate, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
     priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
     REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
-    backtest: backtest, btGen: btGen, btReport: btReport, gradeOf: gradeOf };
+    backtest: backtest, btNull: btNull, btNullCluster: btNullCluster, btGen: btGen, btReport: btReport, gradeOf: gradeOf };
 })();
 </script>
 <script id="drw">

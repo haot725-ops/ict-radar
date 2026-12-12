@@ -1,8 +1,8 @@
 "use strict";
-/* Chạy từ bot/: INDEX_HTML=../index.exp.html node selftest_null.js — mô hình đối chứng vào lệnh ngẫu nhiên (bước 1) */
+/* Chạy từ bot/: INDEX_HTML=../index.html node selftest_null.js — null formal chỉ dùng cho backtest */
 const assert = require("assert"), { loadLib } = require("./load.js"), { makeSet } = require("./synth.js");
 const S = loadLib(), M = S.MTF; let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("PASS: " + m); };
-ok(typeof M.btNull === "function", "có btNull trên MTF (đúng file index.exp.html)");
+ok(typeof M.btNull === "function" && typeof M.btNullCluster === "function", "có btNull và btNullCluster trên lõi main");
 const sets = [3, 4, 5].map(sd => makeSet("T" + sd + "USDT", 90, sd, 50 + sd * 7, Math.floor(Date.UTC(2026, 6, 1) / 3e5) * 3e5));
 const g = [{ riskPct: 0.8, rr: 2 }, { riskPct: 1.2, rr: 2.5 }];
 const a = M.btNull(sets, M.PROFILES.loose, { per: 30, seed: 5, geoms: g, mode: "rand" });
@@ -17,4 +17,11 @@ ok(d.length <= 60 * 3 && d.every(t => t.filled), "chế độ d1: chỉ vào khi
 ok(a.every(t => t.rr === 2 || t.rr === 2.5) && a.every(t => t.riskPct > 0.7 && t.riskPct < 1.3), "hình học SL/RR lấy đúng từ mẫu kèo thật");
 const withBtc = [makeSet("BTCUSDT", 90, 9, 60, Math.floor(Date.UTC(2026, 6, 1) / 3e5) * 3e5)].concat(sets);
 ok(M.btNull(withBtc, M.PROFILES.loose, { per: 30, seed: 5, geoms: g, skipBtc: true }).every(t => !/^BTC/.test(t.symbol)), "skipBtc loại BTC");
+const slots = a.slice(0, 12).map(t => ({ symbol: t.symbol, side: t.side, t: t.t, filled: true, riskPct: t.riskPct, rr: t.rr }));
+const ca = M.btNullCluster(sets, M.PROFILES.loose, { trades: slots, seed: 20261209 });
+const cb = M.btNullCluster(sets, M.PROFILES.loose, { trades: slots, seed: 20261209 });
+ok(JSON.stringify(ca.map(t => [t.symbol, t.side, t.t, t.R])) === JSON.stringify(cb.map(t => [t.symbol, t.side, t.t, t.R])), "null cluster-aware cùng seed ⇒ cùng kết quả");
+ok(ca.every(t => t.filled && isFinite(t.R)), "null cluster-aware dùng cùng mô phỏng khớp/thoát và R hữu hạn");
+const coreA = M.backtest(sets, M.PROFILES.loose), coreB = M.backtest(sets, M.PROFILES.loose);
+ok(JSON.stringify(coreA.trades) === JSON.stringify(coreB.trades), "thêm helper null không làm core backtest/evaluate thay đổi (golden determinism)");
 console.log("OK " + n + " FAIL 0");

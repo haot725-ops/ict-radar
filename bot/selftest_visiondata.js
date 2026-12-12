@@ -39,6 +39,8 @@ assert.strictEqual(V.aggregateD1(midnightRows).length, 0, "không tạo D1 theo 
 
 const csv = "open_time,open,high,low,close,volume,close_time\n0,100,101,99,100.5,10,299999\n300000,100.5,102,100,101.5,11,599999\n600000,101.5,103,101,102.5,12,899999\n";
 assert.strictEqual(V.parseCsv(csv, "5m", 0, 900000).length, 3, "CSV parser");
+const csvNoHeader = "0,100,101,99,100.5,10,299999\n300000,100.5,102,100,101.5,11,599999\n";
+assert.strictEqual(V.parseCsv(csvNoHeader, "5m", 0, 600000).length, 2, "CSV Binance không header không được mất nến đầu tháng");
 assert.strictEqual(V.parseChecksum("abc"), null, "checksum lỗi phải bị từ chối");
 assert.deepStrictEqual(V.parseChecksum("a".repeat(64) + "  BTCUSDT-5m-2022-01.zip"), { hash: "a".repeat(64), file: "BTCUSDT-5m-2022-01.zip" });
 const g = V.gapStats(rows.slice(0, 47), 300000, 0, 48 * 300000);
