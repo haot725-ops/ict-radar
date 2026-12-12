@@ -1166,6 +1166,51 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
 }
 @media (min-width: 1000px) and (any-pointer: fine) {
 }
+/* ===== v.86 (chỉ máy tính): thanh công cụ vẽ dọc, sửa tab Thị trường, cửa sổ chọn mã kiểu Coinglass ===== */
+.pkbox { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
+.pkh, .pk .it .rt .vl { display: none; }
+@media (min-width: 1000px) and (any-pointer: fine) {
+  /* thanh vẽ dọc bên trái biểu đồ, luôn hiện */
+  .dock .dpen, .dwpen, .dwtb [data-a="close"] { display: none !important; }
+  .cwrap .dwtb { left: 0; top: 0; bottom: 0; right: auto; width: 46px; height: auto; flex-direction: column; align-items: center; gap: 2px; padding: 8px 5px; overflow-x: hidden; overflow-y: auto; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--bg); touch-action: auto; z-index: 6; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .dwtb.in, .dwtb.in button { animation: none !important; }
+  .dwtb button { width: 34px; height: 34px; }
+  .dwtb button:hover:not(.on) { background: rgba(127,127,127,.18); color: var(--fg); }
+  .dwtb .dws { width: 24px; height: 1px; margin: 5px 0; }
+  .cwrap #chart { left: 46px; width: calc(100% - 46px); }
+  .cwrap .ohlc { left: 88px; }
+  .cwrap .ohlcT, body[data-tab="chart"] .ohlcT { left: 54px; }
+  .dwon .fab, .dwon .mcA { opacity: 1; pointer-events: auto; }
+  /* tab Thị trường / ICT / Backtest: thanh tab con không bị cắt, lưới không bóp hàng */
+  #v-mkt > .subbar, #v-keo > .subbar, #v-bt > .subbar { top: 0 !important; margin: 0 0 6px !important; padding: 10px 0 10px !important; overflow: visible; flex-wrap: wrap; }
+  #v-mkt > .subbar::after, #v-keo > .subbar::after, #v-bt > .subbar::after { display: none; }
+  #v-mkt.view.scroll.on { align-content: start; grid-auto-rows: max-content; }
+  /* cửa sổ chọn mã dạng hộp giữa màn hình */
+  .pk { z-index: 60; max-width: none; margin: 0; align-items: center; justify-content: center; padding: 0; background: rgba(0,0,0,.62); backdrop-filter: blur(3px); }
+  .pkbox { flex: none; position: relative; width: min(880px, 92vw); height: min(80vh, 780px); border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 28px 90px rgba(0,0,0,.65); overflow: hidden; }
+  .pkbox .chips { order: 1; flex-wrap: wrap; overflow: visible; gap: 4px; padding: 10px 60px 0 16px; border-bottom: 1px solid var(--line); }
+  .pkbox .chips button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 10px; font-size: 12.5px; letter-spacing: .02em; cursor: pointer; }
+  .pkbox .chips button:hover { color: var(--fg); }
+  .pkbox .chips button.on { background: none; color: var(--acc, var(--cyan)); border-bottom-color: var(--acc, var(--cyan)); }
+  .pkbox .hd { order: 2; padding: 12px 16px 6px; }
+  .pkbox .hd input { height: 38px; border-radius: 9px; padding-left: 38px; font-size: 14px; background: rgba(127,127,127,.1) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a909c' stroke-width='2.2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>") no-repeat 13px 50%; text-transform: none; }
+  #pkx { position: absolute; right: 12px; top: 8px; z-index: 2; width: 34px; height: 34px; padding: 0; border: 0; background: none; font-size: 0; cursor: pointer; border-radius: 8px; }
+  #pkx::before { content: "\2715"; font-size: 16px; color: var(--dim); }
+  #pkx:hover { background: rgba(127,127,127,.18); } #pkx:hover::before { color: var(--fg); }
+  .pkbox .info { order: 3; padding: 0 16px 8px; }
+  .pkh { order: 4; display: grid; grid-template-columns: 34px minmax(0,1.6fr) 1fr 1fr 1fr; gap: 12px; padding: 8px 16px; font-size: 11.5px; font-weight: 700; color: var(--dim); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .pkh span:first-child { grid-column: 1 / 3; } .pkh span:not(:first-child) { text-align: right; }
+  .pkbox .lst { order: 5; padding: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .pk .it { display: grid; grid-template-columns: 34px minmax(0,1.6fr) 1fr 1fr 1fr; gap: 12px; align-items: center; padding: 9px 16px; border-radius: 0; border-bottom: 1px solid rgba(127,127,127,.1); cursor: pointer; }
+  .pk .it:hover { background: rgba(127,127,127,.13); }
+  .pk .it .rt { display: contents; }
+  .pk .it .rt .pxv, .pk .it .rt .pill, .pk .it .rt .vl { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+  .pk .it .rt .vl { display: block; font-size: 13px; color: var(--fg); }
+  .pk .it:not(.fx) .nm small { display: none; }
+  .pk .it .nm { align-items: flex-start; text-align: left; }
+  .pk .it .rt .pill { align-self: center; margin: 0; }
+}
+@media (min-width: 1700px) and (any-pointer: fine) { .pkbox { width: min(960px, 70vw); } }
 </style>
 </head>
 <body>
@@ -1245,12 +1290,13 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
 <svg class="spl-ch" viewBox="0 0 170 46"><path d="M4 38 L28 30 L44 34 L66 18 L84 24 L108 10 L128 16 L166 4"/><rect x="22" y="26" width="5" height="12" rx="1" fill="#1fd18f" style="animation-delay:1.0s"/><rect x="60" y="14" width="5" height="14" rx="1" fill="#1fd18f" style="animation-delay:1.2s"/><rect x="102" y="6" width="5" height="12" rx="1" fill="#1fd18f" style="animation-delay:1.4s"/><rect x="82" y="22" width="5" height="10" rx="1" fill="#f0525c" style="animation-delay:1.3s"/><rect x="124" y="14" width="5" height="9" rx="1" fill="#f0525c" style="animation-delay:1.5s"/></svg><i></i></div>
 <div id="toast"></div>
 <div id="dlg" hidden><div class="dlgc"><p id="dlgm"></p><div class="dlgb"><button id="dlgn">Huỷ</button><button id="dlgy">Đồng ý</button></div></div></div>
-<div id="pk" class="pk" hidden role="dialog" aria-label="Chọn mã">
+<div id="pk" class="pk" hidden role="dialog" aria-label="Chọn mã"><div class="pkbox">
   <div class="hd"><input id="pkq" placeholder="Tìm mã: BTC, PEPE, SOL…" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="pkx">Đóng</button></div>
   <div class="chips" id="pkc"></div>
   <div class="info" id="pki">Đang tải danh sách mã từ Binance…</div>
+  <div class="pkh" id="pkh"><span>Cặp giao dịch</span><span>Giá</span><span>24h</span><span>Khối lượng</span></div>
   <div class="lst" id="pkl"></div>
-</div>
+</div></div>
 <div id="sheetbg" class="sheetbg" hidden></div>
 <div id="sheet" class="sheet" hidden role="dialog" aria-label="Cài đặt">
   <div class="grab"></div>
@@ -3182,7 +3228,7 @@ var DRW = (function () {
         x.fillStyle = ctr(a.c); x.textAlign = "left"; x.fillText(a.t, pw + 4, a.y + 3.5);
       });
     }
-    return { axis: axis, render: render, down: down, move: move, up: up, tooling: function () { return !!(I.open && I.tool !== "sel"); }, hoverAt: function (p) { var m = M(); if (!m || hidden || !I.open || I.tool === "sel" || I.dg) return false; I.cs = { x: Math.max(0, Math.min(m.pw, p.x)), y: Math.max(0, Math.min(m.ph, p.y)) }; if (I.cur && I.cur.p && I.cur.p.length > 1) { var cq = sn(I.cs.x, I.cs.y, m); I.cur.p[1] = qs(cq, m); } R(); return true; }, busy: function () { return !!I.dg; }, active: function () { return I.open || !!I.sel || (!hidden && L().length > 0); }, deselect: function () { if (!I.open) { if (I.sel) { I.sel = null; syncAb(); R(); } } else if (I.tapShape) { I.tapShape = false; } else if (I.tool === "sel") setOpen(false); else if (I.sel) { I.sel = null; syncAb(); R(); } }, setOpen: setOpen, isOpen: function () { return I.open; } };
+    return { axis: axis, render: render, down: down, move: move, up: up, open: function (v) { if (!!I.open !== !!v) setOpen(!!v); }, isOpen: function () { return !!I.open; }, esc: function () { if (I.open && I.tool !== "sel") { setTool("sel"); return true; } if (I.sel || I.cur) { I.sel = null; I.cur = null; I.pend = null; syncAb(); R(); return true; } return false; }, tooling: function () { return !!(I.open && I.tool !== "sel"); }, hoverAt: function (p) { var m = M(); if (!m || hidden || !I.open || I.tool === "sel" || I.dg) return false; I.cs = { x: Math.max(0, Math.min(m.pw, p.x)), y: Math.max(0, Math.min(m.ph, p.y)) }; if (I.cur && I.cur.p && I.cur.p.length > 1) { var cq = sn(I.cs.x, I.cs.y, m); I.cur.p[1] = qs(cq, m); } R(); return true; }, busy: function () { return !!I.dg; }, active: function () { return I.open || !!I.sel || (!hidden && L().length > 0); }, deselect: function () { if (!I.open) { if (I.sel) { I.sel = null; syncAb(); R(); } } else if (I.tapShape) { I.tapShape = false; } else if (I.tool === "sel") setOpen(false); else if (I.sel) { I.sel = null; syncAb(); R(); } }, setOpen: setOpen, isOpen: function () { return I.open; } };
   }
   return { create: create, list: list };
 })();
@@ -3275,7 +3321,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-11.85";
+  var VER = "2026-12-12.86";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -3524,6 +3570,7 @@ var FP = (function () {
   function openPicker() {
     fxQuotesLoad();
     $("pk").hidden = false; $("pkq").value = ""; pkShown = 0; renderChips(); renderPicker();
+    if (isDesk()) setTimeout(function () { try { $("pkq").focus(); } catch (e) {} }, 30);
     history.pushState({ app: 1 }, "");
   }
   var PKCB = null;
@@ -3578,7 +3625,7 @@ var FP = (function () {
         var b = document.createElement("button"); b.className = "it";
         var av = document.createElement("span"); av.className = "av"; fillIcon(av, x.b, x.fx);
         var nm = document.createElement("span"); nm.className = "nm"; nm.innerHTML = "<b>" + x.b + (x.q ? "<span style=\"color:var(--dim);font-weight:600\">/" + x.q + "</span>" : "") + mk(x.s) + "</b><small>" + (x.fx ? x.note + " · Twelve Data" : "Vol " + fmtVol(x.v) + " " + x.q) + "</small>";
-        var rt = document.createElement("span"); rt.className = "rt"; rt.innerHTML = (x.px === null || x.px === undefined ? "" : fmtP(x.px)) + (isFinite(x.ch) && x.ch !== null ? "<span class=\"pill " + (x.ch >= 0 ? "bull" : "bear") + "\">" + (x.ch >= 0 ? "▲ " : "▼ ") + Math.abs(x.ch).toFixed(2) + "%</span>" : "<span class=\"pill\" style=\"opacity:.5\">–</span>");
+        var rt = document.createElement("span"); rt.className = "rt"; rt.innerHTML = "<span class=\"pxv\">" + (x.px === null || x.px === undefined ? "" : fmtP(x.px)) + "</span>" + (isFinite(x.ch) && x.ch !== null ? "<span class=\"pill " + (x.ch >= 0 ? "bull" : "bear") + "\">" + (x.ch >= 0 ? "▲ " : "▼ ") + Math.abs(x.ch).toFixed(2) + "%</span>" : "<span class=\"pill\" style=\"opacity:.5\">–</span>") + "<span class=\"vl\">" + (x.fx ? "" : fmtVol(x.v)) + "</span>"; if (x.fx) b.className += " fx";
         b.appendChild(av); b.appendChild(nm); b.appendChild(rt);
         b.addEventListener("click", function () { if (PKCB) { var cb = PKCB; PKCB = null; closePicker(); if (x.fx && !tdKey()) { askKey(); return; } cb(x.s); return; } $("sym").value = x.s; closePicker(); if (x.fx && !tdKey()) { askKey(); return; } load(); });
         fr.appendChild(b);
@@ -3588,6 +3635,9 @@ var FP = (function () {
   }
   function fmtVol(v) { return v >= 1e9 ? (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(0) + "K" : v.toFixed(0); }
   $("pkq").addEventListener("input", renderPicker);
+  $("pkq").addEventListener("keydown", function (e) { if (e.key === "Enter") { var f = $("pkl").querySelector(".it"); if (f) f.click(); } else if (e.key === "Escape") closePicker(); });
+  $("pk").addEventListener("click", function (e) { if (e.target === $("pk") && isDesk()) closePicker(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("pk").hidden) closePicker(); });
   $("pkx").addEventListener("click", closePicker);
   $("pkl").addEventListener("scroll", function () { var e = $("pkl"); if (pkShown < pkList.length && e.scrollTop + e.clientHeight > e.scrollHeight - 300) moreItems(); });
   $("sheetbg").addEventListener("click", closeSheet);
@@ -3617,6 +3667,7 @@ var FP = (function () {
   document.addEventListener("keydown", function (e) {
     if (!isDesk() || e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target, tg = t && t.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || (t && t.isContentEditable)) return;
+    if (e.key === "Escape" && tab === "chart" && MAINDR && MAINDR.esc && MAINDR.esc()) { e.preventDefault(); return; }
     if ((e.key === "p" || e.key === "P") && tab === "chart") { dkPanel(!document.body.classList.contains("dkp0"), true); return; }
     var i = "12345".indexOf(e.key); if (i < 0 || e.key.length !== 1) return;
     var ovl = ["sheet", "pk", "dlg", "sg"].some(function (id) { var el = $(id); return el && !el.hidden; }); if (ovl) return;
@@ -6510,6 +6561,7 @@ var FP = (function () {
   var dkTf = mkDrum($("dtf"), function () { return Object.keys(TFMS); }, function (v) { return v; },
     function (v) { if (v === S.tf) return; S.tf = v; markTf(); saveState(); load(); }, null, function (v) { return tfName(v); });
   function dkSync() { try { dkSym.sync(S.sym); dkTf.sync(S.tf); } catch (e) {} }
+  (function () { function sync() { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} } sync(); try { DESKMQ && DESKMQ.addEventListener("change", sync); } catch (e) {} })();
   var dpenEl = $("dpen"), cwr = document.querySelector("#v-chart .cwrap");
   dpenEl.addEventListener("click", function () { var b = cwr.querySelector(".dwpen"); if (b) b.click(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} });
   try { new MutationObserver(function () { dpenEl.classList.toggle("on", cwr.classList.contains("dwon")); }).observe(cwr, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
