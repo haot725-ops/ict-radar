@@ -1167,6 +1167,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
 @media (min-width: 1000px) and (any-pointer: fine) {
 }
 /* ===== v.86 (chỉ máy tính): thanh công cụ vẽ dọc, sửa tab Thị trường, cửa sổ chọn mã kiểu Coinglass ===== */
+#dwtg { display: none; }
 .pkbox { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
 .pkh, .pk .it .rt .vl { display: none; }
 @media (min-width: 1000px) and (any-pointer: fine) {
@@ -1181,6 +1182,13 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
   .cwrap .ohlc { left: 88px; }
   .cwrap .ohlcT, body[data-tab="chart"] .ohlcT { left: 54px; }
   .dwon .fab, .dwon .mcA { opacity: 1; pointer-events: auto; }
+  #dwtg { display: grid; place-items: center; position: absolute; z-index: 7; left: 46px; top: 50%; margin-top: -28px; width: 16px; height: 56px; padding: 0; font-size: 13px; color: var(--dim); background: var(--card); border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; cursor: pointer; }
+  #dwtg:hover { color: var(--fg); }
+  body.dwoff #dwtg { left: 0; }
+  body.dwoff .cwrap .dwtb { display: none !important; }
+  body.dwoff .cwrap #chart { left: 0; width: 100%; }
+  body.dwoff .cwrap .ohlc { left: 40px; }
+  body.dwoff .cwrap .ohlcT, body.dwoff[data-tab="chart"] .ohlcT { left: 20px; }
   /* tab Thị trường / ICT / Backtest: thanh tab con không bị cắt, lưới không bóp hàng */
   #v-mkt > .subbar, #v-keo > .subbar, #v-bt > .subbar { top: 0 !important; margin: 0 0 6px !important; padding: 10px 0 10px !important; overflow: visible; flex-wrap: wrap; }
   #v-mkt > .subbar::after, #v-keo > .subbar::after, #v-bt > .subbar::after { display: none; }
@@ -1235,6 +1243,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
         <canvas id="chart"></canvas>
         <button class="fab sm on" id="autoBtn" aria-label="Tự động co giãn giá">A</button>
         <button class="ohlcT" id="ohlcT" aria-label="Thu gọn / mở thông tin nến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button id="dwtg" type="button" aria-label="Ẩn hoặc hiện thanh công cụ vẽ" title="Ẩn/hiện thanh công cụ vẽ (phím D)">‹</button>
         <div class="ohlc" id="ohlc"></div>
         <button class="fab" id="reset" aria-label="Về nến mới nhất"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7"/><path d="M14 5l7 7-7 7"/></svg></button>
       </div>
@@ -3321,7 +3330,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-12.86";
+  var VER = "2026-12-12.87";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -3668,6 +3677,7 @@ var FP = (function () {
     if (!isDesk() || e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target, tg = t && t.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || (t && t.isContentEditable)) return;
     if (e.key === "Escape" && tab === "chart" && MAINDR && MAINDR.esc && MAINDR.esc()) { e.preventDefault(); return; }
+    if ((e.key === "d" || e.key === "D") && tab === "chart" && window.dwToggle) { window.dwToggle(); return; }
     if ((e.key === "p" || e.key === "P") && tab === "chart") { dkPanel(!document.body.classList.contains("dkp0"), true); return; }
     var i = "12345".indexOf(e.key); if (i < 0 || e.key.length !== 1) return;
     var ovl = ["sheet", "pk", "dlg", "sg"].some(function (id) { var el = $(id); return el && !el.hidden; }); if (ovl) return;
@@ -3678,7 +3688,7 @@ var FP = (function () {
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) { b.className = "tab" + (b.dataset.v === v ? " on" : ""); });
     ["chart", "sig", "mkt", "keo", "bt"].forEach(function (k) { var el = $("v-" + k); el.className = "view" + (k !== "chart" ? " scroll" : "") + (k === v ? " on" : ""); });
     if (GR[v]) applySub(v);
-    if (v === "chart") { syncSigChip(); requestAnimationFrame(draw); if (isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }
+    if (v === "chart") { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} syncSigChip(); requestAnimationFrame(draw); if (isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }
     if (v === "mkt") onSub("mkt");
     if (v === "keo" || v === "bt") onSub(v);
     if (v === "sig") { SCE = true; sigLoad(); renderBtcCard(); btcRefresh(true); renderSig(); sigAutoChk(); setTimeout(function () { sigKRefresh(false); recRefresh(true); }, 300); }
@@ -6562,6 +6572,11 @@ var FP = (function () {
     function (v) { if (v === S.tf) return; S.tf = v; markTf(); saveState(); load(); }, null, function (v) { return tfName(v); });
   function dkSync() { try { dkSym.sync(S.sym); dkTf.sync(S.tf); } catch (e) {} }
   (function () { function sync() { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} } sync(); try { DESKMQ && DESKMQ.addEventListener("change", sync); } catch (e) {} })();
+  var dwtg = $("dwtg");
+  function dwOff(off, save) { document.body.classList.toggle("dwoff", !!off); if (dwtg) dwtg.textContent = off ? "›" : "‹"; if (off) { try { MAINDR.esc(); } catch (e) {} } if (save) { try { localStorage.setItem("ictDwOff", off ? "1" : "0"); } catch (e) {} } requestAnimationFrame(draw); }
+  try { dwOff(localStorage.getItem("ictDwOff") === "1", false); } catch (e) {}
+  if (dwtg) dwtg.addEventListener("click", function () { dwOff(!document.body.classList.contains("dwoff"), true); });
+  window.dwToggle = function () { dwOff(!document.body.classList.contains("dwoff"), true); };
   var dpenEl = $("dpen"), cwr = document.querySelector("#v-chart .cwrap");
   dpenEl.addEventListener("click", function () { var b = cwr.querySelector(".dwpen"); if (b) b.click(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} });
   try { new MutationObserver(function () { dpenEl.classList.toggle("on", cwr.classList.contains("dwon")); }).observe(cwr, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
