@@ -173,40 +173,16 @@ function nullTest(sets) {
     saveNullArtifact(sets, scopedTrades, randomTests, "insufficient_sample", name);
     return;
   }
-  const per = Math.max(10, Math.ceil(6000 / Math.max(1, sets.length)));
-  const bootstrapSeed = 12345;
-  const rng = (() => { let a = bootstrapSeed; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
-  const out = [];
-  for (const mode of ["rand", "d1"]) {
-    const poolSeed = mode === "rand" ? 7 : 11;
-    const pool = M.btNull(sets, M.PROFILES[name], { per, seed: poolSeed, geoms, mode, skipBtc: NOBTC });
-    if (pool.length < N * 3) {
-      randomTests.push({ mode, poolSize: pool.length, sampleSize: N, candidateSeed: poolSeed, skipped: true, skipReason: "pool below 3x real sample" });
-      lines.push("  [" + mode + "] pool chỉ " + pool.length + " lệnh khớp (cần ≥ " + N * 3 + ") – bỏ qua"); continue;
-    }
-    const B = 3000, sums = [], wins = []; let geS = 0, geW = 0;
-    for (let b = 0; b < B; b++) { let s = 0, w = 0; for (let k = 0; k < N; k++) { const t = pool[Math.floor(rng() * pool.length)]; s += t.R; if (t.R > 0) w++; } sums.push(s); wins.push(w / N); if (s >= sum(real)) geS++; if (w / N >= win(real)) geW++; }
-    sums.sort((a, b) => a - b); const q = p => sums[Math.min(B - 1, Math.floor(p * B))];
-    const q05 = q(0.05), q50 = q(0.5), q95 = q(0.95);
-    randomTests.push({
-      mode,
-      poolSize: pool.length,
-      poolWinRate: win(pool),
-      poolAvgR: sum(pool) / pool.length,
-      sampleSize: N,
-      simulations: B,
-      samplingWithReplacement: true,
-      candidateSeed: poolSeed,
-      bootstrapSeed,
-      observedTotalR: sum(real),
-      observedWinRate: win(real),
-      sampleTotalR: { q05, median: q50, q95 },
-      probabilityTotalRAtLeastObserved: geS / B,
-      probabilityWinRateAtLeastObserved: geW / B,
-    });
-    lines.push("  [" + (mode === "rand" ? "hướng ngẫu nhiên" : "hướng theo bias D1") + "] pool " + pool.length + " lệnh · thắng " + (win(pool) * 100).toFixed(0) + "% · TB " + (sum(pool) / pool.length).toFixed(3) + "R · mẫu " + N + " lệnh: tổng R trung vị " + q50.toFixed(1) + " (khoảng 5–95%: " + q05.toFixed(1) + " … " + q95.toFixed(1) + ")");
-    lines.push("     xác suất ngẫu nhiên ≥ kèo thật: tổng R " + (geS / B * 100).toFixed(1) + "% · winrate " + (geW / B * 100).toFixed(1) + "%  (≤5% = thật hơn xúc xắc rõ; 5–25% = hơi hơn; >25% = chưa phân biệt được với may rủi)");
+  const B = 5000, nullSeed = 20261209, sums = [], wins = [], realR = sum(real), realW = win(real), profileCfg = M.PROFILES[name]; let geS = 0, geW = 0, totalNullFills = 0;
+  for (let b = 0; b < B; b++) {
+    const sample = M.btNullCluster(sets, profileCfg, { trades: real, seed: nullSeed + b });
+    const sr = sum(sample), sw = win(sample); sums.push(sr); wins.push(sw); totalNullFills += sample.length;
+    if (sr >= realR) geS++; if (sw >= realW) geW++;
   }
+  sums.sort((a, b) => a - b); const q = p => sums[Math.min(B - 1, Math.floor(p * B))], q05 = q(0.05), q50 = q(0.5), q95 = q(0.95);
+  randomTests.push({ mode: "cluster_aware_7d", sampleSize: N, simulations: B, seed: nullSeed, blockUtcDays: 7, samplingWithReplacement: false, preservesPerSymbolSlotsAndSides: true, observedTotalR: realR, observedWinRate: realW, meanNullFills: totalNullFills / B, sampleTotalR: { q05, median: q50, q95 }, probabilityTotalRAtLeastObserved: geS / B, probabilityWinRateAtLeastObserved: geW / B });
+  lines.push("  [null cluster-aware] " + B + " mô phỏng · seed " + nullSeed + " · block UTC 7 ngày · mẫu " + N + " lệnh: tổng R trung vị " + q50.toFixed(1) + " (khoảng 5–95%: " + q05.toFixed(1) + " … " + q95.toFixed(1) + ")");
+  lines.push("     xác suất null ≥ kèo thật: tổng R " + (geS / B * 100).toFixed(1) + "% · winrate " + (geW / B * 100).toFixed(1) + "%");
   lines.push("Lưu ý: baseline vào lệnh tại giá đóng nến M5 với SL/RR lấy từ kèo thật nên so cùng 'khung rủi ro'; kèo thật vào ở vùng POI. Mẫu nhỏ ⇒ chỉ là gợi ý.");
   const txt = lines.join("\n") + diagTxt; console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
   try { fs.writeFileSync("backtest-null.txt", txt); } catch (e) { }
