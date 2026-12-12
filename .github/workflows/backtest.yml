@@ -98,6 +98,7 @@ jobs:
           BT_PROFILE: ${{ inputs.profile }}
           BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
           BT_GRID: ${{ inputs.grid }}
+          BT_SAVE_DIR: .btdata
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
           BT_NULL: ${{ inputs.null_test }}
