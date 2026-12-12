@@ -1171,24 +1171,26 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
 .pkbox { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
 .pkh, .pk .it .rt .vl { display: none; }
 @media (min-width: 1000px) and (any-pointer: fine) {
-  /* thanh vẽ dọc bên trái biểu đồ, luôn hiện */
+  /* công cụ vẽ: nút bút ở góc trên trái, bấm thì sổ xuống danh sách (màu kiểu Coinglass) */
   .dock .dpen, .dwpen, .dwtb [data-a="close"] { display: none !important; }
-  .cwrap .dwtb { left: 0; top: 0; bottom: 0; right: auto; width: 46px; height: auto; flex-direction: column; align-items: center; gap: 2px; padding: 8px 5px; overflow-x: hidden; overflow-y: auto; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--bg); touch-action: auto; z-index: 6; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #dwtg { display: grid; place-items: center; position: absolute; z-index: 8; left: 8px; top: 8px; width: 34px; height: 34px; padding: 0; color: #d9dce3; background: #1c202b; border: 1px solid #353b4a; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  #dwtg svg { width: 18px; height: 18px; }
+  #dwtg:hover { background: #262b39; color: #fff; }
+  body.dwmenu #dwtg { background: #2962ff; border-color: #2962ff; color: #fff; }
+  .cwrap .dwtb { display: none !important; }
+  body.dwmenu .cwrap .dwtb { display: flex !important; }
+  .cwrap .dwtb { left: 8px; top: 48px; bottom: auto; right: auto; width: 290px; height: auto; max-height: calc(100% - 64px); flex-direction: column; align-items: stretch; gap: 1px; padding: 6px; overflow-x: hidden; overflow-y: auto; background: #1c202b; border: 1px solid #353b4a; border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.6); touch-action: auto; z-index: 8; scrollbar-width: thin; scrollbar-color: #353b4a transparent; }
   .dwtb.in, .dwtb.in button { animation: none !important; }
-  .dwtb button { width: 34px; height: 34px; }
-  .dwtb button:hover:not(.on) { background: rgba(127,127,127,.18); color: var(--fg); }
-  .dwtb .dws { width: 24px; height: 1px; margin: 5px 0; }
-  .cwrap #chart { left: 46px; width: calc(100% - 46px); }
-  .cwrap .ohlc { left: 88px; }
-  .cwrap .ohlcT, body[data-tab="chart"] .ohlcT { left: 54px; }
+  .dwtb button { width: 100%; height: 34px; display: flex; align-items: center; justify-content: flex-start; gap: 0; padding: 0 10px; border-radius: 6px; color: #aab0bd; background: none; border: 0; text-align: left; }
+  .dwtb button svg { flex: none; width: 20px; height: 20px; }
+  .dwtb button::before { content: attr(title); order: 2; margin-left: 12px; font-size: 13px; font-weight: 600; color: #e1e4ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dwtb button:hover { background: #2a2f3c; color: #fff; }
+  .dwtb button.on { background: #2962ff; color: #fff; }
+  .dwtb button.on::before { color: #fff; }
+  .dwtb .dws { width: auto; height: 1px; margin: 5px 4px; background: #353b4a; }
+  .cwrap .ohlcT, body[data-tab="chart"] .ohlcT { left: 50px; }
+  .cwrap .ohlc { left: 84px; }
   .dwon .fab, .dwon .mcA { opacity: 1; pointer-events: auto; }
-  #dwtg { display: grid; place-items: center; position: absolute; z-index: 7; left: 46px; top: 50%; margin-top: -28px; width: 16px; height: 56px; padding: 0; font-size: 13px; color: var(--dim); background: var(--card); border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; cursor: pointer; }
-  #dwtg:hover { color: var(--fg); }
-  body.dwoff #dwtg { left: 0; }
-  body.dwoff .cwrap .dwtb { display: none !important; }
-  body.dwoff .cwrap #chart { left: 0; width: 100%; }
-  body.dwoff .cwrap .ohlc { left: 40px; }
-  body.dwoff .cwrap .ohlcT, body.dwoff[data-tab="chart"] .ohlcT { left: 20px; }
   /* tab Thị trường / ICT / Backtest: thanh tab con không bị cắt, lưới không bóp hàng */
   #v-mkt > .subbar, #v-keo > .subbar, #v-bt > .subbar { top: 0 !important; margin: 0 0 6px !important; padding: 10px 0 10px !important; overflow: visible; flex-wrap: wrap; }
   #v-mkt > .subbar::after, #v-keo > .subbar::after, #v-bt > .subbar::after { display: none; }
@@ -1243,7 +1245,7 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
         <canvas id="chart"></canvas>
         <button class="fab sm on" id="autoBtn" aria-label="Tự động co giãn giá">A</button>
         <button class="ohlcT" id="ohlcT" aria-label="Thu gọn / mở thông tin nến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-        <button id="dwtg" type="button" aria-label="Ẩn hoặc hiện thanh công cụ vẽ" title="Ẩn/hiện thanh công cụ vẽ (phím D)">‹</button>
+        <button id="dwtg" type="button" aria-label="Công cụ vẽ" title="Công cụ vẽ (phím D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
         <div class="ohlc" id="ohlc"></div>
         <button class="fab" id="reset" aria-label="Về nến mới nhất"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7"/><path d="M14 5l7 7-7 7"/></svg></button>
       </div>
@@ -2801,6 +2803,55 @@ var MTF = (function () {
     return { trades: trades, all: byGrade(trades, B.minTrades), wf: walkForward(trades, cfg), log: log, cfg: B };
   }
   function backtest(sets, over, progress) { var g = btGen(sets, over, progress), r = g.next(); while (!r.done) r = g.next(); return r.value; }
+  /* Null model reproducible. Không được gọi từ evaluate hoặc đường live; chỉ dùng cho backtest. */
+  function btNull(sets, over, opts) {
+    opts = opts || {}; var cfg = mkCfg(over); cfg.score.minGrade = "C"; var B = cfg.bt, W = B.window, out = [], per = opts.per || 40, mode = opts.mode || "rand", geoms = opts.geoms && opts.geoms.length ? opts.geoms : [{ riskPct: 0.8, rr: 2 }], seed = (opts.seed || 1) >>> 0;
+    function rnd() { seed = (seed + 0x6D2B79F5) >>> 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    sets.forEach(function (S) {
+      if (opts.skipBtc && /^BTC/.test(S.symbol)) return;
+      prep(S.d1); var m5 = S.m5, lo = 300, hi = m5.length - 300; if (hi <= lo) return;
+      var cache = {}, p1 = 0, idx = [], k;
+      for (k = 0; k < per; k++) idx.push(lo + Math.floor(rnd() * (hi - lo)));
+      idx.sort(function (a, b) { return a - b; });
+      idx.forEach(function (i) {
+        var now = m5[i].t + TFMS.m5, d = rnd() < 0.5 ? 1 : -1;
+        if (mode === "d1") {
+          while (p1 < S.d1.length && S.d1[p1].t + TFMS.d1 <= now) p1++;
+          var d1win = S.d1.slice(Math.max(0, p1 - W.d1), p1); if (d1win.length < cfg.universe.minD1) return;
+          var last = d1win[d1win.length - 1], A = cached(cache, "n|d1|" + last.t, function () { return lean(d1win, TFMS.d1, cfg.swing.d1); }), b = cached(cache, "n|b1|" + last.t, function () { return d1Bias(d1win, A, cfg, null); });
+          if (b.code !== "OK" || !b.dir) return; d = b.dir;
+        }
+        var g = geoms[Math.floor(rnd() * geoms.length)], e = m5[i].c, risk = e * g.riskPct / 100, tp = e + d * g.rr * risk;
+        var sig = { symbol: S.symbol, side: d === 1 ? "LONG" : "SHORT", grade: "N", quality_score: 0, entry_limit: e, stop_loss: e - d * risk, tp1: tp, tp2: tp, rr_tp1: g.rr, expires_at_utc: new Date(now + cfg.entry.ttlMin * 60000).toISOString(), ctx: { sweep: { ext: e - d * risk, src: "null" }, confirmTs: now, d1: null } };
+        var tr = simTrade(sig, m5, i + 1, cfg, S.funding); tr.t = now; if (tr.filled) out.push(tr);
+      });
+    });
+    return out;
+  }
+  /* PREREG H0 null: cùng block UTC 7 ngày cho mọi symbol, giữ nguyên side/số slot từng symbol. */
+  function btNullCluster(sets, over, opts) {
+    opts = opts || {}; var cfg = mkCfg(over), blockMs = 7 * 86400000, slots = (opts.trades || []).filter(function (t) { return t && t.filled && t.symbol && isFinite(t.t); }), seed = (opts.seed || 20261209) >>> 0, bySym = {};
+    function rnd() { seed = (seed + 0x6D2B79F5) >>> 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+    sets.forEach(function (S) { bySym[S.symbol] = S; });
+    var groups = {}; slots.forEach(function (t) { var key = t.symbol + "|" + Math.floor(t.t / blockMs); (groups[key] || (groups[key] = [])).push(t); });
+    var planned = [];
+    Object.keys(groups).forEach(function (key) {
+      var g = groups[key], S = bySym[g[0].symbol]; if (!S) return; var block = Math.floor(g[0].t / blockMs), loT = block * blockMs, hiT = loT + blockMs, cand = [];
+      for (var i = 300; i < S.m5.length - 300; i++) if (S.m5[i].t >= loT && S.m5[i].t < hiT) cand.push(i);
+      shuffle(cand); shuffle(g.slice());
+      g.forEach(function (t, n) { if (cand[n] != null) planned.push({ t: t, S: S, i: cand[n] }); });
+    });
+    planned.sort(function (a, b) { return a.S.m5[a.i].t - b.S.m5[b.i].t; });
+    var busy = {}, out = [];
+    planned.forEach(function (p) {
+      var S = p.S, now = S.m5[p.i].t + TFMS.m5, prev = busy[S.symbol] || 0; if (now < prev) return;
+      var t = p.t, d = t.side === "LONG" ? 1 : -1, e = S.m5[p.i].c, riskPct = +t.riskPct > 0 ? +t.riskPct : 0.8, rr = +t.rr > 0 ? +t.rr : 2, risk = e * riskPct / 100, tp = e + d * rr * risk;
+      var sig = { symbol: S.symbol, side: d === 1 ? "LONG" : "SHORT", grade: t.grade || "N", quality_score: t.q || 0, entry_limit: e, stop_loss: e - d * risk, tp1: tp, tp2: tp, rr_tp1: rr, expires_at_utc: new Date(now + cfg.entry.ttlMin * 60000).toISOString(), ctx: { sweep: { ext: e - d * risk, src: "null_cluster" }, confirmTs: now, d1: null } };
+      var tr = simTrade(sig, S.m5, p.i + 1, cfg, S.funding); tr.t = now; if (tr.filled) { out.push(tr); busy[S.symbol] = tr.endT; }
+    });
+    return out;
+  }
   function pct(x) { return (x * 100).toFixed(1) + "%"; }
   function btReport(res) {
     var L = ["BACKTEST ĐA KHUNG (v4.2)", "Số lần đánh giá: " + res.log.steps + " | Kèo tạo ra: " + res.trades.length, ""];
@@ -2834,7 +2885,7 @@ var MTF = (function () {
     avwapSeries: avwapSeries, avwapHold: avwapHold, oiAlign: oiAlign, oiValidate: oiValidate, oiEval: oiEval, oiLogAppend: oiLogAppend, d1Bias: d1Bias, poiZones: poiZones, blackout: blackout, evaluate: evaluate,
     priceCheck: priceCheck, dedupKey: dedupKey, dedupSeen: dedupSeen, dedupMark: dedupMark, dedupPrune: dedupPrune, selectAlerts: selectAlerts, universePick: universePick, spreadTooWide: spreadTooWide,
     REASONS: REASONS, STATUSES: STATUSES, toSchema: toSchema, schemaCheck: schemaCheck, aiPrompt: aiPrompt, aiMerge: aiMerge, simTrade: simTrade, stats: stats, byGrade: byGrade, walkForward: walkForward,
-    backtest: backtest, btGen: btGen, btReport: btReport, gradeOf: gradeOf };
+    backtest: backtest, btNull: btNull, btNullCluster: btNullCluster, btGen: btGen, btReport: btReport, gradeOf: gradeOf };
 })();
 </script>
 <script id="drw">
@@ -3330,7 +3381,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "chart", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-12.87";
+  var VER = "2026-12-13.89";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -3676,6 +3727,7 @@ var FP = (function () {
   document.addEventListener("keydown", function (e) {
     if (!isDesk() || e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target, tg = t && t.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || (t && t.isContentEditable)) return;
+    if (e.key === "Escape" && document.body.classList.contains("dwmenu")) { document.body.classList.remove("dwmenu"); return; }
     if (e.key === "Escape" && tab === "chart" && MAINDR && MAINDR.esc && MAINDR.esc()) { e.preventDefault(); return; }
     if ((e.key === "d" || e.key === "D") && tab === "chart" && window.dwToggle) { window.dwToggle(); return; }
     if ((e.key === "p" || e.key === "P") && tab === "chart") { dkPanel(!document.body.classList.contains("dkp0"), true); return; }
@@ -6573,10 +6625,11 @@ var FP = (function () {
   function dkSync() { try { dkSym.sync(S.sym); dkTf.sync(S.tf); } catch (e) {} }
   (function () { function sync() { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} } sync(); try { DESKMQ && DESKMQ.addEventListener("change", sync); } catch (e) {} })();
   var dwtg = $("dwtg");
-  function dwOff(off, save) { document.body.classList.toggle("dwoff", !!off); if (dwtg) dwtg.textContent = off ? "›" : "‹"; if (off) { try { MAINDR.esc(); } catch (e) {} } if (save) { try { localStorage.setItem("ictDwOff", off ? "1" : "0"); } catch (e) {} } requestAnimationFrame(draw); }
-  try { dwOff(localStorage.getItem("ictDwOff") === "1", false); } catch (e) {}
-  if (dwtg) dwtg.addEventListener("click", function () { dwOff(!document.body.classList.contains("dwoff"), true); });
-  window.dwToggle = function () { dwOff(!document.body.classList.contains("dwoff"), true); };
+  function dwMenu(on) { document.body.classList.toggle("dwmenu", !!on); }
+  if (dwtg) dwtg.addEventListener("click", function (e) { e.stopPropagation(); dwMenu(!document.body.classList.contains("dwmenu")); });
+  window.dwToggle = function () { dwMenu(!document.body.classList.contains("dwmenu")); };
+  document.addEventListener("pointerdown", function (e) { if (!document.body.classList.contains("dwmenu")) return; if (e.target.closest && (e.target.closest(".dwtb") || e.target.closest("#dwtg"))) return; dwMenu(false); });
+  (function () { var tb = document.querySelector("#v-chart .cwrap"); if (!tb) return; tb.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".dwtb button[data-t]"); if (b) dwMenu(false); }); })();
   var dpenEl = $("dpen"), cwr = document.querySelector("#v-chart .cwrap");
   dpenEl.addEventListener("click", function () { var b = cwr.querySelector(".dwpen"); if (b) b.click(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} });
   try { new MutationObserver(function () { dpenEl.classList.toggle("on", cwr.classList.contains("dwon")); }).observe(cwr, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
