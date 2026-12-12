@@ -64,6 +64,12 @@ Các ngày cùng thiếu ở `SOLUSDT`, `XRPUSDT`, `NEARUSDT`, `LTCUSDT`, `XLMUS
 
 Kiểm tra artifact cũ cho thấy các ngày cuối tháng 2021 bị mất đúng nến đầu archive tháng kế tiếp vì parser cũ bắt đầu từ dòng 1, trong khi CSV Binance có thể không có header. Ngày `2024-10-31` còn bị ảnh hưởng bởi việc không tải archive tháng 2024-11 để đủ 288 nến sau mốc 16:00 UTC. PR này sửa hai lỗi ghép ranh giới đó và thêm selftest CSV có/không header. Các gap lớn trong archive, ví dụ 864 nến tháng 2022-02 và 576 nến tháng 2022-04 của SOL, chưa được chứng minh là lỗi sàn; phải ghi là khoảng trống archive/source hoặc cần xác minh thêm, **không gọi là sự cố Binance** khi chưa có bằng chứng độc lập.
 
+Vì parser cũ bỏ dòng đầu của mỗi file tháng, artifact `48873782230` và `48873571527` đều thiếu các nến mở tháng ở những file bị ảnh hưởng. Lần chạy strict operational có 52 fills và net `-9,64R` cũng dùng dữ liệu thiếu nến đầu tháng. Đây là run không chính thức, không dùng làm bằng chứng H0 hay bằng chứng hiệu suất.
+
+`index.html` sẽ được chủ repo cập nhật thủ công bằng bản giao diện hiện hành có thêm nội dung `btNull`/`btNullCluster` tương đương PR này. PR này không sửa thêm phần giao diện và không thay đổi logic `evaluate` hoặc logic ra tín hiệu.
+
+Artifact được tải qua `vision_run_id` phải còn trong thời hạn lưu trữ của GitHub Actions, run phải thuộc cùng repository và token của workflow phải có `actions: read`. Nếu artifact đã hết hạn hoặc run không còn truy cập được, workflow phải dừng; không được tự động quay về `.btdata` cũ cho H0 official.
+
 ## Tiêu chí PASS/FAIL đã đề xuất trước H0
 
 Đếm **fills** là giao dịch đã khớp; đếm **closed** là giao dịch đã đóng. Net R của mỗi giao dịch phải trừ phí và funding. Kết quả thiếu cỡ mẫu tối thiểu là **inconclusive**, không phải FAIL. H0 chỉ được đánh giá bằng các tiêu chí dưới đây; đây là đề xuất, chưa phải quyết định đã chấp nhận.

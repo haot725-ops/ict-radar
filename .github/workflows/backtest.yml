@@ -70,6 +70,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   bt:
@@ -97,7 +98,6 @@ jobs:
           BT_PROFILE: ${{ inputs.profile }}
           BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
           BT_GRID: ${{ inputs.grid }}
-          BT_SAVE_DIR: ${{ inputs.vision_run_id != '' && '' || '.btdata' }}
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
           BT_NULL: ${{ inputs.null_test }}
@@ -146,7 +146,11 @@ jobs:
             exit 2
           fi
           if [ -z "${{ inputs.vision_run_id }}" ] && [ -f .btdata/_partial ]; then echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."; elif [ -z "${{ inputs.vision_run_id }}" ] && [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
-          PROVENANCE_CACHE_DIR="${BT_SAVE_DIR:-.btdata}"
+          if [ -n "${{ inputs.vision_run_id }}" ]; then
+            PROVENANCE_CACHE_DIR="${BT_DATA_DIR:-vision-artifact}"
+          else
+            PROVENANCE_CACHE_DIR="${BT_SAVE_DIR:-.btdata}"
+          fi
           PROVENANCE_SNAPSHOT="$RUNNER_TEMP/backtest-cache-before.json"
           PROVENANCE_STARTED="$RUNNER_TEMP/backtest-started.txt"
           PROVENANCE_FINISHED="$RUNNER_TEMP/backtest-finished.txt"
