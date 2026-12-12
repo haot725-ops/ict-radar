@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       symbols_preset:
-        description: "Bộ mã: 35 hoặc để trống nếu dùng symbols"
+        description: "Bộ mã: 35 = universe chính; h0 = universe H0 loại HYPE; để trống nếu dùng symbols"
         required: false
         default: "35"
       symbols:

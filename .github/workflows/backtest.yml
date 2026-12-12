@@ -51,6 +51,11 @@ on:
         required: false
         type: string
         default: ""
+      vision_run_id:
+        description: "ID run historydata đã tạo artifact binance-vision-data-<id>; khi điền sẽ dùng dữ liệu Vision, bỏ qua cache .btdata"
+        required: false
+        type: string
+        default: ""
 
       daily_universe:
         description: "1 = chỉ tính lệnh của cặp nằm trong danh sách quét của ngày đó (giống bot: nửa top volume + nửa top biến động). Không cần tải lại dữ liệu"
@@ -65,6 +70,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   bt:
@@ -78,21 +84,30 @@ jobs:
       # Dữ liệu nến Bitget tải một lần rồi lưu cache; các lần chạy sau (cùng days/top/crypto_only) dùng lại để so sánh nhiều hồ sơ trên CÙNG dữ liệu
       - name: Khôi phục dữ liệu nến
         id: restore_data
-        if: ${{ inputs.refresh_data != '1' && inputs.symbols == '' }}
+        if: ${{ inputs.vision_run_id == '' && inputs.refresh_data != '1' && inputs.symbols == '' }}
         uses: actions/cache/restore@v4
         with:
           path: .btdata
           key: btdata${{ inputs.symbols_preset != '' && format('-p{0}', inputs.symbols_preset) || '' }}-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-${{ github.run_id }}
           restore-keys: |
             btdata${{ inputs.symbols_preset != '' && format('-p{0}', inputs.symbols_preset) || '' }}-${{ inputs.days }}-${{ inputs.top }}-${{ inputs.crypto_only }}-
+      - name: Tải artifact Binance Vision từ historydata run
+        if: ${{ inputs.vision_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.vision_run_id }}
+          name: binance-vision-data-${{ inputs.vision_run_id }}
+          path: .vision-artifact
       - name: Backtest
         env:
-          BT_DAYS: ${{ inputs.days }}
+          BT_DAYS: ${{ inputs.vision_run_id != '' && '1220' || inputs.days }}
           BT_TOP: ${{ inputs.top }}
           BT_PROFILE: ${{ inputs.profile }}
           BT_CRYPTO_ONLY: ${{ inputs.crypto_only }}
           BT_GRID: ${{ inputs.grid }}
-          BT_SAVE_DIR: .btdata
+          BT_SAVE_DIR: ${{ inputs.vision_run_id != '' && '' || '.btdata' }}
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
           BT_NULL: ${{ inputs.null_test }}
@@ -101,6 +116,9 @@ jobs:
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
           BT_DAILY_MINVOL: ${{ inputs.daily_minvol }}
           BT_REFRESH_DATA: ${{ inputs.refresh_data }}
+          BT_DATA_DIR: ${{ inputs.vision_run_id != '' && '.vision-artifact/visiondata' || '' }}
+          BT_SIGNAL_FROM: ${{ inputs.vision_run_id != '' && '2022-01-01' || '' }}
+          VISION_RUN_ID: ${{ inputs.vision_run_id }}
           BT_CACHE_RESTORE_OUTCOME: ${{ steps.restore_data.outcome }}
           BT_CACHE_RESTORE_HIT: ${{ steps.restore_data.outputs.cache-hit }}
           NODE_OPTIONS: --max-old-space-size=12288
@@ -126,7 +144,14 @@ jobs:
             echo "Lỗi: symbols_preset chỉ nhận 35, next35, next35b, clean hoặc để trống." >&2
             exit 2
           fi
-          if [ -f .btdata/_partial ]; then echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."; elif [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then export BT_DATA_DIR=.btdata; fi
+          if [ -n "$VISION_RUN_ID" ]; then
+            test -d "$BT_DATA_DIR" || { echo "Không tìm thấy BT_DATA_DIR=$BT_DATA_DIR từ artifact run $VISION_RUN_ID" >&2; exit 2; }
+            echo "Dùng artifact Binance Vision run $VISION_RUN_ID; bỏ qua cache .btdata; BT_DAYS=$BT_DAYS; BT_SIGNAL_FROM=$BT_SIGNAL_FROM."
+          elif [ -f .btdata/_partial ]; then
+            echo "Cache dữ liệu chưa tải xong lần trước: tải tiếp các cặp còn thiếu."
+          elif [ "${{ inputs.refresh_data }}" != "1" ] && [ -z "$MANUAL_SYMBOLS" ] && ls .btdata/*.json.gz >/dev/null 2>&1; then
+            export BT_DATA_DIR=.btdata
+          fi
           PROVENANCE_CACHE_DIR="${BT_SAVE_DIR:-.btdata}"
           PROVENANCE_SNAPSHOT="$RUNNER_TEMP/backtest-cache-before.json"
           PROVENANCE_STARTED="$RUNNER_TEMP/backtest-started.txt"
@@ -143,7 +168,7 @@ jobs:
           trap finalize_provenance EXIT
           node bot/backtest.js
       - name: Lưu dữ liệu nến
-        if: always() && inputs.symbols == ''
+        if: always() && inputs.vision_run_id == '' && inputs.symbols == ''
         uses: actions/cache/save@v4
         with:
           path: .btdata
