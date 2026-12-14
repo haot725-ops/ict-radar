@@ -74,7 +74,7 @@ main { flex: 1 1 0; min-height: 0; position: relative; }
 .fab.sm.on { color: var(--cyan); border-color: rgba(var(--accrgb),.5); }
 
 /* thanh tab nổi */
-.tabs { flex: none; margin: 4px 12px calc(env(safe-area-inset-bottom, 0px) + 10px); padding: 6px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; background: rgba(26,29,36,.92); border: 1px solid var(--line); border-radius: 24px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.tabs { flex: none; margin: 4px 12px calc(env(safe-area-inset-bottom, 0px) + 10px); padding: 6px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: rgba(26,29,36,.92); border: 1px solid var(--line); border-radius: 24px; backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: 18px; color: var(--dim); font-size: 10px; position: relative; letter-spacing: -.01em; font-weight: 700; transition: background .18s, color .18s; }
 .tab svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tab.on { background: rgba(var(--accrgb),.13); color: var(--cyan); }
@@ -1222,37 +1222,45 @@ html.lightbg body[data-tab="chart"] .top .bchip::before { box-shadow: none; }
 }
 @media (min-width: 1700px) and (any-pointer: fine) { .pkbox { width: min(960px, 70vw); } }
 
-/* ===== Theo dõi (watchlist): trang chính, bấm một mã để mở biểu đồ ===== */
-body[data-tab="wl"] .top { display: none; }
-#v-wl.scroll.on { display: block; padding: 0 0 18px; }
-.wlw { width: 100%; max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px 8px; }
-.wlh { display: flex; align-items: center; gap: 10px; padding: 2px 4px 12px; }
-.wlh h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; flex: 1; }
-.wlv { font-size: 10px; font-weight: 700; letter-spacing: .05em; color: var(--dim); display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; }
+/* ===== Market: Top tăng giảm + Watchlist (trang chính) ===== */
+body[data-tab="mkt"] .top { display: none; }
+#v-mkt.view.scroll.on { padding-top: calc(env(safe-area-inset-top, 0px) + 8px); }
+.mksr { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--dim); font-size: 14px; font-weight: 600; text-align: left; }
+#v-mkt > .mksr { grid-column: 1 / -1; }
+.trc, .wlcard { padding: 14px 14px 10px; }
+.trh, .wlh { display: flex; align-items: center; gap: 9px; }
+.trh svg, .wlh svg { color: var(--amber); flex: none; }
+.trh b, .wlh h2 { margin: 0; flex: 1; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.wlh { margin-bottom: 2px; } .wlh h2 { flex: 0 1 auto; } .wlh .wlv { flex: 1; }
+.trs { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
+.trk { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--dim); }
+.wlv { font-size: 10px; font-weight: 700; letter-spacing: .05em; color: var(--up); display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; }
 .wlv::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px rgba(22,199,132,.18); }
-.wled { min-height: 32px; padding: 0 12px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); color: var(--fg); font-size: 12px; font-weight: 700; }
+.trt { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); display: grid; place-items: center; color: var(--dim); }
+.trt svg { width: 18px; height: 18px; color: inherit; }
+.trt .au { color: var(--up); } .trt .ad { color: var(--down); } .trt .off { opacity: .28; }
+.trt:active { transform: scale(.94); }
+.wled { min-height: 30px; padding: 0 11px; border-radius: 9px; background: var(--card2); border: 1px solid var(--line); color: var(--fg); font-size: 12px; font-weight: 700; flex: none; }
 .wled.on { background: var(--acc); color: var(--onacc); border-color: transparent; }
-.wlc { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px 8px; }
+.wlc { padding: 0; }
 .wlcol, .wlr { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) minmax(0, .8fr) minmax(0, .8fr); align-items: center; gap: 6px; }
-.wlcol { padding: 12px 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--dim); text-transform: uppercase; }
+.wlcol { padding: 10px 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--dim); text-transform: uppercase; }
 .wlcol span:not(:first-child), .wlr .p, .wlr .c, .wlr .v { text-align: right; }
 .wlrow { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
-.wlr { flex: 1; min-width: 0; width: 100%; padding: 11px 2px; background: none; border: 0; color: inherit; text-align: left; font: inherit; }
+.wlr { flex: 1; min-width: 0; width: 100%; min-height: 0; padding: 9px 2px; background: none; border: 0; color: inherit; text-align: left; font: inherit; }
 .wlr:active { background: rgba(255,255,255,.04); }
 .wlr .s { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .wlr .av { width: 28px; height: 28px; font-size: 8px; box-shadow: none; }
 .wlr .nm { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .wlr .nm b { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wlr .nm small { font-size: 10px; color: var(--dim); font-weight: 600; }
-.wlr .p { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wlr .c { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wlr .p, .wlr .c { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wlr .c.u { color: var(--up); } .wlr .c.d { color: var(--down); }
 .wlr .v { font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wlx { width: 30px; height: 30px; flex: none; border-radius: 50%; background: rgba(234,57,67,.14); color: var(--down); font-size: 18px; line-height: 1; display: none; }
 .wlc.edit .wlx { display: block; }
 .wladd { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 4px; padding: 12px; border-radius: 12px; border: 1px dashed var(--line); background: none; color: var(--acc); font-size: 13px; font-weight: 700; }
-.wlempty { padding: 22px 8px; text-align: center; color: var(--dim); font-size: 12.5px; line-height: 1.5; }
-.wlhint { padding: 12px 6px 0; font-size: 11px; color: var(--dim); text-align: center; }
+.wlempty { padding: 18px 8px; text-align: center; color: var(--dim); font-size: 12.5px; line-height: 1.5; }
 @media (max-width: 380px) { .wlr .v { display: none; } .wlcol span:last-child { display: none; } .wlcol, .wlr { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, .8fr); } }
 </style>
 </head>
@@ -1273,7 +1281,6 @@ body[data-tab="wl"] .top { display: none; }
   </header>
 
   <main>
-    <section class="view scroll on" id="v-wl"><div class="wlw"><div class="wlh"><h1>Theo dõi</h1><span class="wlv" id="wlv"></span><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div></section>
     <section class="view" id="v-chart">
       <div class="cwrap">
         <canvas id="chart"></canvas>
@@ -1295,9 +1302,11 @@ body[data-tab="wl"] .top { display: none; }
     </section>
 
     <section class="view scroll" id="v-sig"><div class="card hero" id="sigh"></div><div class="card btcc" id="btcc"></div><div id="sigl"></div></section>
-    <section class="view scroll" id="v-mkt">
+    <section class="view scroll on" id="v-mkt">
       <div class="subbar" id="sb-mkt"></div>
-      <div data-sub="mv" class="card" id="mvu"></div><div data-sub="mv" class="card" id="mvd"></div>
+      <button data-sub="mv" class="mksr" id="mksr" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Tìm mã…</button>
+      <div data-sub="mv" class="card trc" id="mvu"></div>
+      <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div>
       <div data-sub="news" class="card" id="nsum"></div><div data-sub="news" class="card" id="nlist"></div>
     </section>
     <section class="view scroll" id="v-keo">
@@ -1323,12 +1332,11 @@ body[data-tab="wl"] .top { display: none; }
   </main>
 
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-v="wl" data-key="1" title="Theo dõi (phím 1)"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg>Theo dõi</button>
+    <button class="tab on" data-v="mkt" data-key="1" title="Market (phím 1)"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Market</button>
     <button class="tab" data-v="chart" data-key="2" title="Biểu đồ (phím 2)"><svg viewBox="0 0 24 24"><path d="M6 4v3M6 17v3M4 7h4v10H4zM18 3v4M18 15v6M16 7h4v8h-4zM12 9v2M12 19v2M10 11h4v8h-4z"/></svg>Biểu đồ</button>
     <button class="tab" data-v="sig" data-key="3" title="Tín hiệu (phím 3)"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tín hiệu</button>
-    <button class="tab" data-v="mkt" data-key="4" title="Thị trường (phím 4)"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Thị trường</button>
-    <button class="tab" data-v="keo" data-key="5" title="ICT (phím 5)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>ICT<i class="kdot" id="kdot" hidden></i></button>
-    <button class="tab" data-v="bt" data-key="6" title="Backtest (phím 6)"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg>Backtest</button>
+    <button class="tab" data-v="keo" data-key="4" title="ICT (phím 4)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>ICT<i class="kdot" id="kdot" hidden></i></button>
+    <button class="tab" data-v="bt" data-key="5" title="Backtest (phím 5)"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg>Backtest</button>
   </nav>
 </div>
 
@@ -3413,7 +3421,7 @@ var FP = (function () {
   var BASES = ["https://api.binance.com", "https://data-api.binance.vision"];
   var MAINDR = null;
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
-  var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "wl", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
   var VER = "2026-12-14.90";
@@ -3427,7 +3435,7 @@ var FP = (function () {
   if (ST.lim) $("lim").value = ST.lim;
   if (ST.sw) $("swl").value = ST.sw;
   if (ST.rr) $("rrmin").value = ST.rr;
-  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["mv", "Top tăng giảm"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
+  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["mv", "Market"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
   SUB.mkt = SUB.mkt || "mv"; if (["st", "cal", "ict"].indexOf(SUB.bt) < 0) SUB.bt = ["opt", "cfg", "ind", "run"].indexOf(SUB.bt) >= 0 ? "ict" : "st";
   if (ST.tab === "news") { SUB.mkt = "news"; ST.tab = "mkt"; }
   if (ST.tab === "bias" || ST.tab === "plan" || ST.tab === "time") { SUB.keo = ST.tab; ST.tab = "keo"; }
@@ -3767,17 +3775,16 @@ var FP = (function () {
     if (e.key === "Escape" && tab === "chart" && MAINDR && MAINDR.esc && MAINDR.esc()) { e.preventDefault(); return; }
     if ((e.key === "d" || e.key === "D") && tab === "chart" && window.dwToggle) { window.dwToggle(); return; }
     if ((e.key === "p" || e.key === "P") && tab === "chart") { dkPanel(!document.body.classList.contains("dkp0"), true); return; }
-    var i = "123456".indexOf(e.key); if (i < 0 || e.key.length !== 1) return;
+    var i = "12345".indexOf(e.key); if (i < 0 || e.key.length !== 1) return;
     var ovl = ["sheet", "pk", "dlg", "sg"].some(function (id) { var el = $(id); return el && !el.hidden; }); if (ovl) return;
-    setTab(["wl", "chart", "sig", "mkt", "keo", "bt"][i], null, true);
+    setTab(["mkt", "chart", "sig", "keo", "bt"][i], null, true);
   });
   function setTab(v, sub, user) {
     tab = v; document.body.setAttribute("data-tab", v); if (sub && GR[v]) SUB[v] = sub; saveState();
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) { b.className = "tab" + (b.dataset.v === v ? " on" : ""); });
-    ["wl", "chart", "sig", "mkt", "keo", "bt"].forEach(function (k) { var el = $("v-" + k); el.className = "view" + (k !== "chart" ? " scroll" : "") + (k === v ? " on" : ""); });
+    ["chart", "sig", "mkt", "keo", "bt"].forEach(function (k) { var el = $("v-" + k); el.className = "view" + (k !== "chart" ? " scroll" : "") + (k === v ? " on" : ""); });
     if (GR[v]) applySub(v);
     if (v === "chart") { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} syncSigChip(); requestAnimationFrame(draw); if (isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }
-    if (v === "wl") wlShow();
     if (v === "mkt") onSub("mkt");
     if (v === "keo" || v === "bt") onSub(v);
     if (v === "sig") { SCE = true; sigLoad(); renderBtcCard(); btcRefresh(true); renderSig(); sigAutoChk(); setTimeout(function () { sigKRefresh(false); recRefresh(true); }, 300); }
@@ -6093,8 +6100,8 @@ var FP = (function () {
   (function () { var c = $("sigchip"); if (c) c.addEventListener("click", function () { SIGLV = null; lsSet("ictSigLv", null); syncSigChip(); draw(); toast("Đã ẩn mức SL/TP của kèo"); }); })();
   /* ----- top tăng / giảm trong ngày ----- */
   var MV = { t: 0 };
-  /* ---------- Theo dõi (watchlist) ---------- */
-  var WLDEF = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"], WL = lsGet("ictWl", null), WLEDIT = false, WLT = 0, WLTM = null;
+  /* ---------- Market: Top tăng giảm (bấm mũi tên để đổi) + Watchlist ---------- */
+  var WLDEF = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"], WL = lsGet("ictWl", null), WLEDIT = false, WLT = 0, WLTM = null, MVD = lsGet("ictMvD", 1) === -1 ? -1 : 1;
   if (!Array.isArray(WL)) WL = WLDEF.slice();
   WL = WL.filter(function (x) { return typeof x === "string" && x; });
   function wlSave() { lsSet("ictWl", WL); }
@@ -6103,22 +6110,26 @@ var FP = (function () {
     for (var i = 0; i < ALL.length; i++) if (ALL[i].s === sym) return { px: ALL[i].px, ch: ALL[i].ch, v: ALL[i].v };
     return null;
   }
+  function wlRow(sym, q, x) {
+    var fx = sym.indexOf("FX:") === 0, sp = splitSym(sym), up = q && isFinite(q.ch) && q.ch >= 0;
+    return "<div class=\"wlrow\"><button class=\"wlr\" data-s=\"" + mtEsc(sym) + "\" type=\"button\"><span class=\"s\"><span class=\"av\" data-ic=\"" + mtEsc(sp.b) + "\"" + (fx ? " data-fx=\"1\"" : "") + "></span><span class=\"nm\"><b>" + mtEsc(sp.b) + "</b><small>" + mtEsc(sp.q) + (fx ? "" : (mkOf(sym) === "f" ? " · Perp" : "")) + "</small></span></span>"
+      + "<span class=\"p\">" + (q && q.px != null ? fmtP(q.px) : "…") + "</span>"
+      + "<span class=\"c " + (q && isFinite(q.ch) ? (up ? "u" : "d") : "") + "\">" + (q && isFinite(q.ch) ? (up ? "+" : "−") + Math.abs(q.ch).toFixed(2) + "%" : "–") + "</span>"
+      + "<span class=\"v\">" + (q && q.v ? "$" + fmtVol(q.v) : "–") + "</span></button>" + (x === undefined ? "" : "<button class=\"wlx\" data-x=\"" + x + "\" type=\"button\" aria-label=\"Bỏ " + mtEsc(sp.b) + " khỏi danh sách\">×</button>") + "</div>";
+  }
+  function wlOpen(box) {
+    Array.prototype.forEach.call(box.querySelectorAll("[data-ic]"), function (a) { fillIcon(a, a.dataset.ic, !!a.dataset.fx); });
+    Array.prototype.forEach.call(box.querySelectorAll(".wlr"), function (b) { b.addEventListener("click", function () { var sym = b.dataset.s; if (!sym) return; if (sym.indexOf("FX:") === 0 && !tdKey()) { askKey(); return; } openSymbol(sym); }); });
+  }
   function renderWl() {
     var box = $("wlc"); if (!box) return;
     var vn = $("wlv"); if (vn) vn.textContent = (isBG() ? "Bitget" : "Binance") + " · trực tiếp";
     var h = "<div class=\"wlcol\"><span>Mã</span><span>Giá</span><span>24h Δ</span><span>24h Vol</span></div>";
     if (!WL.length) h += "<div class=\"wlempty\">Chưa có mã nào. Bấm “Thêm mã” để thêm vào danh sách theo dõi.</div>";
-    WL.forEach(function (sym, i) {
-      var fx = sym.indexOf("FX:") === 0, sp = splitSym(sym), q = wlQuote(sym), up = q && isFinite(q.ch) && q.ch >= 0;
-      h += "<div class=\"wlrow\"><button class=\"wlr\" data-i=\"" + i + "\" type=\"button\"><span class=\"s\"><span class=\"av\" data-ic=\"" + mtEsc(sp.b) + "\"" + (fx ? " data-fx=\"1\"" : "") + "></span><span class=\"nm\"><b>" + mtEsc(sp.b) + "</b><small>" + mtEsc(sp.q) + (fx ? "" : (mkOf(sym) === "f" ? " · Perp" : "")) + "</small></span></span>"
-        + "<span class=\"p\">" + (q && q.px != null ? fmtP(q.px) : "…") + "</span>"
-        + "<span class=\"c " + (q && isFinite(q.ch) ? (up ? "u" : "d") : "") + "\">" + (q && isFinite(q.ch) ? (up ? "+" : "−") + Math.abs(q.ch).toFixed(2) + "%" : "–") + "</span>"
-        + "<span class=\"v\">" + (q && q.v ? "$" + fmtVol(q.v) : "–") + "</span></button><button class=\"wlx\" data-x=\"" + i + "\" type=\"button\" aria-label=\"Bỏ " + mtEsc(sp.b) + " khỏi danh sách\">×</button></div>";
-    });
+    WL.forEach(function (sym, i) { h += wlRow(sym, wlQuote(sym), i); });
     h += "<button class=\"wladd\" id=\"wladd\" type=\"button\">+ Thêm mã</button>";
     box.innerHTML = h; box.className = "wlc" + (WLEDIT ? " edit" : "");
-    Array.prototype.forEach.call(box.querySelectorAll("[data-ic]"), function (a) { fillIcon(a, a.dataset.ic, !!a.dataset.fx); });
-    Array.prototype.forEach.call(box.querySelectorAll(".wlr"), function (b) { b.addEventListener("click", function () { var sym = WL[+b.dataset.i]; if (!sym) return; if (sym.indexOf("FX:") === 0 && !tdKey()) { askKey(); return; } openSymbol(sym); }); });
+    wlOpen(box);
     Array.prototype.forEach.call(box.querySelectorAll(".wlx"), function (b) { b.addEventListener("click", function () { WL.splice(+b.dataset.x, 1); wlSave(); renderWl(); }); });
     $("wladd").addEventListener("click", function () {
       PKCB = function (s) { if (WL.indexOf(s) < 0) { WL.push(s); wlSave(); toast("Đã thêm " + dispSym(s)); } else toast(dispSym(s) + " đã có trong danh sách"); renderWl(); };
@@ -6127,23 +6138,28 @@ var FP = (function () {
     var ed = $("wled"); if (ed) { ed.textContent = WLEDIT ? "Xong" : "Sửa"; ed.className = "wled" + (WLEDIT ? " on" : ""); }
   }
   function wlShow() {
-    renderWl();
+    renderMovers(); renderWl();
     if (!ALL.length || Date.now() - WLT > 25000) { WLT = Date.now(); loadSymbols(); }
-    if (typeof fxQuotesLoad === "function" && WL.some(function (x) { return x.indexOf("FX:") === 0; })) fxQuotesLoad();
-    if (!WLTM) WLTM = setInterval(function () { if (tab === "wl" && !document.hidden) { WLT = Date.now(); loadSymbols(); } }, 30000);
+    if (WL.some(function (x) { return x.indexOf("FX:") === 0; })) fxQuotesLoad();
+    if (!WLTM) WLTM = setInterval(function () { if (tab === "mkt" && SUB.mkt !== "news" && !document.hidden) { WLT = Date.now(); loadSymbols(); } }, 30000);
   }
-  (function () { var ed = $("wled"); if (ed) ed.addEventListener("click", function () { WLEDIT = !WLEDIT; renderWl(); }); })();
+  (function () {
+    var ed = $("wled"); if (ed) ed.addEventListener("click", function () { WLEDIT = !WLEDIT; renderWl(); });
+    var sr = $("mksr"); if (sr) sr.addEventListener("click", function () { PKCB = function (s) { openSymbol(s); }; openPicker(); });
+  })();
   function renderMovers() {
-    var a = $("mvu"), b = $("mvd"); if (!a || !b) return;
-    var stable = STABLE_RE;
-    var l = ALL.filter(function (x) { return x.q === "USDT" && x.v >= 3e6 && !stable.test(x.b); });
-    if (!l.length) { a.innerHTML = "<h2>Top tăng</h2><div class=\"empty2\">Đang tải danh sách…</div>"; b.innerHTML = ""; return; }
-    var up = l.slice().sort(function (x, y) { return y.ch - x.ch; }).slice(0, 12), dn = l.slice().sort(function (x, y) { return x.ch - y.ch; }).slice(0, 12), g = l.filter(function (x) { return x.ch > 0; }).length;
-    function rows(arr) { return "<div class=\"rlist\">" + arr.map(function (x, i) { return "<button class=\"rrow mvr\" data-s=\"" + x.s + "\"><span class=\"rk\">" + (i + 1) + "</span><span class=\"av sm\" data-ic=\"" + x.b + "\"></span><span class=\"rn\"><b>" + x.b + mk(x.s) + "</b><small>Vol " + fmtVol(x.v) + "</small></span><span class=\"rt\">" + fmtPx(x.px) + "<span class=\"pill " + (x.ch >= 0 ? "bull" : "bear") + "\">" + (x.ch >= 0 ? "▲ " : "▼ ") + Math.abs(x.ch).toFixed(2) + "%</span></span></button>"; }).join("") + "</div>"; }
-    a.innerHTML = "<h2>Top tăng 24h <span>" + g + "/" + l.length + " mã đang xanh · vol ≥ 3M USDT</span></h2>" + rows(up) + "<button class=\"go ghost\" id=\"mvref\" style=\"min-height:40px\">Làm mới</button>";
-    b.innerHTML = "<h2>Top giảm 24h <span>bấm để mở chart</span></h2>" + rows(dn);
-    bindOpen(a); bindOpen(b);
-    var r = $("mvref"); if (r) r.addEventListener("click", function () { r.textContent = "Đang tải…"; loadSymbols().then(function () { MV.t = Date.now(); renderMovers(); }); });
+    var a = $("mvu"); if (!a) return;
+    var l = ALL.filter(function (x) { return x.q === "USDT" && x.v >= 3e6 && !STABLE_RE.test(x.b); });
+    var head = "<div class=\"trh\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3c1 3 4 4.5 4 8.5a4 4 0 01-8 0c0-1.6.7-2.6 1.5-3.5C10 10 11 10 11.5 9 12 7 11.5 5 12 3z\"/><path d=\"M12 21a6 6 0 006-6\" opacity=\".0\"/></svg><b>Top tăng giảm</b>"
+      + "<button class=\"trt\" id=\"mvtg\" type=\"button\" aria-label=\"Đổi giữa top tăng và top giảm\" title=\"Đổi top tăng / top giảm\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"au" + (MVD > 0 ? "" : " off") + "\" d=\"M8 19V5M4 9l4-4 4 4\"/><path class=\"ad" + (MVD < 0 ? "" : " off") + "\" d=\"M16 5v14M12 15l4 4 4-4\"/></svg></button></div>";
+    if (!l.length) { a.innerHTML = head + "<div class=\"wlempty\">Đang tải danh sách…</div>"; var t0 = $("mvtg"); if (t0) t0.addEventListener("click", function () { MVD = -MVD; lsSet("ictMvD", MVD); renderMovers(); }); return; }
+    var arr = l.slice().sort(function (x, y) { return MVD > 0 ? y.ch - x.ch : x.ch - y.ch; }).slice(0, 10), g = l.filter(function (x) { return x.ch > 0; }).length;
+    var h = head + "<div class=\"trs\"><span class=\"trk\">" + (MVD > 0 ? "TOP TĂNG" : "TOP GIẢM") + "</span><span class=\"wlv\">" + (isBG() ? "Bitget" : "Binance") + " · trực tiếp</span></div>"
+      + "<div class=\"wlcol\"><span>Mã</span><span>Giá</span><span>24h Δ</span><span>24h Vol</span></div>"
+      + arr.map(function (x) { return wlRow(x.s, { px: x.px, ch: x.ch, v: x.v }); }).join("")
+      + "<div class=\"wlempty\" style=\"padding:10px 0 2px;font-size:11px\">" + g + "/" + l.length + " mã đang xanh · vol ≥ 3M USDT</div>";
+    a.innerHTML = h; wlOpen(a);
+    $("mvtg").addEventListener("click", function () { MVD = -MVD; lsSet("ictMvD", MVD); renderMovers(); });
   }
   /* ---------- Đa khung D1 → H4 → M15 → M5 (lõi MTF v4.2, dùng chung với bot Telegram) ---------- */
   var MT = { busy: false, cache: {}, last: null, ev: null, bt: null, btRun: false };
@@ -6229,7 +6245,7 @@ var FP = (function () {
     if (g === "keo" && SUB.keo === "mtf") mtShow();
     if (g === "keo" && SUB.keo === "t2") fpIdle();
     if (g === "bt" && SUB.bt === "mtb") mtbRender();
-    if (g === "mkt") { if (SUB.mkt === "news") fetchNews(false); else { renderMovers(); if (Date.now() - MV.t > 60000) { MV.t = Date.now(); loadSymbols().then(renderMovers); } } }
+    if (g === "mkt") { if (SUB.mkt === "news") fetchNews(false); else { wlShow(); } }
   }
 
   /* ---------- Kèo giao dịch, Volume Profile, Order Flow ---------- */
@@ -6502,7 +6518,7 @@ var FP = (function () {
     window.addEventListener("popstate", function (e) {
       if (e.state && e.state.app) return;
       if (!$("sheet").hidden) { closeSheet(); history.pushState({ app: 1 }, ""); return; }
-      if (tab !== "wl") { setTab("wl"); history.pushState({ app: 1 }, ""); return; }
+      if (tab !== "mkt") { setTab("mkt"); history.pushState({ app: 1 }, ""); return; }
       var now = Date.now();
       if (now - lastBack < 2000) { history.back(); return; }
       lastBack = now; toast("Nhấn Back lần nữa để thoát"); history.pushState({ app: 1 }, "");
