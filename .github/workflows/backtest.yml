@@ -116,9 +116,11 @@ jobs:
             echo "Tải artifact Vision từ run ${{ inputs.vision_run_id }}; không dùng cache .btdata."
             rm -rf vision-artifact
             gh run download "${{ inputs.vision_run_id }}" --repo "$GITHUB_REPOSITORY" --name "binance-vision-data-${{ inputs.vision_run_id }}" --dir vision-artifact
-            MANIFEST=$(find vision-artifact -name '*manifest.json' -type f | head -n 1)
-            [ -n "$MANIFEST" ] || { echo "Không tìm thấy manifest Vision trong artifact" >&2; exit 2; }
-            export BT_DATA_DIR="$(dirname "$MANIFEST")"; export BT_SIGNAL_FROM=2022-01-01; export BT_DAYS=1219
+            MANIFEST=$(find vision-artifact -name 'visiondata-manifest.json' -type f | head -n 1)
+            [ -n "$MANIFEST" ] || { echo "Không tìm thấy visiondata-manifest.json trong artifact" >&2; exit 2; }
+            VISION_DIR="${MANIFEST%-manifest.json}"
+            ls "$VISION_DIR"/*.json.gz >/dev/null 2>&1 || ls "$VISION_DIR"/*.json >/dev/null 2>&1 || { echo "Không thấy file dữ liệu cặp trong $VISION_DIR" >&2; exit 2; }
+            export BT_DATA_DIR="$VISION_DIR"; export BT_SIGNAL_FROM=2022-01-01; export BT_DAYS=1219
             unset BT_SAVE_DIR; export BT_SAVE_DIR=
             echo "BT_DATA_DIR=$BT_DATA_DIR" >> "$GITHUB_ENV"
             echo "BT_SIGNAL_FROM=$BT_SIGNAL_FROM" >> "$GITHUB_ENV"
