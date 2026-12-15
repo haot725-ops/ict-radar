@@ -42,6 +42,10 @@ on:
         description: "Đối chứng ngẫu nhiên: so kèo thật của hồ sơ ở ô profile với vào lệnh ngẫu nhiên (cùng thoát lệnh/phí). Chọn 1 để bật"
         required: false
         default: "0"
+      stress:
+        description: "Khớp lệnh KHẮT KHE (phí x2, giá phải xuyên entry sâu hơn). Chọn 1 để bật; KHÔNG phải kết quả chính thức. Mặc định 0 = tắt"
+        required: false
+        default: "0"
       symbols:
         description: "Danh sách cặp, cách nhau bằng dấu phẩy (để trống = top theo volume)"
         required: false
@@ -102,6 +106,7 @@ jobs:
           INDEX_HTML: ${{ inputs.index_file }}
           BT_COMPARE: ${{ inputs.compare }}
           BT_NULL: ${{ inputs.null_test }}
+          BT_STRESS: ${{ inputs.stress }}
           BT_SYMBOLS: ${{ inputs.symbols }}
           BT_SYMBOLS_PRESET: ${{ inputs.symbols_preset }}
           BT_DAILY_UNIVERSE: ${{ inputs.daily_universe }}
