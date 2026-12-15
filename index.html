@@ -36,7 +36,7 @@ button { border: 0; background: none; cursor: pointer; }
 .top { flex: none; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 8px; background: linear-gradient(180deg, var(--bg) 0%, var(--bg) 100%); display: flex; flex-direction: column; gap: 10px; }
 .row1, .row2 { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .symblk { display: flex; align-items: center; gap: 10px; text-align: left; min-width: 0; }
-.av { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 11px; color: #05080c; letter-spacing: .02em; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.av { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 11px; color: #05080c; letter-spacing: .02em; box-shadow: 0 4px 14px rgba(0,0,0,.4); } .av img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; image-rendering: auto; -webkit-backface-visibility: hidden; transform: translateZ(0); }
 .symtx { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .symtx b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
 .symtx span { font-size: 10px; color: var(--dim); font-weight: 600; }
@@ -3612,10 +3612,18 @@ var FP = (function () {
     return { b: sym, q: "" };
   }
   function iconUrls(b) {
-    var l = b.toLowerCase().replace(/^1000+/, ""), u = b.toLowerCase();
-    return ["https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/" + l + ".png",
-            "https://assets.coincap.io/assets/icons/" + l + "@2x.png",
-            "https://cdn.jsdelivr.net/gh/ErikThiart/cryptocurrency-icons@master/16/" + u + ".png"];
+    var l = b.toLowerCase().replace(/^(1000000|1000|1m)+/i, ""), u = b.toLowerCase();
+    /* ưu tiên SVG + PNG 128/256, fallback nhiều CDN để phủ gần hết mã */
+    return [
+      "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color/" + l + ".svg",
+      "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/" + l + ".png",
+      "https://assets.coincap.io/assets/icons/" + l + "@2x.png",
+      "https://cdn.jsdelivr.net/gh/ErikThiart/cryptocurrency-icons@master/128/" + u + ".png",
+      "https://cdn.jsdelivr.net/gh/ErikThiart/cryptocurrency-icons@master/64/" + u + ".png",
+      "https://lcw.nyc3.cdn.digitaloceanspaces.com/production/currencies/64/" + l + ".webp",
+      "https://static.coinstats.app/coins/" + l + "@2x.png",
+      "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/" + l + ".png"
+    ];
   }
   function hue(b) { var h = 0, i; for (i = 0; i < b.length; i++) h = (h * 31 + b.charCodeAt(i)) % 360; return h; }
   var CCY = { EUR: "eu", USD: "us", GBP: "gb", JPY: "jp", AUD: "au", NZD: "nz", CAD: "ca", CHF: "ch", CNH: "cn", SGD: "sg", HKD: "hk", SEK: "se", NOK: "no", MXN: "mx", ZAR: "za", TRY: "tr", PLN: "pl", INR: "in" };
@@ -3625,17 +3633,40 @@ var FP = (function () {
     if (el.dataset.ic === key) return;          /* cùng coin: giữ nguyên, không vẽ lại nên không nháy */
     el.dataset.ic = key;
     var h = hue(b);
-    if (ICOK[key]) { el.textContent = ""; el.style.background = "#14171d"; var im = new Image(); im.alt = ""; im.src = ICOK[key]; if (fx) im.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%"; el.appendChild(im); return; }
+    function applyImg(node, src) {
+      node.textContent = "";
+      node.style.background = "#14171d";
+      var im = new Image();
+      im.alt = "";
+      im.decoding = "async";
+      im.loading = "lazy";
+      im.src = src;
+      im.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;-webkit-user-drag:none";
+      node.appendChild(im);
+    }
+    if (ICOK[key]) { applyImg(el, ICOK[key]); return; }
     el.textContent = b.slice(0, 3);
     el.style.background = "linear-gradient(135deg, hsl(" + h + ",75%,62%), hsl(" + ((h + 50) % 360) + ",70%,48%))";
-    var urls = fx ? (CCY[b] ? ["https://flagcdn.com/w80/" + CCY[b] + ".png"] : []) : iconUrls(b), k = 0, img = new Image();
+    var urls = fx ? (CCY[b] ? ["https://flagcdn.com/w160/" + CCY[b] + ".png", "https://flagcdn.com/w80/" + CCY[b] + ".png"] : []) : iconUrls(b), k = 0, img = new Image();
     if (!urls.length) { if (b === "XAU") el.style.background = "linear-gradient(135deg,#ffd76a,#b8860b)"; else if (b === "XAG") el.style.background = "linear-gradient(135deg,#e8eef5,#8a97a6)"; return; }
     img.alt = ""; img.decoding = "async";
-    img.onload = function () { if (el.dataset.ic !== key) return; if (img.naturalWidth > 8) { ICOK[key] = img.src; img.style.animation = "icin .35s ease-out"; el.textContent = ""; el.style.background = "#14171d"; if (fx) img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%"; el.appendChild(img); } else next(); };
+    img.onload = function () {
+      if (el.dataset.ic !== key) return;
+      /* bỏ qua ảnh quá nhỏ / lỗi 1px để không vỡ hình */
+      if (img.naturalWidth >= 16 && img.naturalHeight >= 16) {
+        ICOK[key] = img.src;
+        try { localStorage.setItem("ictIconCache", JSON.stringify(ICOK)); } catch (e) {}
+        applyImg(el, img.src);
+      } else next();
+    };
     function next() { k++; if (k < urls.length) img.src = urls[k]; }
     img.onerror = next;
     img.src = urls[0];
   }
+  try {
+    var _ic = JSON.parse(localStorage.getItem("ictIconCache") || "{}");
+    if (_ic && typeof _ic === "object") ICOK = _ic;
+  } catch (e) {}
   var FXL = ["EUR/USD","GBP/USD","USD/JPY","USD/CHF","AUD/USD","USD/CAD","NZD/USD","EUR/GBP","EUR/JPY","GBP/JPY","AUD/JPY","EUR/AUD","EUR/CHF","EUR/CAD","EUR/NZD","GBP/AUD","GBP/CAD","GBP/CHF","GBP/NZD","AUD/CAD","AUD/CHF","AUD/NZD","CAD/JPY","CHF/JPY","NZD/JPY","NZD/CAD","CAD/CHF","NZD/CHF","USD/SGD","USD/MXN","USD/ZAR","USD/TRY","USD/CNH","USD/HKD","USD/SEK","USD/NOK","USD/PLN","XAU/USD","XAG/USD"];
   var FXI = { "XAU/USD": "Vàng", "XAG/USD": "Bạc" };
   var TDI = { "1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "4h": "4h", "1d": "1day", "1w": "1week" };
