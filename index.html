@@ -3504,7 +3504,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.93";
+  var VER = "2026-12-16.94";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4108,11 +4108,11 @@ var FP = (function () {
       x.fillStyle = "rgba(22,199,132,.05)"; x.fillRect(p0, yE, pw - p0, yB - yE);
       x.fillStyle = "rgba(245,184,61,.13)"; x.fillRect(p0, Y(A.pd.ote.b), pw - p0, Y(A.pd.ote.a) - Y(A.pd.ote.b));
       x.strokeStyle = "rgba(214,228,237,.35)"; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(p0, yE); x.lineTo(pw, yE); x.stroke(); x.setLineDash([]);
-      x.fillStyle = "rgba(214,228,237,.6)"; x.fillText("EQ 50%", pw - 46, yE - 3);
-      x.fillStyle = "rgba(245,184,61,.9)"; x.fillText("OTE " + A.pd.ote.side, pw - 62, Y(A.pd.ote.b) - 3);
+      x.fillStyle = "rgba(214,228,237,.6)"; x.fillText("EQ 50%", BSNM ? Math.max(p0 + 3, 3) : pw - 46, yE - 3);
+      x.fillStyle = "rgba(245,184,61,.9)"; x.fillText("OTE " + A.pd.ote.side, BSNM ? Math.max(p0 + 3, 3) : pw - 62, Y(A.pd.ote.b) - 3);
     }
     if (LAY.fvg) {
-      A.fvgs.filter(function (g) { return g.filled === null && g.sc >= minSc() && (LAY.tested || g.ce === null) && g.i <= i1; }).slice(-12).forEach(function (g) {
+      bsnPickZ(A.fvgs.filter(function (g) { return g.filled === null && g.sc >= minSc() && (LAY.tested || g.ce === null) && g.i <= i1; }), 12, 3).forEach(function (g) {
         var xa = X(g.i) - bw / 2, col = g.dir === 1 ? "22,199,132" : "234,57,67";
         x.fillStyle = "rgba(" + col + (g.touched !== null ? ",.10)" : ",.2)"); x.fillRect(xa, Y(g.top), pw - xa, Y(g.bottom) - Y(g.top));
         x.strokeStyle = "rgba(" + col + ",.55)"; x.setLineDash([3, 3]); x.strokeRect(xa, Y(g.top), pw - xa, Y(g.bottom) - Y(g.top)); x.setLineDash([]);
@@ -4142,7 +4142,7 @@ var FP = (function () {
       x.fillStyle = st.c === "bull" ? "#16c784" : st.c === "bear" ? "#ea3943" : "#f5b73b"; x.fillText(chipT, pw - cw + 2, 43); x.font = "10px Inter, sans-serif";
     }
     if (LAY.ob) {
-      A.obs.filter(function (o) { return o.broken === null && okZ(o) && o.i <= i1; }).slice(-8).forEach(function (o) {
+      bsnPickZ(A.obs.filter(function (o) { return o.broken === null && okZ(o) && o.i <= i1; }), 8, 2).forEach(function (o) {
         var xa = X(o.i) - bw / 2, col = o.dir === 1 ? "22,199,132" : "234,57,67";
         x.fillStyle = "rgba(" + col + (o.touched !== null ? ",.14)" : ",.26)"); x.fillRect(xa, Y(o.top), pw - xa, Y(o.bottom) - Y(o.top));
         x.strokeStyle = "rgba(" + col + ",.9)"; x.lineWidth = 1; x.strokeRect(xa, Y(o.top), pw - xa, Y(o.bottom) - Y(o.top));
@@ -4177,6 +4177,7 @@ var FP = (function () {
       x.fillStyle = col; x.fillText(label, Math.max(xa + 3, 3), y - 3);
     }
     A.levels.forEach(function (l) {
+      if (BSNM && BSNM.lv.indexOf(l.n) < 0) return;
       if (l.open && !LAY.opens) return; if (l.sess && !LAY.sess) return;
       if (!l.open && !l.sess && !LAY.opens) return;
       hline(l.p, l.i, l.col, l.n + " " + fmtD(l.p), l.open ? [2, 3] : null);
@@ -4320,7 +4321,7 @@ var FP = (function () {
     showOhlc(hover >= 0 && hover < n ? hover : n - 1);
     return busy;
   }
-  var DCV = null, CELLMODE = false;
+  var DCV = null, CELLMODE = false, BSNM = null;
   function showOhlc(i) {
     if (CELLMODE) return;
     var k = C[i]; if (!k) return;
@@ -4457,6 +4458,13 @@ var FP = (function () {
   function dist(p) { var pr = C[C.length - 1].c; return (p - pr) / pr * 100; }
   function sgn(v) { return (v >= 0 ? "+" : "") + v.toFixed(2) + "%"; }
   /* Hình phân tích ICT trong tab Nhận định: vẽ lại đúng các vùng thuật toán tìm được + hộp SL/TP của kịch bản */
+  /* trong hình phân tích: chỉ giữ vài vùng gần giá/kịch bản nhất (mặc định bản đầy đủ vẫn lấy slice(-n)) */
+  function bsnPickZ(arr, nFull, nSnap) {
+    if (!BSNM) return arr.slice(-nFull);
+    var ref = BSNM.ref, rg = BSNM.rg || 1;
+    return arr.map(function (z) { var mid = (z.top + z.bottom) / 2; return { z: z, d: Math.abs(mid - ref) / rg - (z.sc || 0) * 0.04 }; }).filter(function (q) { return q.z.top >= BSNM.lo && q.z.bottom <= BSNM.hi; })
+      .sort(function (a, b) { return a.d - b.d; }).slice(0, nSnap).map(function (q) { return q.z; }).sort(function (a, b) { return a.i - b.i; });
+  }
   function bsnPick() {
     var b = A && A.bias, pl = (b && b.plans) || []; if (!pl.length) return null;
     var want = b.cls === "bull" ? "l" : b.cls === "bear" ? "s" : "", i;
@@ -4477,7 +4485,8 @@ var FP = (function () {
     var sv = { V: V, D: D, G: G, LAY: LAY, MAINDR: MAINDR, DCV: DCV, CM: CELLMODE, SIGLV: SIGLV, PLK: PLK, snap: snap, hover: hover, hy: hy, busy: busy };
     V = { start: st, bars: bars, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: false, yc: (hi + lo) / 2, yr: rg * 1.12, vel: 0 };
     D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 };
-    LAY = Object.assign({}, LAY, { struct: 1, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 1, plan: 0, vp: 0, kz: 0, sess: 0, cyc: 0, m90: 0, fp: 0, inv: 0 });
+    LAY = Object.assign({}, LAY, { struct: 0, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 0, plan: 0, vp: 0, kz: 0, sess: 0, cyc: 0, m90: 0, fp: 0, inv: 0 });
+    BSNM = { ref: pl ? pl.ent : C[n - 1].c, lo: lo - rg * 0.06, hi: hi + rg * 0.06, rg: rg, lv: ["Midnight Open", "PDH", "PDL"] };
     MAINDR = null; DCV = cv; CELLMODE = true; SIGLV = null; PLK = null; snap = true; hover = -1; hy = -1;
     var g2 = null;
     try {
@@ -4496,14 +4505,17 @@ var FP = (function () {
         x.strokeStyle = "#ea3943"; x.beginPath(); x.moveTo(x0, yS); x.lineTo(x1, yS); x.stroke();
         x.strokeStyle = "#f2f4f8"; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(x0, yE); x.lineTo(x1, yE); x.stroke(); x.setLineDash([]);
         x.font = "bold 10px Inter, system-ui, sans-serif"; x.textAlign = "right";
-        var up2 = yT < yE; /* nhãn TP/SL nằm phía trong hộp */
-        x.fillStyle = "#16c784"; x.fillText("TP " + fmtP(pl.tp) + " (+" + gain.toFixed(2) + "%)", x1 - 4, up2 ? yT + 12 : yT - 4);
-        x.fillStyle = "#ea3943"; x.fillText("SL " + fmtP(pl.sl) + " (−" + loss.toFixed(2) + "%)", x1 - 4, up2 ? yS - 4 : yS + 12);
-        x.fillStyle = "#f2f4f8"; x.fillText("Entry " + fmtP(pl.ent) + (isFinite(pl.rr) && pl.rr > 0 ? " · R:R 1:" + pl.rr.toFixed(1) : ""), x1 - 4, yE - 3);
+        var up2 = yT < yE, lbs = [
+          { y: up2 ? yT + 11 : yT - 5, t: "TP " + fmtP(pl.tp) + " (+" + gain.toFixed(2) + "%)", c: "#16c784" },
+          { y: yE - 4, t: "Entry " + fmtP(pl.ent) + (isFinite(pl.rr) && pl.rr > 0 ? " · 1:" + pl.rr.toFixed(1) : ""), c: "#f2f4f8" },
+          { y: up2 ? yS - 5 : yS + 11, t: "SL " + fmtP(pl.sl) + " (−" + loss.toFixed(2) + "%)", c: "#ea3943" }
+        ].sort(function (a, b) { return a.y - b.y; }), k2;
+        for (k2 = 1; k2 < lbs.length; k2++) if (lbs[k2].y - lbs[k2 - 1].y < 14) lbs[k2].y = lbs[k2 - 1].y + 14; /* tránh nhãn đè nhau */
+        lbs.forEach(function (q) { var tw = x.measureText(q.t).width + 8, yy = Math.max(11, Math.min(g2.ph - 4, q.y)); x.fillStyle = "rgba(14,16,22,.82)"; x.fillRect(x1 - 4 - tw + 2, yy - 10, tw, 13); x.fillStyle = q.c; x.fillText(q.t, x1 - 4, yy); });
         x.restore();
       }
     } finally {
-      V = sv.V; D = sv.D; G = sv.G; LAY = sv.LAY; MAINDR = sv.MAINDR; DCV = sv.DCV; CELLMODE = sv.CM; SIGLV = sv.SIGLV; PLK = sv.PLK; snap = sv.snap; hover = sv.hover; hy = sv.hy; busy = sv.busy;
+      BSNM = null; V = sv.V; D = sv.D; G = sv.G; LAY = sv.LAY; MAINDR = sv.MAINDR; DCV = sv.DCV; CELLMODE = sv.CM; SIGLV = sv.SIGLV; PLK = sv.PLK; snap = sv.snap; hover = sv.hover; hy = sv.hy; busy = sv.busy;
     }
     var lg = $("bsl"); if (lg) lg.innerHTML = pl
       ? "<b class=\"" + (pl.side === "l" ? "bu" : "be") + "\">Kịch bản " + (pl.side === "l" ? "MUA" : "BÁN") + "</b>: vào ở vùng " + mtEsc(pl.zk) + " " + fmtP(pl.zb) + " – " + fmtP(pl.zt) + ", SL " + fmtP(pl.sl) + ", TP " + fmtP(pl.tp) + (isFinite(pl.rr) && pl.rr > 0 ? ", R:R ≈ 1:" + pl.rr.toFixed(1) : "") + ". Hộp xanh là TP, hộp đỏ là SL, ô vàng là vùng chờ. Chỉ vào lệnh khi có nến xác nhận."
