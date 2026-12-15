@@ -10,6 +10,10 @@ const { buildNullArtifact } = require("./backtest_artifact.js");
 const S = loadLib(), M = S.MTF;
 /* BT_PROFILE: strict = luật hiện tại; loose = chỉ để THỬ (vùng cân bằng 45-55%, không cấm Premium/Discount, cấu trúc D1 thắng khi xung đột DOL) */
 const PROFILE = (process.env.BT_PROFILE || "strict").toLowerCase();
+/* BT_STRESS=1 (mặc định TẮT): khớp lệnh KHẮT KHE hơn, nằm ngoài lõi (chỉ ghi đè cfg.bt): phí maker/taker ×2 và giá phải xuyên qua entry >= 1 tick thô hơn (tickDigits 4 → 3, khoảng ×10 so với mặc định). KHÔNG đổi logic tín hiệu. Dùng để xem lãi có sống sót khi khớp tệ hơn thực tế không; chỉ chạy sau khi PREREG ghi rõ. */
+const STRESS = process.env.BT_STRESS === "1", ST = require("./stress.js"), STRESS_BT = ST.STRESS_BT;
+ST.applyStress(M, STRESS);
+if (STRESS) console.log("CHẾ ĐỘ KHẮT KHE (BT_STRESS=1): " + JSON.stringify(STRESS_BT) + " — KHÔNG phải kết quả chính thức");
 const OVER = (M.PROFILES && M.PROFILES[PROFILE]) || null;
 const COMPARE_NAMES = (process.env.BT_COMPARE || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
 const REQUESTED_PROFILES = COMPARE_NAMES.length ? COMPARE_NAMES : [PROFILE];
@@ -112,6 +116,7 @@ function saveNullArtifact(sets, trades, randomTests, status, profile) {
       dailyMinVol: +process.env.BT_DAILY_MINVOL || null,
       dailyTop: +process.env.BT_DAILY_TOP || null,
       grid: process.env.BT_GRID === "1",
+      stress: STRESS ? STRESS_BT : null,
       compareProfiles: COMPARE_NAMES,
       nullMin: +process.env.BT_NULL_MIN || 10,
       refreshData: process.env.BT_REFRESH_DATA || null,

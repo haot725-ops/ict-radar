@@ -1,0 +1,24 @@
+"use strict";
+const assert = require("assert"), path = require("path"), { loadLib } = require("./load.js"), ST = require("./stress.js"); let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("PASS: " + m); };
+const idx = path.join(__dirname, "..", "index.html"), H0 = loadLib(idx).__HASH;
+const S = loadLib(idx), M = S.MTF, base = M.mkCfg(M.PROFILES.loose);
+ok(ST.applyStress(M, false) === null && JSON.stringify(M.mkCfg(M.PROFILES.loose).bt) === JSON.stringify(base.bt), "tắt → cấu hình không đổi (mặc định OFF)");
+ok(loadLib(idx).__HASH === H0, "mã băm lõi không đổi (stress nằm ngoài lõi)");
+const strictBefore = JSON.stringify(M.mkCfg(M.PROFILES.strict).bt);
+ST.applyStress(M, true);
+const c = M.mkCfg(M.PROFILES.loose), cs = M.mkCfg(M.PROFILES.strict);
+ok(c.bt.makerFee === base.bt.makerFee * 2 && c.bt.takerFee === base.bt.takerFee * 2, "phí maker/taker gấp đôi (loose)");
+ok(cs.bt.makerFee === base.bt.makerFee * 2 && cs.bt.tickDigits === 3, "hồ sơ strict (null) cũng được áp");
+ok(c.d1.eqLo === 0.45 && c.d1.pdVeto === false, "hồ sơ loose giữ nguyên cài đặt D1");
+ok(strictBefore !== JSON.stringify(cs.bt), "strict đã thay đổi sau khi áp");
+/* mô phỏng kèo LONG: entry 100, SL 99, TP1 102; nến chạm đúng entry rồi lên TP */
+const mk = (t, o, h, l, cl) => ({ t, o, h, l, c: cl, v: 1 }), T = 3e5, t0 = Date.UTC(2026, 0, 5, 10);
+const sig = () => ({ symbol: "X", side: "LONG", grade: "B", quality_score: 5, entry_limit: 100, stop_loss: 99, tp1: 102, tp2: 104, rr_tp1: 2, expires_at_utc: new Date(t0 + 20 * T).toISOString(), ctx: { confirmTs: t0, sweep: { ext: 98 } } });
+const bars = (low) => [mk(t0, 101, 101, 100.5, 100.8), mk(t0 + T, 100.5, 100.6, low, 100.2), mk(t0 + 2 * T, 100.2, 102.5, 100.1, 102.2)];
+const rBase = M.simTrade(sig(), bars(99.98), 1, base, 0), rStr = M.simTrade(sig(), bars(99.98), 1, c, 0);
+ok(rStr.filled === false || rBase.filled === true, "thường: xuyên 0.02 là khớp; nghiêm: không dễ hơn");
+ok(rBase.filled === true && rStr.filled === false, "xuyên 0.02 (0.02%): mặc định khớp, khắt khe KHÔNG khớp");
+const deep = M.simTrade(sig(), bars(99.7), 1, c, 0), deepB = M.simTrade(sig(), bars(99.7), 1, base, 0);
+ok(deep.filled && deepB.filled, "xuyên sâu 0.3%: cả hai đều khớp");
+ok(deep.R < deepB.R && deep.fees > deepB.fees * 1.9, "phí khắt khe ~gấp đôi và R thấp hơn trên cùng kèo");
+console.log("\nstress: " + n + " kiểm tra OK");
