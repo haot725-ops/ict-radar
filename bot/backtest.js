@@ -6,6 +6,7 @@ const path = require("path");
 const { loadLib } = require("./load.js");
 const { Bitget, Mock } = require("./data.js");
 const { buildNullArtifact } = require("./backtest_artifact.js");
+const XM = require("./extra_metrics.js");
 
 const S = loadLib(), M = S.MTF;
 /* BT_PROFILE: strict = luật hiện tại; loose = chỉ để THỬ (vùng cân bằng 45-55%, không cấm Premium/Discount, cấu trúc D1 thắng khi xung đột DOL) */
@@ -92,7 +93,7 @@ function dailyApply(sets, trades) {
 function saveNullArtifact(sets, trades, randomTests, status, profile) {
   const symbols = (process.env.BT_SYMBOLS || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
   const payload = buildNullArtifact({
-    generatedAt: new Date().toISOString(), status, sets, trades, randomTests,
+    generatedAt: new Date().toISOString(), status, sets, trades, randomTests, extraMetrics: XM.extraMetrics(trades, sets),
     run: {
       provider: process.env.GITHUB_ACTIONS === "true" ? "github-actions" : "local",
       id: process.env.GITHUB_RUN_ID || null,
@@ -189,7 +190,8 @@ function nullTest(sets) {
   lines.push("  [null cluster-aware] " + B + " mô phỏng · seed " + nullSeed + " · block UTC 7 ngày · mẫu " + N + " lệnh: tổng R trung vị " + q50.toFixed(1) + " (khoảng 5–95%: " + q05.toFixed(1) + " … " + q95.toFixed(1) + ")");
   lines.push("     xác suất null ≥ kèo thật: tổng R " + (geS / B * 100).toFixed(1) + "% · winrate " + (geW / B * 100).toFixed(1) + "%");
   lines.push("Lưu ý: baseline vào lệnh tại giá đóng nến M5 với SL/RR lấy từ kèo thật nên so cùng 'khung rủi ro'; kèo thật vào ở vùng POI. Mẫu nhỏ ⇒ chỉ là gợi ý.");
-  const txt = lines.join("\n") + diagTxt; console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
+  let xmTxt = ""; try { xmTxt = "\n\n" + XM.lines(XM.extraMetrics(scopedTrades, sets)).join("\n"); } catch (e) { }
+  const txt = lines.join("\n") + diagTxt + xmTxt; console.log("\n===== KẾT QUẢ ĐỐI CHỨNG =====\n" + txt + "\n=============================");
   try { fs.writeFileSync("backtest-null.txt", txt); } catch (e) { }
   saveNullArtifact(sets, scopedTrades, randomTests, "complete", name);
   if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Đối chứng ngẫu nhiên\n```\n" + txt + "\n```\n"); } catch (e) { } }

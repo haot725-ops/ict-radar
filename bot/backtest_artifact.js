@@ -82,6 +82,7 @@ function buildNullArtifact(input) {
       coverage: summarizeCoverage(sets),
     },
     summary: summarizeTrades(trades),
+    extraMetrics: jsonSafe(args.extraMetrics || null),
     randomTests: jsonSafe(Array.isArray(args.randomTests) ? args.randomTests : []),
     trades: jsonSafe(trades),
   };
