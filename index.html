@@ -965,7 +965,8 @@ body[data-tab="chart"] .top .px b { font-size: 13px; font-weight: 700; text-shad
 body[data-tab="chart"] .top .pill { font-size: 9.5px; padding: 2px 5px; border-radius: 6px; }
 body[data-tab="chart"] .top .icon { pointer-events: auto; position: absolute; top: 8px; right: 56px; width: 28px; height: 28px; border-radius: 9px; background: rgba(20,22,28,.78); border: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 body[data-tab="chart"] .top .icon svg { width: 15px; height: 15px; }
-body[data-tab="chart"] .top .row2 { display: block; right: 92px; top: 8px; bottom: auto; pointer-events: auto; }
+body[data-tab="chart"] .top .icon.wlstar { right: 90px; }
+body[data-tab="chart"] .top .row2 { display: block; right: 126px; top: 8px; bottom: auto; pointer-events: auto; }
 body[data-tab="chart"] .top .row2 .bchip { height: 28px; border-radius: 9px; font-size: 9.5px; padding: 0 8px; background: rgba(20,22,28,.78); backdrop-filter: blur(8px); }
 body[data-tab="chart"] .top .status { display: none; }
 body[data-tab="chart"] .top .status.err { display: block; position: absolute; left: 150px; right: 62px; top: 44px; padding: 3px 8px; border-radius: 8px; font-size: 9px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(40,14,18,.82); border: 1px solid rgba(221,100,110,.35); pointer-events: none; min-height: 0; }
@@ -1285,6 +1286,8 @@ body[data-tab="mkt"] .top { display: none; }
 .trh .mvbadge.live { color: var(--up); border-color: rgba(22,199,132,.3); background: rgba(22,199,132,.08); }
 
 .wled { min-height: 30px; padding: 0 11px; border-radius: 9px; background: var(--card2); border: 1px solid var(--line); color: var(--fg); font-size: 12px; font-weight: 700; flex: none; }
+.wlplus { min-height: 30px; min-width: 30px; padding: 0 9px; border-radius: 9px; background: var(--acc); color: var(--onacc); border: 0; font-size: 16px; font-weight: 800; flex: none; line-height: 1; }
+.wlstar.on { color: var(--acc); } .wlstar.on svg { fill: currentColor; }
 .wled.on { background: var(--acc); color: var(--onacc); border-color: transparent; }
 .wlc { padding: 0; }
 .wlcol, .wlr { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) minmax(0, .8fr) minmax(0, .8fr); align-items: center; gap: 6px; }
@@ -1341,6 +1344,7 @@ body[data-tab="mkt"] .top { display: none; }
       <button class="symblk" id="symBtn" aria-label="Đổi mã"><span class="av" id="av"></span><span class="symtx"><b id="symTxt">BTC/USDT</b><span id="symSub">Binance Spot · đổi mã ▾</span></span></button>
       <div class="sp"></div>
       <div class="px"><b id="lastPx">–</b><span id="chg" class="pill">–</span></div>
+      <button class="icon wlstar" id="wlstar" type="button" aria-label="Thêm vào Watchlist" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg></button>
       <button class="icon" id="gear" aria-label="Cài đặt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="row2">
@@ -1379,7 +1383,7 @@ body[data-tab="mkt"] .top { display: none; }
       <div data-sub="ov" class="card" id="mkex"></div>
       <button data-sub="mv" class="mksr" id="mksr" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Tìm mã…</button>
       <div data-sub="mv" class="card trc" id="mvu"></div>
-      <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div>
+      <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span><button class="wlplus" id="wlplus" type="button" aria-label="Thêm mã vào Watchlist">+</button><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div>
       <div data-sub="news" class="card" id="nsum"></div><div data-sub="news" class="card" id="nlist"></div>
     </section>
     <section class="view scroll" id="v-keo">
@@ -3198,7 +3202,7 @@ var DRW = (function () {
       return false;
     }
     function sideH(ob, m) {
-      if (ob.k === "lp" || ob.k === "sp") { var pa = P(ob.p[0], m), pb = P(ob.p[1] || ob.p[0], m); return [{ h: 20, x: Math.max(pa.x, pb.x), y: m.ty(slOf(ob)), v: 0 }]; }
+      if (ob.k === "lp" || ob.k === "sp") { var pa = P(ob.p[0], m), pb = P(ob.p[1] || ob.p[0], m); var hx = Math.min(m.pw - 14, Math.max(Math.max(pa.x, pb.x), Math.min(pa.x, pb.x) + 30)); return [{ h: 14, x: hx, y: pa.y, v: 1 }, { h: 20, x: hx, y: m.ty(slOf(ob)), v: 0 }]; }
       if (ob.k !== "rc") return []; var a = P(ob.p[0], m), b = P(ob.p[1] || ob.p[0], m), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       return [{ h: 10, x: x0, y: cy, v: 1 }, { h: 11, x: x1, y: cy, v: 1 }, { h: 12, x: cx, y: y0, v: 0 }, { h: 13, x: cx, y: y1, v: 0 }];
     }
@@ -3254,6 +3258,7 @@ var DRW = (function () {
       }
       var ob = find(g.id); if (!ob) return true;
       if (g.mode === "handle" && g.h === 20) { var sp2 = mag(p.x, p.y, m), q4 = Q(sp2.x, sp2.y, m); ob.sl = q4.v; }
+      else if (g.mode === "handle" && g.h === 14) { var sq14 = Q(p.x, p.y, m); ob.p[1] = { t: sq14.t, v: ob.p[1].v }; }
       else if (g.mode === "handle" && g.h >= 10) {
         var qa = P(ob.p[0], m), qb = P(ob.p[1], m), sq = Q(p.x, p.y, m), i0 = qa.x <= qb.x ? 0 : 1, j0 = qa.y <= qb.y ? 0 : 1;
         if (g.h === 10) ob.p[i0] = { t: sq.t, v: ob.p[i0].v }; else if (g.h === 11) ob.p[1 - i0] = { t: sq.t, v: ob.p[1 - i0].v };
@@ -3499,7 +3504,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-14.92";
+  var VER = "2026-12-16.93";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -3921,7 +3926,7 @@ var FP = (function () {
     S.sym = $("sym").value.trim().toUpperCase() || "BTCUSDT";
     if (splitSym(S.sym).q === "") S.sym += "USDT";
     var sp = splitSym(S.sym);
-    $("sym").value = S.sym; $("symTxt").textContent = sp.b + "/" + sp.q; setAvatar();
+    $("sym").value = S.sym; $("symTxt").textContent = sp.b + "/" + sp.q; setAvatar(); try { wlStarSync(); } catch (e) {}
     var fx = isFx(); PDEC = fx ? fxDec(S.sym) : null;
     if (fx) $("symSub").textContent = (FXI[S.sym.slice(3)] || "Forex") + " · Twelve Data ▾"; else setSymSub();
     if (fx && !tdKey()) { hideSplash(); askKey(); return; }
@@ -6306,12 +6311,15 @@ var FP = (function () {
     box.innerHTML = h; box.className = "wlc" + (WLEDIT ? " edit" : "");
     wlOpen(box);
     Array.prototype.forEach.call(box.querySelectorAll(".wlx"), function (b) { b.addEventListener("click", function () { WL.splice(+b.dataset.x, 1); wlSave(); renderWl(); }); });
-    $("wladd").addEventListener("click", function () {
-      PKCB = function (s) { if (WL.indexOf(s) < 0) { WL.push(s); wlSave(); toast("Đã thêm " + dispSym(s)); } else toast(dispSym(s) + " đã có trong danh sách"); renderWl(); };
-      openPicker();
-    });
+    $("wladd").addEventListener("click", wlAddPick); wlStarSync();
     var ed = $("wled"); if (ed) { ed.textContent = WLEDIT ? "Xong" : "Sửa"; ed.className = "wled" + (WLEDIT ? " on" : ""); }
   }
+  function wlAddPick() {
+    PKCB = function (s) { if (WL.indexOf(s) < 0) { WL.push(s); wlSave(); toast("Đã thêm " + dispSym(s)); } else toast(dispSym(s) + " đã có trong danh sách"); renderWl(); };
+    openPicker();
+  }
+  function wlStarSync() { var b = $("wlstar"); if (!b) return; var on = WL.indexOf(S.sym) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "Bỏ khỏi Watchlist" : "Thêm vào Watchlist"); }
+  (function () { var b = $("wlstar"); if (b) b.addEventListener("click", function () { var i = WL.indexOf(S.sym); if (i >= 0) { WL.splice(i, 1); toast("Đã bỏ " + dispSym(S.sym) + " khỏi Watchlist"); } else { WL.push(S.sym); toast("Đã thêm " + dispSym(S.sym) + " vào Watchlist"); } wlSave(); renderWl(); wlStarSync(); }); var pl = $("wlplus"); if (pl) pl.addEventListener("click", wlAddPick); })();
   function wlShow() {
     renderMovers(); renderWl();
     if (!ALL.length || Date.now() - WLT > 25000) { WLT = Date.now(); loadSymbols(); }
