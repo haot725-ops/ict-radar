@@ -1227,6 +1227,31 @@ body[data-tab="mkt"] .top { display: none; }
 #v-mkt.view.scroll.on { padding-top: calc(env(safe-area-inset-top, 0px) + 8px); }
 .mksr { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--dim); font-size: 14px; font-weight: 600; text-align: left; }
 #v-mkt > .mksr { grid-column: 1 / -1; }
+#v-mkt > #mkov, #v-mkt > #mkbr, #v-mkt > #mkex { grid-column: 1 / -1; }
+.mkgrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+@media (min-width: 720px) { .mkgrid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+.mkstat { padding: 12px 12px 10px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); min-height: 78px; }
+.mkstat b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.mkstat span { font-size: 11px; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.mkstat em { display: block; margin-top: 4px; font-style: normal; font-size: 11px; color: var(--dim); }
+.mkbar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.06); overflow: hidden; display: flex; margin: 8px 0 4px; }
+.mkbar i { display: block; height: 100%; }
+.mkbar i.up { background: var(--up); }
+.mkbar i.dn { background: var(--down); }
+.mkrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mkrow:last-child { border-bottom: 0; }
+.mkrow .av { width: 28px; height: 28px; font-size: 9px; }
+.mkrow b { flex: 1; font-size: 13px; }
+.mkrow em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.mkexgrid { display: grid; gap: 10px; }
+@media (min-width: 720px) { .mkexgrid { grid-template-columns: 1fr 1fr; } }
+.mkexbox { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.mkexbox h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+.mkexbox h3 small { color: var(--dim); font-weight: 600; font-size: 11px; }
+.mkpill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); }
+.mkpill.on { border-color: rgba(var(--accrgb),.35); color: var(--cyan); background: rgba(var(--accrgb),.1); }
+.mkpill.off { color: var(--dim); }
+
 .trc, .wlcard { padding: 14px 14px 10px; }
 .trh, .wlh { display: flex; align-items: center; gap: 9px; }
 .trh svg, .wlh svg { color: var(--amber); flex: none; }
@@ -1240,6 +1265,25 @@ body[data-tab="mkt"] .top { display: none; }
 .trt svg { width: 18px; height: 18px; color: inherit; }
 .trt .au { color: var(--up); } .trt .ad { color: var(--down); } .trt .off { opacity: .28; }
 .trt:active { transform: scale(.94); }
+/* Market movers — header gọn + segment Tăng/Giảm */
+.mvtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 6px; flex-wrap: wrap; }
+.mvseg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); gap: 2px; }
+.mvseg button { border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 12px; font-weight: 800; padding: 7px 14px; border-radius: 999px; min-height: 32px; line-height: 1; transition: background .15s, color .15s, box-shadow .15s; }
+.mvseg button.on.up { background: rgba(22,199,132,.16); color: var(--up); box-shadow: inset 0 0 0 1px rgba(22,199,132,.28); }
+.mvseg button.on.dn { background: rgba(234,57,67,.14); color: var(--down); box-shadow: inset 0 0 0 1px rgba(234,57,67,.28); }
+.mvseg button:active { transform: scale(.97); }
+.mvmeta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); font-weight: 600; flex-wrap: wrap; }
+.mvmeta b { color: var(--fg); font-weight: 800; font-variant-numeric: tabular-nums; }
+.mvfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px 2px; font-size: 11px; color: var(--dim); font-weight: 600; }
+.mvfoot .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: 10.5px; font-weight: 700; }
+.trc .wlrow { border-top-color: rgba(255,255,255,.04); }
+.trc .wlr { padding: 8px 2px; }
+.trc .wlr .nm b { font-size: 13px; }
+.trc .wlr .p, .trc .wlr .c { font-size: 12px; }
+.trc .wlcol { padding: 6px 2px 6px; }
+.trh .mvbadge { font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+.trh .mvbadge.live { color: var(--up); border-color: rgba(22,199,132,.3); background: rgba(22,199,132,.08); }
+
 .wled { min-height: 30px; padding: 0 11px; border-radius: 9px; background: var(--card2); border: 1px solid var(--line); color: var(--fg); font-size: 12px; font-weight: 700; flex: none; }
 .wled.on { background: var(--acc); color: var(--onacc); border-color: transparent; }
 .wlc { padding: 0; }
@@ -1330,6 +1374,9 @@ body[data-tab="mkt"] .top { display: none; }
     <section class="view scroll" id="v-sig"><div class="card hero" id="sigh"></div><div class="card btcc" id="btcc"></div><div id="sigl"></div></section>
     <section class="view scroll on" id="v-mkt">
       <div class="subbar" id="sb-mkt"></div>
+      <div data-sub="ov" class="card" id="mkov"></div>
+      <div data-sub="ov" class="card" id="mkbr"></div>
+      <div data-sub="ov" class="card" id="mkex"></div>
       <button data-sub="mv" class="mksr" id="mksr" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Tìm mã…</button>
       <div data-sub="mv" class="card trc" id="mvu"></div>
       <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div>
@@ -3463,8 +3510,8 @@ var FP = (function () {
   if (ST.lim) $("lim").value = ST.lim;
   if (ST.sw) $("swl").value = ST.sw;
   if (ST.rr) $("rrmin").value = ST.rr;
-  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["mv", "Market"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
-  SUB.mkt = SUB.mkt || "mv"; if (["st", "cal", "ict"].indexOf(SUB.bt) < 0) SUB.bt = ["opt", "cfg", "ind", "run"].indexOf(SUB.bt) >= 0 ? "ict" : "st";
+  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["ov", "Tổng quan"], ["mv", "Market"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
+  SUB.mkt = SUB.mkt || "ov"; if (["ov","mv","news"].indexOf(SUB.mkt) < 0) SUB.mkt = "ov"; if (["st", "cal", "ict"].indexOf(SUB.bt) < 0) SUB.bt = ["opt", "cfg", "ind", "run"].indexOf(SUB.bt) >= 0 ? "ict" : "st";
   if (ST.tab === "news") { SUB.mkt = "news"; ST.tab = "mkt"; }
   if (ST.tab === "bias" || ST.tab === "plan" || ST.tab === "time") { SUB.keo = ST.tab; ST.tab = "keo"; }
   /* luôn mở trang Theo dõi khi vào app; biểu đồ chỉ hiện sau khi bấm vào một mã */
@@ -6269,25 +6316,230 @@ var FP = (function () {
     renderMovers(); renderWl();
     if (!ALL.length || Date.now() - WLT > 25000) { WLT = Date.now(); loadSymbols(); }
     if (WL.some(function (x) { return x.indexOf("FX:") === 0; })) fxQuotesLoad();
-    if (!WLTM) WLTM = setInterval(function () { if (tab === "mkt" && SUB.mkt !== "news" && !document.hidden) { WLT = Date.now(); loadSymbols(); } }, 30000);
+    if (!WLTM) WLTM = setInterval(function () { if (tab === "mkt" && SUB.mkt !== "news" && !document.hidden) { WLT = Date.now(); if (SUB.mkt === "ov") loadMarketOverview(false); else loadSymbols(); } }, 30000);
   }
   (function () {
     var ed = $("wled"); if (ed) ed.addEventListener("click", function () { WLEDIT = !WLEDIT; renderWl(); });
     var sr = $("mksr"); if (sr) sr.addEventListener("click", function () { PKCB = function (s) { openSymbol(s); }; openPicker(); });
   })();
+
+  /* ========== Tổng quan thị trường: Binance + Gate + Hyperliquid ========== */
+  var MKO = { t: 0, bin: null, gate: null, hl: null, err: [] };
+  function mkFmt(n, d) { if (n == null || !isFinite(n)) return "—"; d = d == null ? 2 : d; var a = Math.abs(n); if (a >= 1e12) return (n / 1e12).toFixed(2) + "T"; if (a >= 1e9) return (n / 1e9).toFixed(2) + "B"; if (a >= 1e6) return (n / 1e6).toFixed(2) + "M"; if (a >= 1e3) return (n / 1e3).toFixed(2) + "K"; return n.toFixed(d); }
+  function mkPct(n) { if (n == null || !isFinite(n)) return "—"; return (n >= 0 ? "+" : "") + n.toFixed(2) + "%"; }
+  function mkCls(n) { return n > 0 ? "bull" : n < 0 ? "bear" : ""; }
+  async function jgetCors(url, opt) {
+    var r = await fetch(url, opt || {});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+  async function loadBinanceOverview() {
+    var t = await jgetCors("https://api.binance.com/api/v3/ticker/24hr");
+    var rows = t.filter(function (x) { return /USDT$/.test(x.symbol) && +x.lastPrice > 0 && !/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol); })
+      .map(function (x) {
+        return { s: x.symbol, b: x.symbol.replace(/USDT$/, ""), px: +x.lastPrice, ch: +x.priceChangePercent, v: +x.quoteVolume, src: "binance" };
+      }).sort(function (a, b) { return b.v - a.v; });
+    var btc = rows.find(function (x) { return x.s === "BTCUSDT"; });
+    var eth = rows.find(function (x) { return x.s === "ETHUSDT"; });
+    var up = 0, dn = 0, vol = 0, btcVol = 0;
+    rows.forEach(function (x) { vol += x.v || 0; if (x.s === "BTCUSDT") btcVol = x.v || 0; if (x.ch > 0) up++; else if (x.ch < 0) dn++; });
+    return {
+      rows: rows, btc: btc, eth: eth, up: up, dn: dn, flat: Math.max(0, rows.length - up - dn),
+      vol: vol, btcVol: btcVol, breadth: rows.length ? up / rows.length : 0,
+      topG: rows.slice().sort(function (a, b) { return b.ch - a.ch; }).slice(0, 8),
+      topL: rows.slice().sort(function (a, b) { return a.ch - b.ch; }).slice(0, 8),
+      topV: rows.slice(0, 10)
+    };
+  }
+  async function loadGateOverview() {
+    var t = await jgetCors("https://api.gateio.ws/api/v4/spot/tickers");
+    var rows = (t || []).filter(function (x) { return /_USDT$/.test(x.currency_pair) && +x.last > 0; })
+      .map(function (x) {
+        var b = x.currency_pair.replace(/_USDT$/, "");
+        return { s: b + "USDT", b: b, px: +x.last, ch: +x.change_percentage, v: +x.quote_volume, src: "gate" };
+      }).sort(function (a, b) { return b.v - a.v; });
+    var up = 0, dn = 0, vol = 0;
+    rows.forEach(function (x) { vol += x.v || 0; if (x.ch > 0) up++; else if (x.ch < 0) dn++; });
+    return {
+      rows: rows, up: up, dn: dn, vol: vol, breadth: rows.length ? up / rows.length : 0,
+      topG: rows.slice().sort(function (a, b) { return b.ch - a.ch; }).slice(0, 6),
+      topL: rows.slice().sort(function (a, b) { return a.ch - b.ch; }).slice(0, 6)
+    };
+  }
+  async function loadHyperOverview() {
+    var j = await jgetCors("https://api.hyperliquid.xyz/info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "metaAndAssetCtxs" })
+    });
+    var meta = j[0] && j[0].universe ? j[0].universe : [];
+    var ctx = j[1] || [];
+    var rows = [];
+    for (var i = 0; i < meta.length; i++) {
+      var m = meta[i], c = ctx[i]; if (!m || !c || m.isDelisted) continue;
+      var px = +c.markPx, prev = +c.prevDayPx, ch = prev ? (px - prev) / prev * 100 : 0;
+      rows.push({
+        s: m.name + "USDT", b: m.name, px: px, ch: ch,
+        v: +c.dayNtlVlm || 0, fund: +c.funding, oi: +c.openInterest * px, src: "hl"
+      });
+    }
+    rows.sort(function (a, b) { return b.v - a.v; });
+    var up = 0, dn = 0, vol = 0, oi = 0;
+    rows.forEach(function (x) { vol += x.v || 0; oi += x.oi || 0; if (x.ch > 0) up++; else if (x.ch < 0) dn++; });
+    var fundTop = rows.slice().filter(function (x) { return isFinite(x.fund); }).sort(function (a, b) { return Math.abs(b.fund) - Math.abs(a.fund); }).slice(0, 8);
+    return {
+      rows: rows, up: up, dn: dn, vol: vol, oi: oi, breadth: rows.length ? up / rows.length : 0,
+      fundTop: fundTop,
+      topG: rows.slice().sort(function (a, b) { return b.ch - a.ch; }).slice(0, 6),
+      topL: rows.slice().sort(function (a, b) { return a.ch - b.ch; }).slice(0, 6)
+    };
+  }
+  async function loadMarketOverview(force) {
+    if (!force && MKO.t && Date.now() - MKO.t < 45000) { renderMarketOverview(); return; }
+    MKO.err = [];
+    await Promise.all([
+      loadBinanceOverview().then(function (d) { MKO.bin = d; }).catch(function (e) { MKO.err.push("Binance: " + (e.message || e)); }),
+      loadGateOverview().then(function (d) { MKO.gate = d; }).catch(function (e) { MKO.err.push("Gate: " + (e.message || e)); }),
+      loadHyperOverview().then(function (d) { MKO.hl = d; }).catch(function (e) { MKO.err.push("Hyperliquid: " + (e.message || e)); })
+    ]);
+    MKO.t = Date.now();
+    renderMarketOverview();
+  }
+  function mkMapByBase(rows) {
+    var m = {};
+    (rows || []).forEach(function (x) { if (x && x.b) m[String(x.b).toUpperCase()] = x; });
+    return m;
+  }
+  function renderMarketOverview() {
+    var o = $("mkov"), b = $("mkbr"), x = $("mkex");
+    if (!o || !b || !x) return;
+    var bin = MKO.bin, gate = MKO.gate, hl = MKO.hl;
+    if (!bin && !gate && !hl) {
+      o.innerHTML = "<h2>Tổng quan thị trường</h2><div class=\"wlempty\">Đang tải Binance · Gate · Hyperliquid…</div>";
+      b.innerHTML = ""; x.innerHTML = "";
+      return;
+    }
+    var btc = bin && bin.btc, eth = bin && bin.eth;
+    var breadth = bin ? bin.breadth : (gate ? gate.breadth : (hl ? hl.breadth : 0));
+    var up = bin ? bin.up : 0, dn = bin ? bin.dn : 0;
+    var vol = bin ? bin.vol : 0;
+    var dom = bin && bin.vol ? (bin.btcVol / bin.vol * 100) : null;
+    var bias = breadth >= 0.62 ? "Rộng · risk-on" : breadth <= 0.38 ? "Hẹp · risk-off" : "Trung tính";
+    var biasCls = breadth >= 0.62 ? "bull" : breadth <= 0.38 ? "bear" : "";
+    var h = "";
+    h += "<div class=\"wlh\" style=\"margin-bottom:10px\"><h2 style=\"margin:0\">Tổng quan thị trường</h2><button class=\"wled\" id=\"mkref\" type=\"button\">Làm mới</button></div>";
+    h += "<div class=\"mkgrid\">";
+    h += "<div class=\"mkstat\"><span>BTC</span><b class=\"" + mkCls(btc && btc.ch) + "\">" + (btc ? btc.px.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—") + "</b><em class=\"" + mkCls(btc && btc.ch) + "\">" + mkPct(btc && btc.ch) + " · 24h</em></div>";
+    h += "<div class=\"mkstat\"><span>ETH</span><b class=\"" + mkCls(eth && eth.ch) + "\">" + (eth ? eth.px.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—") + "</b><em class=\"" + mkCls(eth && eth.ch) + "\">" + mkPct(eth && eth.ch) + " · 24h</em></div>";
+    h += "<div class=\"mkstat\"><span>Vol spot Binance</span><b>$" + mkFmt(vol) + "</b><em>USDT pairs · 24h</em></div>";
+    h += "<div class=\"mkstat\"><span>BTC vol share</span><b>" + (dom != null ? dom.toFixed(1) + "%" : "—") + "</b><em>trên tổng vol BN</em></div>";
+    h += "</div>";
+    h += "<div style=\"margin-top:14px\"><span style=\"font-size:11px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.04em\">Độ rộng (Binance USDT)</span>";
+    h += "<div class=\"mkbar\"><i class=\"up\" style=\"width:" + (breadth * 100).toFixed(1) + "%\"></i><i class=\"dn\" style=\"width:" + ((1 - breadth) * 100).toFixed(1) + "%\"></i></div>";
+    h += "<div style=\"display:flex;justify-content:space-between;font-size:12px\"><span class=\"bull\">Tăng " + up + "</span><b class=\"" + biasCls + "\">" + bias + " · " + (breadth * 100).toFixed(0) + "% xanh</b><span class=\"bear\">Giảm " + dn + "</span></div></div>";
+    h += "<div class=\"note\" style=\"margin-top:10px\">Top tăng/giảm từng mã xem ở tab <b>Market</b>. Tab này chỉ tổng hợp đa sàn & perp.</div>";
+    if (MKO.err.length) h += "<div class=\"note\" style=\"margin-top:6px\">Nguồn lỗi: " + MKO.err.map(function (e) { return e.replace(/</g, "&lt;"); }).join(" · ") + "</div>";
+    o.innerHTML = h;
+
+    /* So sánh sàn — không lặp danh sách tăng/giảm */
+    var venues = [
+      { name: "Binance", ok: !!bin, vol: bin && bin.vol, br: bin && bin.breadth, extra: bin ? (bin.up + "↑ / " + bin.dn + "↓") : "" },
+      { name: "Gate.io", ok: !!gate, vol: gate && gate.vol, br: gate && gate.breadth, extra: gate ? (gate.up + "↑ / " + gate.dn + "↓") : "" },
+      { name: "Hyperliquid", ok: !!hl, vol: hl && hl.vol, br: hl && hl.breadth, extra: hl ? ("OI $" + mkFmt(hl.oi)) : "" }
+    ];
+    var hr = "<h2>So sánh sàn</h2><div class=\"mkexgrid\">";
+    venues.forEach(function (v) {
+      hr += "<div class=\"mkexbox\"><h3>" + v.name + " <small>" + (v.ok ? "live" : "lỗi") + "</small></h3>";
+      if (!v.ok) { hr += "<div class=\"wlempty\">Không lấy được dữ liệu</div></div>"; return; }
+      hr += "<div class=\"mkgrid\" style=\"grid-template-columns:1fr 1fr;gap:8px\">";
+      hr += "<div class=\"mkstat\" style=\"min-height:auto\"><span>Volume 24h</span><b>$" + mkFmt(v.vol) + "</b></div>";
+      hr += "<div class=\"mkstat\" style=\"min-height:auto\"><span>% xanh</span><b class=\"" + (v.br >= 0.55 ? "bull" : v.br <= 0.45 ? "bear" : "") + "\">" + (v.br * 100).toFixed(0) + "%</b><em>" + v.extra + "</em></div>";
+      hr += "</div></div>";
+    });
+    hr += "</div>";
+
+    /* Lệch % giữa Binance spot và HL perp (insight, không phải bảng top) */
+    var bm = mkMapByBase(bin && bin.rows), hm = mkMapByBase(hl && hl.rows), divs = [];
+    Object.keys(hm).forEach(function (k) {
+      if (!bm[k] || !isFinite(hm[k].ch) || !isFinite(bm[k].ch)) return;
+      var d = hm[k].ch - bm[k].ch;
+      if (Math.abs(d) < 1.5) return;
+      divs.push({ b: k, s: bm[k].s, spot: bm[k].ch, perp: hm[k].ch, d: d, fund: hm[k].fund });
+    });
+    divs.sort(function (a, c) { return Math.abs(c.d) - Math.abs(a.d); });
+    divs = divs.slice(0, 8);
+    hr += "<div style=\"margin-top:12px\"><h2 style=\"margin:0 0 8px\">Lệch spot ↔ perp</h2>";
+    hr += "<div class=\"note\" style=\"margin-bottom:8px\">Chênh % 24h giữa Binance spot và Hyperliquid. Lệch lớn có thể do funding / basis.</div>";
+    if (!divs.length) hr += "<div class=\"wlempty\">Chưa thấy lệch đáng kể hoặc thiếu dữ liệu HL</div>";
+    else {
+      hr += divs.map(function (r) {
+        return "<div class=\"mkrow\" data-sym=\"" + r.s + "\"><span class=\"av\" data-ic=\"" + r.b + "\"></span><b>" + r.b + "</b>"
+          + "<em style=\"min-width:auto;color:var(--dim)\">S " + mkPct(r.spot) + "</em>"
+          + "<em style=\"min-width:auto;color:var(--dim)\">P " + mkPct(r.perp) + "</em>"
+          + "<em class=\"" + mkCls(r.d) + "\">Δ " + mkPct(r.d) + "</em></div>";
+      }).join("");
+    }
+    hr += "</div>";
+    b.innerHTML = hr;
+
+    /* Funding / OI — unique perp data */
+    var hx = "<h2>Perp · Funding (Hyperliquid)</h2>";
+    if (hl && hl.fundTop && hl.fundTop.length) {
+      hx += "<div class=\"note\" style=\"margin-bottom:8px\">Funding 8h nổi bật + OI ước tính. Không lặp top tăng/giảm.</div>";
+      hx += hl.fundTop.slice(0, 10).map(function (r) {
+        var f = (r.fund * 100).toFixed(4) + "%";
+        return "<div class=\"mkrow\" data-sym=\"" + r.s + "\"><span class=\"av\" data-ic=\"" + r.b + "\"></span><b>" + r.b + "</b>"
+          + "<em style=\"min-width:auto;color:var(--dim)\">OI $" + mkFmt(r.oi) + "</em>"
+          + "<em class=\"" + (r.fund > 0 ? "bull" : "bear") + "\">" + f + "</em></div>";
+      }).join("");
+    } else {
+      hx += "<div class=\"wlempty\">Không lấy được funding Hyperliquid</div>";
+    }
+    hx += "<div class=\"note\" style=\"margin-top:10px\">Dữ liệu API công khai · không phải lời khuyên đầu tư.</div>";
+    x.innerHTML = hx;
+
+    var ref = $("mkref"); if (ref) ref.onclick = function () { loadMarketOverview(true); };
+    Array.prototype.forEach.call(document.querySelectorAll("#mkbr [data-sym], #mkex [data-sym]"), function (row) {
+      row.style.cursor = "pointer";
+      row.onclick = function () { if (row.getAttribute("data-sym")) openSymbol(row.getAttribute("data-sym")); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#mkov .av, #mkbr .av, #mkex .av"), function (a) {
+      if (a.dataset.ic) fillIcon(a, a.dataset.ic, false);
+    });
+  }
+
   function renderMovers() {
     var a = $("mvu"); if (!a) return;
     var l = ALL.filter(function (x) { return x.q === "USDT" && x.v >= 3e6 && !STABLE_RE.test(x.b); });
-    var head = "<div class=\"trh\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3c1 3 4 4.5 4 8.5a4 4 0 01-8 0c0-1.6.7-2.6 1.5-3.5C10 10 11 10 11.5 9 12 7 11.5 5 12 3z\"/><path d=\"M12 21a6 6 0 006-6\" opacity=\".0\"/></svg><b>Top tăng giảm</b>"
-      + "<button class=\"trt\" id=\"mvtg\" type=\"button\" aria-label=\"Đổi giữa top tăng và top giảm\" title=\"Đổi top tăng / top giảm\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"au" + (MVD > 0 ? "" : " off") + "\" d=\"M8 19V5M4 9l4-4 4 4\"/><path class=\"ad" + (MVD < 0 ? "" : " off") + "\" d=\"M16 5v14M12 15l4 4 4-4\"/></svg></button></div>";
-    if (!l.length) { a.innerHTML = head + "<div class=\"wlempty\">Đang tải danh sách…</div>"; var t0 = $("mvtg"); if (t0) t0.addEventListener("click", function () { MVD = -MVD; lsSet("ictMvD", MVD); renderMovers(); }); return; }
-    var arr = l.slice().sort(function (x, y) { return MVD > 0 ? y.ch - x.ch : x.ch - y.ch; }).slice(0, 10), g = l.filter(function (x) { return x.ch > 0; }).length;
-    var h = head + "<div class=\"trs\"><span class=\"trk\">" + (MVD > 0 ? "TOP TĂNG" : "TOP GIẢM") + "</span><span class=\"wlv\">" + (isBG() ? "Bitget" : "Binance") + " · trực tiếp</span></div>"
-      + "<div class=\"wlcol\"><span>Mã</span><span>Giá</span><span>24h Δ</span><span>24h Vol</span></div>"
+    var src = isBG() ? "Bitget" : "Binance";
+    var g = l.filter(function (x) { return x.ch > 0; }).length;
+    var head = "<div class=\"trh\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 18V6M8 18V10M12 18V4M16 18v-8M20 18V8\"/></svg><b>Biến động 24h</b><span class=\"mvbadge live\">LIVE</span></div>";
+    head += "<div class=\"mvtop\"><div class=\"mvseg\" id=\"mvtg\" role=\"tablist\" aria-label=\"Chọn top tăng hoặc top giảm\">"
+      + "<button type=\"button\" data-d=\"1\" class=\"" + (MVD > 0 ? "on up" : "") + "\" role=\"tab\" aria-selected=\"" + (MVD > 0 ? "true" : "false") + "\">▲ Tăng</button>"
+      + "<button type=\"button\" data-d=\"-1\" class=\"" + (MVD < 0 ? "on dn" : "") + "\" role=\"tab\" aria-selected=\"" + (MVD < 0 ? "true" : "false") + "\">▼ Giảm</button>"
+      + "</div><div class=\"mvmeta\"><span>" + src + "</span><span>·</span><span>Vol ≥ <b>$3M</b></span></div></div>";
+    function bindSeg() {
+      var seg = $("mvtg"); if (!seg) return;
+      seg.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-d]"); if (!btn) return;
+        var d = +btn.getAttribute("data-d"); if (d !== 1 && d !== -1) return;
+        if (MVD === d) return;
+        MVD = d; lsSet("ictMvD", MVD); renderMovers();
+      });
+    }
+    if (!l.length) {
+      a.innerHTML = head + "<div class=\"wlempty\">Đang tải danh sách…</div>";
+      bindSeg();
+      return;
+    }
+    var arr = l.slice().sort(function (x, y) { return MVD > 0 ? y.ch - x.ch : x.ch - y.ch; }).slice(0, 12);
+    var h = head
+      + "<div class=\"wlcol\"><span>Mã</span><span>Giá</span><span>24h</span><span>Vol</span></div>"
       + arr.map(function (x) { return wlRow(x.s, { px: x.px, ch: x.ch, v: x.v }); }).join("")
-      + "<div class=\"wlempty\" style=\"padding:10px 0 2px;font-size:11px\">" + g + "/" + l.length + " mã đang xanh · vol ≥ 3M USDT</div>";
-    a.innerHTML = h; wlOpen(a);
-    $("mvtg").addEventListener("click", function () { MVD = -MVD; lsSet("ictMvD", MVD); renderMovers(); });
+      + "<div class=\"mvfoot\"><span class=\"pill\">" + g + "/" + l.length + " xanh</span><span>" + (MVD > 0 ? "Top tăng" : "Top giảm") + " · " + arr.length + " mã</span></div>";
+    a.innerHTML = h;
+    wlOpen(a);
+    bindSeg();
   }
   /* ---------- Đa khung D1 → H4 → M15 → M5 (lõi MTF v4.2, dùng chung với bot Telegram) ---------- */
   var MT = { busy: false, cache: {}, last: null, ev: null, bt: null, btRun: false };
@@ -6374,7 +6626,7 @@ var FP = (function () {
     if (g === "keo" && SUB.keo === "t2") fpIdle();
     if (g === "keo" && SUB.keo === "bias") bsnDraw();
     if (g === "bt" && SUB.bt === "mtb") mtbRender();
-    if (g === "mkt") { if (SUB.mkt === "news") fetchNews(false); else { wlShow(); } }
+    if (g === "mkt") { if (SUB.mkt === "news") fetchNews(false); else if (SUB.mkt === "ov") loadMarketOverview(false); else { wlShow(); } }
   }
 
   /* ---------- Kèo giao dịch, Volume Profile, Order Flow ---------- */
