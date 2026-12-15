@@ -138,7 +138,7 @@ async function callAI(sig) {
         if (sg.decision !== "PASS") return null;
         const chk = M.priceCheck(sg, t.last, M.prep(M.closed(m5, TF.m5, NOW)), NOW, lcfg); if (chk.status === "EXPIRED") return null;
         if (M.dedupSeen(pst, sg, NOW, lcfg)) return null;
-        M.dedupMark(pst, sg, NOW, lcfg); trk.add(state, sg, NOW, "paper"); if (PTON) { try { pt.link(state, sg.symbol, sg.side, NOW); } catch (e) {} } return sg;
+        M.dedupMark(pst, sg, NOW, lcfg); trk.add(state, sg, NOW, "paper", S.__HASH); if (PTON) { try { pt.link(state, sg.symbol, sg.side, NOW); } catch (e) {} } return sg;
       };
       const pr = await pool(syms, 4, s => paperOne(s)); pr.forEach(r => { if (r && !r.error) { paperNew++; log("Sổ giấy (loose): ghi " + r.symbol + " " + r.side + " hạng " + r.grade); } else if (r && r.error) { bump("PAPER_ERROR"); log("PAPER_ERROR: " + String(r.error && r.error.message || r.error).slice(0, 160)); } });
       M.dedupPrune(pst, NOW); state.psent = pst.sent;
@@ -150,7 +150,7 @@ async function callAI(sig) {
   for (const raw of sel.send) {
     const sig = await callAI(raw), errs = M.schemaCheck(M.toSchema(sig));
     if (errs.length) { log("Bỏ " + sig.symbol + ": schema sai " + errs.join("; ")); continue; }
-    const text = tg.formatAlert(sig), png = drawSignal(sig, sig._m5, { avwap: M.avwapSeries(sig._m5, Math.max(0, sig._m5.findIndex(k => k.t >= (sig.ctx.sweep ? sig.ctx.sweep.t : 0)))) });
+    const text = tg.formatAlert(sig) + "\n\n<code>lõi " + S.__VER + " · " + S.__HASH + "</code>", png = drawSignal(sig, sig._m5, { avwap: M.avwapSeries(sig._m5, Math.max(0, sig._m5.findIndex(k => k.t >= (sig.ctx.sweep ? sig.ctx.sweep.t : 0)))) });
     /* ảnh mới 2 khung (M15 bối cảnh + M5 xác nhận); CHART=0 hoặc vẽ lỗi → dùng ảnh cũ */
     let imgs = []; if (process.env.CHART !== "0") { try { imgs = chart2.drawCharts(sig, { m15: sig._m15, m5: sig._m5 }, { M: M }); } catch (e) { imgs = []; } }
     if (DRY || !token || !chat) {
@@ -162,7 +162,7 @@ async function callAI(sig) {
       if (imgs.length === 2) { await tg.sendPhoto(token, chat, imgs[0].png, ""); await tg.sendPhoto(token, chat, imgs[1].png, text.length <= 1000 ? text : cap); if (text.length > 1000) await tg.sendMessage(token, chat, text); }
       else if (text.length <= 1000) await tg.sendPhoto(token, chat, png, text);
       else { await tg.sendPhoto(token, chat, png, cap); await tg.sendMessage(token, chat, text); }
-      M.dedupMark(state, sig, NOW, cfg); trk.add(state, sig, NOW); sent.push(sig); log("Đã gửi Telegram: " + sig.symbol);
+      M.dedupMark(state, sig, NOW, cfg); trk.add(state, sig, NOW, null, S.__HASH); sent.push(sig); log("Đã gửi Telegram: " + sig.symbol);
       /* Discord (thêm, không bắt buộc): lỗi chỉ ghi log, không ảnh hưởng Telegram */
       if (dc.enabled(process.env.DISCORD_WEBHOOK_URL)) { try { await dc.send(process.env.DISCORD_WEBHOOK_URL, sig, text, imgs.length ? imgs : [{ name: "setup", png: png }]); log("Đã gửi Discord: " + sig.symbol); } catch (e) { log("Gửi Discord lỗi (" + sig.symbol + "): " + e.message); } }
     } catch (e) { log("Gửi Telegram lỗi (" + sig.symbol + "): " + e.message + " — sẽ thử lại lần quét sau"); }

@@ -6,18 +6,18 @@ const MAXDONE = 500;
 const iso = ms => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
 
 /* key: "track" = kèo thật đã gửi Telegram; "paper" = kèo loose chỉ ghi sổ để thử (không gửi) */
-function add(state, sig, now, key) {
+function add(state, sig, now, key, coreHash) {
   key = key || "track"; state[key] = state[key] || { open: [], done: [] };
   const risk = Math.abs(sig.entry_limit - sig.stop_loss); if (!(risk > 0)) return;
   state[key].open.push({ id: sig.symbol + "|" + sig.side + "|" + now, symbol: sig.symbol, side: sig.side, grade: sig.grade, q: sig.quality_score,
-    src: sig.ctx && sig.ctx.sweep ? sig.ctx.sweep.src || null : null, entry: sig.entry_limit, sl: sig.stop_loss, tp1: sig.tp1, rr: sig.rr_tp1, sent: now, expires: Date.parse(sig.expires_at_utc) || now + 3600000, status: "PENDING", fillT: null });
+    src: sig.ctx && sig.ctx.sweep ? sig.ctx.sweep.src || null : null, entry: sig.entry_limit, sl: sig.stop_loss, tp1: sig.tp1, rr: sig.rr_tp1, sent: now, expires: Date.parse(sig.expires_at_utc) || now + 3600000, status: "PENDING", fillT: null, core: coreHash || null });
 }
 
 /* xử lý 1 kèo với các nến M5 ĐÃ ĐÓNG; trả về kết quả nếu đã xong, ngược lại null (đã cập nhật t.status/fillT) */
 function step(t, m5, cfg, now) {
   const B = cfg.bt, d = t.side === "LONG" ? 1 : -1, risk = Math.abs(t.entry - t.sl), ms = 3e5;
   const fee = px => (t.entry * B.makerFee + px * B.takerFee) / risk;
-  const done = (res, px, at, note) => ({ id: t.id, symbol: t.symbol, side: t.side, grade: t.grade, q: t.q, result: res, R: res === "UNFILLED" ? 0 : +((d * (px - t.entry)) / risk - fee(px)).toFixed(2), sent: t.sent, fillT: t.fillT, end: at, note: note || "", src: t.src || null, rr: t.rr, riskPct: risk > 0 && t.entry > 0 ? +(risk / t.entry * 100).toFixed(2) : null });
+  const done = (res, px, at, note) => ({ id: t.id, symbol: t.symbol, side: t.side, grade: t.grade, q: t.q, result: res, R: res === "UNFILLED" ? 0 : +((d * (px - t.entry)) / risk - fee(px)).toFixed(2), sent: t.sent, fillT: t.fillT, end: at, note: note || "", src: t.src || null, rr: t.rr, core: t.core || null, riskPct: risk > 0 && t.entry > 0 ? +(risk / t.entry * 100).toFixed(2) : null });
   let bars = 0;
   for (let i = 0; i < m5.length; i++) {
     const k = m5[i]; if (k.t + ms <= t.sent) continue;

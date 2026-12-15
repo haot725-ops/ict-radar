@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const crypto = require("crypto");
 
 function extract(html, id) {
   const m = new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html);
@@ -11,14 +12,19 @@ function extract(html, id) {
   return m[1];
 }
 
+/* Dấu vân tay lõi: SHA-256 của <script id="core"> + <script id="mtf"> (12 ký tự đầu). Đổi 1 ký tự logic → đổi mã. UI/CSS không ảnh hưởng. */
+function coreHash(core, mtf) { return crypto.createHash("sha256").update(core + "\n\u0000\n" + mtf).digest("hex").slice(0, 12); }
+
 function loadLib(file) {
   const html = fs.readFileSync(file || process.env.INDEX_HTML || path.join(__dirname, "..", "index.html"), "utf8");
   const sandbox = { console, Date, Math, JSON, Intl, Object, Array, String, Number, isFinite, parseInt, parseFloat };
   vm.createContext(sandbox);
-  vm.runInContext(extract(html, "core"), sandbox, { filename: "core" });
-  vm.runInContext(extract(html, "mtf"), sandbox, { filename: "mtf" });
+  const coreSrc = extract(html, "core"), mtfSrc = extract(html, "mtf");
+  vm.runInContext(coreSrc, sandbox, { filename: "core" });
+  vm.runInContext(mtfSrc, sandbox, { filename: "mtf" });
   const m = /var VER = "([^"]+)"/.exec(html);
+  sandbox.__HASH = coreHash(coreSrc, mtfSrc);
   sandbox.__VER = m ? m[1] : "?";
   return sandbox;
 }
-module.exports = { loadLib, extract };
+module.exports = { loadLib, extract, coreHash };
