@@ -1354,6 +1354,32 @@ body[data-tab="mkt"] .top { display: none; }
 .sctfs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
 .sctfs button { flex: 1 1 auto; min-width: 46px; min-height: 36px; padding: 0 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: var(--dim); font-weight: 700; font-size: 13px; }
 .sctfs button.on { background: var(--acc); color: var(--onacc, #000); border-color: transparent; }
+
+/* ví mô phỏng: bảng trượt từ đáy (mở bằng nút ⇄ ở biểu đồ) */
+.dpen.dwal { margin-left: 0; }
+.dock .dpen.dwal i { display: none; }
+.wsh { position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; max-width: 760px; margin: 0 auto; height: 88vh; height: 88dvh; background: var(--card); border-top: 1px solid rgba(var(--accrgb),.35); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; padding: 10px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.5); animation: up .24s ease-out; }
+.wsh[hidden], #wsbg[hidden] { display: none; }
+.wsh-h { display: flex; align-items: center; gap: 6px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); }
+.wsh-t { display: flex; gap: 18px; flex: 1; }
+.wsh-t button { padding: 8px 0 10px; font-size: 15px; font-weight: 700; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.wsh-t button.on { color: var(--fg); border-bottom-color: var(--fg); }
+.wsh-x { width: 34px; height: 34px; color: var(--dim); font-size: 16px; }
+.wsh-sim { display: flex; align-items: center; gap: 7px; margin: 10px 14px 0; font-size: 11px; font-weight: 700; color: var(--dim); }
+.wsh-sim i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.wsh-b { flex: 1; overflow-y: auto; padding: 4px 14px calc(env(safe-area-inset-bottom,0px) + 20px); -webkit-overflow-scrolling: touch; }
+.wsh-b .wallet-balance { padding-top: 8px; }
+.wsh-b .wc { margin-top: 10px; }
+.wsh-b .wsec { margin: 14px 0 6px; font-size: 12px; font-weight: 800; color: var(--dim); letter-spacing: .04em; }
+.wsh-b .wt.wrisk { margin-top: 10px; }
+.wsh-b .wshist { margin-top: 4px; border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px 6px; background: var(--card2); }
+.wsh-b .wshist .wk { grid-template-columns: 1.3fr 1fr .7fr .9fr; }
+.wsh-b .wshist .wk:first-child { border-top: 0; }
+.wsh-b .wshist .wk small { white-space: nowrap; }
+.wsh-b .wshist .wk small { display: block; color: var(--dim); font-size: 10px; font-weight: 600; }
+.wsh-b .wshist .wk > span { font-size: 12px; }
+.wsh-empty { padding: 26px 8px; text-align: center; color: var(--dim); font-size: 13px; line-height: 1.5; }
+@media (min-width: 1000px) { .dock .dpen.dwal { display: grid !important; left: auto; right: 118px; top: auto; bottom: 28px; width: 36px; height: 36px; border-radius: 12px; } }
 </style>
 </head>
 <body>
@@ -1389,6 +1415,7 @@ body[data-tab="mkt"] .top { display: none; }
         <div class="drum dtf" id="dtf" aria-label="Chọn khung giờ"></div>
         <div class="dsp"></div>
         <button class="dpen" id="dpen" aria-label="Công cụ vẽ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg><i></i></button>
+        <button class="dpen dwal" id="dwal" aria-label="Ví mô phỏng: vị thế và lệnh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><i></i></button>
         <div class="dpop" id="dpop" hidden></div>
       </div>
       <div class="sigbar" id="sigbar" hidden><div class="sigrow"><button class="sigchip" id="sigchip" hidden></button><button class="sigtg" id="sigtg" aria-label="Xem chi tiết kèo">▴</button></div><div class="sigev" id="sigev"></div></div>
@@ -1448,6 +1475,8 @@ body[data-tab="mkt"] .top { display: none; }
   <div class="lst" id="pkl"></div>
 </div></div>
 <div id="sheetbg" class="sheetbg" hidden></div>
+<div id="wsbg" class="sheetbg" hidden></div>
+<div id="wsh" class="wsh" hidden role="dialog" aria-label="Ví mô phỏng"><div class="grab"></div><div class="wsh-h"><div class="wsh-t" id="wst"></div><button class="wsh-x" id="wsx" aria-label="Đóng">✕</button></div><div class="wsh-sim"><i></i>Mô phỏng, không phải tiền thật</div><div class="wsh-b" id="wsb2"></div></div>
 <div id="sheet" class="sheet" hidden role="dialog" aria-label="Cài đặt">
   <div class="grab"></div>
   <div class="sthd"><h2>Cài đặt</h2><p>Biểu đồ, giao diện, nguồn dữ liệu và ứng dụng.</p></div>
@@ -3523,7 +3552,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.99";
+  var VER = "2026-12-16.100";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5155,7 +5184,7 @@ var FP = (function () {
     await Promise.all([worker(), worker(), worker()]);
     FW.run = false; FW.last = Date.now(); fwDedupe(); fwSave();
     var nDn = FW.j.filter(function (q) { return q.done; }).length;
-    if (tab === "sig" && !SC.run) { if ($("fwp") && nDn === FW.nDn) fwPanelRefresh(); else renderSig(); }
+    if (tab === "sig" && !SC.run && nDn !== FW.nDn) renderSig(); wsRender();
     FW.nDn = nDn;
     if (FW.again) { FW.again = 0; fwUpdate(true); }
     FW.bl = (FW.bl || 0) + 1; if (FW.j.some(bfN) && FW.bl < 15) setTimeout(function () { FW.last = 0; fwUpdate(true); }, 1500); if (BT.calSrc === "fw") renderCal();
@@ -6222,22 +6251,11 @@ var FP = (function () {
     Array.prototype.forEach.call(el.querySelectorAll("#eqr button"), function (b) { b.addEventListener("click", function () { FWR = b.dataset.r; lsSet("ictEqR", FWR); renderSig(); }); });
   }
   /* cập nhật riêng phần ví, không dựng lại cả danh sách kèo (giữ nguyên thẻ đang mở) */
-  function fwPanelRefresh() { var el = $("fwp"); if (!el) { if (tab === "sig") renderSig(); return; } el.innerHTML = fwPanel(); bindWallet(el); }
+  function fwPanelRefresh() { wsRender(); }
   var FLB = false;
-  function fwLivePatch() {
-    var root = $("sigl"); if (!root || !root.querySelector(".wd")) return;
-    var tmp = document.createElement("div"); tmp.innerHTML = fwPanel();
-    ["wallet-head", "wd"].forEach(function (cls) { });
-    var h0 = root.querySelector(".wallet-head"), h1 = tmp.querySelector(".wallet-head"); if (h0 && h1) syncDom(h0, h1);
-    var b0 = root.querySelector(".wallet-balance"), b1 = tmp.querySelector(".wallet-balance"); if (b0 && b1) syncDom(b0, b1);
-    var t0 = root.querySelector(".wd > .wt"), t1 = tmp.querySelector(".wd > .wt"); if (t0 && t1) syncDom(t0, t1);
-    var o0 = root.querySelector(".wallet-open"), o1 = tmp.querySelector(".wallet-open");
-    if (o0 && o1) {
-      if (!syncDom(o0, o1)) { o0.replaceWith(o1); Array.prototype.forEach.call(o1.querySelectorAll("[data-fwo]"), function (b) { b.addEventListener("click", function () { fwOpen(b.dataset.fwo); }); }); }
-    } else if (!!o0 !== !!o1) renderSig();
-  }
+  function fwLivePatch() { if (WSO && WST === "pos") wsRender(); }
   async function fwLive() {
-    if (FLB || document.hidden || tab !== "sig" || FW.run || SC.run) return;
+    if (FLB || document.hidden || !(WSO || tab === "sig") || FW.run || SC.run) return;
     var op = FW.j.filter(function (q) { return !q.done && q.st !== "lost" && q.p && q.p.length && q.e > 0 && q.atr > 0; });
     if (!op.length) return;
     FLB = true;
@@ -6251,11 +6269,52 @@ var FP = (function () {
         var R = q.atr * q.sl, x = r2(q.dir * (px - q.e) / R), last = q.p[q.p.length - 1];
         if (last[2] !== x) { last[2] = x; if (x > last[0]) last[0] = x; if (x < last[1]) last[1] = x; ch = true; }
       });
-      if (ch && tab === "sig") fwLivePatch();
+      if (ch && (WSO || tab === "sig")) fwLivePatch();
     } catch (e) {}
     FLB = false;
   }
   setInterval(fwLive, 2500);
+
+  /* ===== ví mô phỏng dạng bảng trượt (nút ⇄ ở biểu đồ): Vị thế | Lệnh | Tóm tắt ===== */
+  var WSO = false, WST = lsGet("ictWsT", "pos");
+  if (["pos", "ord", "sum"].indexOf(WST) < 0) WST = "pos";
+  function wsRender() {
+    if (!WSO) return;
+    var body = $("wsb2"), tt = $("wst"); if (!body || !tt) return;
+    var tabs = [["pos", "Vị thế"], ["ord", "Lệnh"], ["sum", "Tóm tắt"]];
+    tt.innerHTML = tabs.map(function (t) { return "<button data-wt=\"" + t[0] + "\" class=\"" + (WST === t[0] ? "on" : "") + "\">" + t[1] + "</button>"; }).join("");
+    Array.prototype.forEach.call(tt.querySelectorAll("[data-wt]"), function (b) { b.addEventListener("click", function () { WST = b.dataset.wt; lsSet("ictWsT", WST); body.scrollTop = 0; wsRender(); }); });
+    var sc = body.scrollTop, tmp = document.createElement("div"); tmp.innerHTML = fwPanel();
+    var q = function (sel) { return tmp.querySelector(sel); }, h = "";
+    if (!q(".wd")) { body.innerHTML = tmp.innerHTML.replace(/<div class="sect">.*?<\/div>/, ""); bindWallet(body); return; }
+    var wb = q(".wallet-balance"), wt = q(".wd > .wt"), op = q(".wallet-open");
+    h += (wb ? wb.outerHTML : "") + (wt ? wt.outerHTML : "");
+    var all = fwView().filter(function (x) { return x.st !== "lost" && x.p && x.p.length; }), W = fwWallet(all, FW.m);
+    var pend = fwView().filter(function (x) { return x.st !== "lost" && !(x.p && x.p.length) && !x.done; });
+    if (WST === "pos") {
+      h += op ? op.outerHTML.replace("chạm để mở chart", "chạm để mở chart") : "<div class=\"wsh-empty\">Không có vị thế đang mở.<br>Bấm \"+ Theo dõi\" ở tab Tín hiệu để kèo chạy trong ví mô phỏng.</div>";
+    } else if (WST === "ord") {
+      var cl = W.rows.filter(function (r) { return isFinite(r.tx); }).sort(function (a, b) { return b.tx - a.tx; }).slice(0, 40), skipN = W.rows.filter(function (r) { return r.skip; }).length;
+      h += "<div class=\"wsec\">Chờ dữ liệu</div>" + (pend.length ? "<section class=\"wc\">" + pend.map(function (x) { return "<button class=\"wk\" data-fwo=\"" + x.id + "\"><span class=\"nm\"><i style=\"background:" + SCOL[x.k] + "\"></i><b>" + splitSym(x.sym).b + "</b><em class=\"" + (x.dir === 1 ? "bull" : "bear") + "\">" + (x.dir === 1 ? "MUA" : "BÁN") + "</em></span><span></span><span>…</span><span>đang tải</span></button>"; }).join("") + "</section>" : "<div class=\"wsh-empty\" style=\"padding:8px\">Không có lệnh chờ khớp.</div>");
+      h += "<div class=\"wsec\">Đã đóng · " + cl.length + " gần nhất" + (skipN ? " · " + skipN + " lệnh ví bỏ" : "") + "</div>";
+      if (!cl.length) h += "<div class=\"wsh-empty\" style=\"padding:8px\">Chưa có lệnh nào đóng.</div>";
+      else h += "<div class=\"wshist\"><div class=\"wk hd\"><span>Mã</span><span>Kết quả</span><span>R</span><span>Lãi/lỗ</span></div>" + cl.map(function (r) {
+        var x = r.q, d = new Date(r.tx), rr = r.r.R, cc = function (v) { return v >= 0 ? "bull" : "bear"; };
+        return "<button class=\"wk\" data-fwo=\"" + x.id + "\"><span class=\"nm\"><i style=\"background:" + SCOL[x.k] + "\"></i><b>" + splitSym(x.sym).b + "</b><em class=\"" + (x.dir === 1 ? "bull" : "bear") + "\">" + (x.dir === 1 ? "MUA" : "BÁN") + "</em></span><span>" + (rr > 0.05 ? "Thắng" : rr < -0.05 ? "Thua" : "Hoà") + "<small>" + d.getDate() + "/" + (d.getMonth() + 1) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + "</small></span><span class=\"" + cc(rr) + "\">" + (rr >= 0 ? "+" : "") + rr.toFixed(2) + "</span><span class=\"" + cc(r.pnl) + "\">" + fm$(r.pnl) + "</span></button>";
+      }).join("") + "</div>";
+    } else {
+      var ds = tmp.querySelectorAll("details.wallet-more");
+      Array.prototype.forEach.call(ds, function (d, i) {
+        var sm = d.querySelector("summary"), t = sm ? sm.textContent : "", inner = d.cloneNode(true); if (inner.querySelector("summary")) inner.querySelector("summary").remove();
+        h += "<div class=\"wsec\">" + t + "</div>" + (i === 0 ? inner.innerHTML.replace("class=\"wt\"", "class=\"wt wrisk\"") : inner.innerHTML);
+      });
+    }
+    body.innerHTML = h; body.scrollTop = sc; bindWallet(body);
+    Array.prototype.forEach.call(body.querySelectorAll("[data-fwo]"), function (b) { b.addEventListener("click", function () { wsClose(); }); });
+  }
+  function wsOpen() { WSO = true; $("wsbg").hidden = false; $("wsh").hidden = false; wsRender(); fwLive(); }
+  function wsClose() { WSO = false; $("wsbg").hidden = true; $("wsh").hidden = true; }
+  (function () { var b = $("dwal"), x = $("wsx"), g = $("wsbg"); if (b) b.addEventListener("click", function (e) { e.stopPropagation(); WSO ? wsClose() : wsOpen(); }); if (x) x.addEventListener("click", wsClose); if (g) g.addEventListener("click", wsClose); document.addEventListener("keydown", function (e) { if (WSO && e.key === "Escape") wsClose(); }); })();
   function fwPanel() {
     var allv = fwView().filter(function (q) { return q.st !== "lost"; }), all = allv.filter(function (q) { return q.p && q.p.length; }), pend = allv.filter(function (q) { return !(q.p && q.p.length) && !q.done; });
     var pendRow = function (q) { return "<button class=\"wk\" data-fwo=\"" + q.id + "\"><span class=\"nm\"><i style=\"background:" + SCOL[q.k] + "\"></i><b>" + splitSym(q.sym).b + "</b>" + mk(q.sym, 1) + "<em class=\"" + (q.dir === 1 ? "bull" : "bear") + "\">" + (q.dir === 1 ? "MUA" : "BÁN") + "</em></span><span class=\"mt\"><span class=\"meter\"></span></span><span>…</span><span>đang tải</span></button>"; };
@@ -6269,7 +6328,7 @@ var FP = (function () {
     h += "<div class=\"wallet-balance\"><div><small>Vốn hiện tại</small><b>$" + W.eq.toFixed(W.eq < 100 ? 2 : 0) + "</b><span>Đã chốt $" + W.bal.toFixed(W.bal < 100 ? 2 : 0) + " · đang chạy " + fm$(W.unreal) + "</span></div><div class=\"wallet-pl\"><small>Lãi/lỗ tổng</small><b class=\"" + cc(pl) + "\">" + fm$(pl) + "</b><span>" + (pl >= 0 ? "+" : "") + (pl / SIM.cap * 100).toFixed(1) + "% vốn</span></div></div>";
     h += "<section class=\"wt\">" + cell("Tiền rảnh", "$" + Math.max(0, W.free).toFixed(0)) + cell("Đang dùng", "$" + W.locked.toFixed(0)) + cell("Hôm nay", fm$(today), cc(today)) + cell("Lệnh mở", W.nOpen + "/" + SIM.max) + "</section>";
     h += "<details class=\"wallet-more\"><summary>Quản lý rủi ro &amp; chỉ số</summary><section class=\"wt\">" + cell("Rủi ro / lệnh", SIM.risk + "%") + cell("Tỷ lệ thắng", n ? hit + "%" : "–", n ? cc(hit - 50) : "") + cell("Kỳ vọng", n ? (ex >= 0 ? "+" : "") + ex.toFixed(2) + "R" : "–", n ? cc(ex) : "") + cell("Sụt tối đa", "-" + (W.dd * 100).toFixed(1) + "%", "bear") + "</section></details>";
-    var cw = Math.max(280, Math.round(((($("sigl") || {}).clientWidth) || 360) - 28));
+    var cw = Math.max(280, Math.round(((($("wsb2") || {}).clientWidth) || 360) - 28));
     var eq = fwEqCard(W, cw), dist = fwDistCard(cw, Rs, ex);
     if (eq || dist) h += "<details class=\"wallet-more wallet-analysis\"><summary>Phân tích vốn &amp; hiệu suất</summary>" + eq + dist + "</details>";
     /* theo chiến lược */
@@ -6307,8 +6366,7 @@ var FP = (function () {
         SC.G = G;
       }
       if (dead.length) h += "<details class=\"alt lowd\"><summary>Đã hết hiệu lực (" + dead.length + " kèo): chạm SL hoặc đạt TP1</summary>" + "<div class=\"sggrid\">" + dead.map(sigCard).join("") + "</div></details>";
-      h += "<div id=\"fwp\">" + fwPanel() + "</div>";
-    } else h += "<div id=\"fwp\">" + fwPanel() + "</div>";
+    }
     el.innerHTML = h; el.style.opacity = SC.run && (fr.length || rc.length) ? ".55" : "1"; bindOpen(el);
     if (SCE && !SC.run) {
       SCE = false; el.classList.remove("enter"); void el.offsetWidth;
@@ -6322,7 +6380,7 @@ var FP = (function () {
     Array.prototype.forEach.call(el.querySelectorAll("#eqr button"), function (b) { b.addEventListener("click", function () { FWR = b.dataset.r; lsSet("ictEqR", FWR); renderSig(); }); });
     var fa = $("fwall"); if (fa) fa.addEventListener("click", function () { var n = 0; ((SC.G && SC.G.pass) || []).forEach(function (o) { if (fwAdd(o, 1)) n++; }); if (n) { fwSave(); fwUpdate(false); } toast(n ? "Đã theo dõi " + n + " mã" : "Các mã này đã được theo dõi"); renderSig(); });
     Array.prototype.forEach.call(el.querySelectorAll("[data-chkb]"), function (b) { b.addEventListener("click", function () { var o = SC_MAP[b.dataset.chkb]; if (o) { if (o.chk && o.chk !== "run") o.chk = null; chkRun(o); } }); });
-    Array.prototype.forEach.call(el.querySelectorAll("[data-fw]"), function (b) { b.addEventListener("click", function () { var o = SC_MAP[b.dataset.fw]; if (!o) return; if (fwAdd(o, 1)) { fwSave(); toast("Đã thêm vào theo dõi và ví"); fwPanelRefresh(); fwUpdate(true); } else if (fwHas(fwId(o))) { var qq = FW.j.filter(function (x) { return x.id === fwId(o); })[0]; if (qq && !qq.done) askOk("Bỏ theo dõi kèo này khỏi nhật ký?", function () { FW.j = FW.j.filter(function (x) { return x !== qq; }); fwSave(); fwPanelRefresh(); toast("Đã bỏ theo dõi"); b.className = "fwb"; b.textContent = "+ Theo dõi"; }); return; } else { toast("Mã này đang có kèo cùng chiến lược chưa kết thúc, không ghi thêm"); return; } b.className = "fwb on"; b.textContent = "✓ Đang theo dõi"; }); });
+    Array.prototype.forEach.call(el.querySelectorAll("[data-fw]"), function (b) { b.addEventListener("click", function () { var o = SC_MAP[b.dataset.fw]; if (!o) return; if (fwAdd(o, 1)) { fwSave(); toast("Đã thêm vào theo dõi. Xem ví ở nút ⇄ trên biểu đồ"); fwPanelRefresh(); fwUpdate(true); } else if (fwHas(fwId(o))) { var qq = FW.j.filter(function (x) { return x.id === fwId(o); })[0]; if (qq && !qq.done) askOk("Bỏ theo dõi kèo này khỏi nhật ký?", function () { FW.j = FW.j.filter(function (x) { return x !== qq; }); fwSave(); fwPanelRefresh(); toast("Đã bỏ theo dõi"); b.className = "fwb"; b.textContent = "+ Theo dõi"; }); return; } else { toast("Mã này đang có kèo cùng chiến lược chưa kết thúc, không ghi thêm"); return; } b.className = "fwb on"; b.textContent = "✓ Đang theo dõi"; }); });
   }
   var SBO = lsGet("ictSigOpen", 0);
   (function () { var t = $("sigtg"), sb = $("sigbar"), vc = $("v-chart"); if (t && sb) t.addEventListener("click", function () { SBO = SBO ? 0 : 1; lsSet("ictSigOpen", SBO); sb.classList.toggle("open", !!SBO); requestAnimationFrame(function () { vc.style.setProperty("--sbh", sb.offsetHeight + "px"); draw(); }); }); })();
