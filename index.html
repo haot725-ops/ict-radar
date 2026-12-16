@@ -1342,7 +1342,7 @@ body[data-tab="mkt"] .top { display: none; }
 #v-chart .ohlc em { font-style: normal; padding: 0; border: 0; background: none; backdrop-filter: none; color: var(--fg); font-weight: 600; }
 #v-chart .ohlc em.bull { color: var(--up, #16c784); } #v-chart .ohlc em.bear { color: var(--down, #ea3943); }
 #v-chart .ohlc em b { margin-right: 3px; font-weight: 500; color: var(--dim); }
-#v-chart .ohlc .lg1 { font-family: var(--sans, inherit); font-size: 12px; font-weight: 700; color: var(--dim); gap: 0 6px; margin-bottom: 1px; }
+#v-chart .ohlc .lgsrc { display: inline-flex; align-items: center; gap: 5px; } #v-chart .ohlc .lg1 { font-family: var(--sans, inherit); font-size: 12px; font-weight: 700; color: var(--dim); gap: 0 6px; margin-bottom: 1px; }
 #v-chart .ohlc .lg1 b:first-of-type { color: var(--fg); font-size: 13px; } #v-chart .ohlc .lg1 b { margin: 0; font-weight: 600; color: var(--dim); }
 #v-chart .ohlc .lg1 b:first-of-type { color: var(--fg); }
 #v-chart .ohlc .av.lgav { width: 17px; height: 17px; font-size: 6px; box-shadow: none; font-style: normal; display: grid; }
@@ -3517,7 +3517,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.96";
+  var VER = "2026-12-16.97";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4247,7 +4247,7 @@ var FP = (function () {
         for (vi = i0; vi <= i1; vi++) {
           var vk = C[vi]; if (!vk || !(vk.v > 0)) continue;
           var vup = (STY.pc && vi > 0 && C[vi - 1]) ? vk.c >= C[vi - 1].c : vk.c >= vk.o, bh = Math.max(1, vk.v / vmx * vh);
-          x.globalAlpha = 0.34; x.fillStyle = vup ? (STY.bu || COL.up) : (STY.bd || COL.down);
+          x.globalAlpha = 0.5; x.fillStyle = vup ? (STY.bu || COL.up) : (STY.bd || COL.down);
           x.fillRect(X(vi) - vbw / 2, ph - bh, vbw, bh);
         }
         x.globalAlpha = 1;
@@ -4354,10 +4354,8 @@ var FP = (function () {
     var k = C[i]; if (!k) return;
     try { var cw0 = $("ohlc").parentNode; if (cw0.classList.contains("peek") !== (hover >= 0)) cw0.classList.toggle("peek", hover >= 0); } catch (e) {}
     var cls = k.c >= k.o ? "bull" : "bear", pv = C[i - 1], chg = pv ? k.c - pv.c : k.c - k.o, chp = pv && pv.c ? chg / pv.c * 100 : (k.o ? chg / k.o * 100 : 0), cc = chg >= 0 ? "bull" : "bear", sp = splitSym(S.sym), fx = isFx(), exch = fx ? "TWELVE DATA" : isBG() ? "BITGET" : "BINANCE";
-    $("ohlc").innerHTML = "<div class=\"lg1\"><i class=\"av lgav\" id=\"lgav\"></i><b>" + (sp.b + sp.q) + "</b><b>· " + exch + " · " + S.tf + "</b><i class=\"lglv" + (hover >= 0 ? "" : " on") + "\"></i></div>"
-      + "<div class=\"lg2\"><em class=\"" + cc + "\"><b>O</b>" + fmtP(k.o) + "</em><em class=\"" + cc + "\"><b>H</b>" + fmtP(k.h) + "</em><em class=\"" + cc + "\"><b>L</b>" + fmtP(k.l) + "</em><em class=\"" + cc + "\"><b>C</b>" + fmtP(k.c) + "</em></div>"
-      + "<div class=\"lg3\"><em class=\"" + cc + "\">" + (chg >= 0 ? "+" : "−") + fmtP(Math.abs(chg)) + " (" + (chg >= 0 ? "+" : "−") + Math.abs(chp).toFixed(2) + "%)</em>" + (k.v > 0 ? "<em><b>Vol</b>" + fmtVol(k.v) + "</em>" : "") + (hover >= 0 ? "<em><b>" + fmtTZ(k.t) + "</b></em>" : "") + "</div>";
-    try { fillIcon($("lgav"), sp.b, fx); } catch (e) {}
+    $("ohlc").innerHTML = "<div class=\"lg2\"><em class=\"" + cc + "\"><b>O</b>" + fmtP(k.o) + "</em><em class=\"" + cc + "\"><b>H</b>" + fmtP(k.h) + "</em><em class=\"" + cc + "\"><b>L</b>" + fmtP(k.l) + "</em><em class=\"" + cc + "\"><b>C</b>" + fmtP(k.c) + "</em></div>"
+      + "<div class=\"lg3\"><em class=\"" + cc + "\">" + (chg >= 0 ? "+" : "−") + fmtP(Math.abs(chg)) + " (" + (chg >= 0 ? "+" : "−") + Math.abs(chp).toFixed(2) + "%)</em>" + (k.v > 0 ? "<em><b>Vol</b>" + fmtVol(k.v) + "</em>" : "") + (hover >= 0 ? "<em><b>" + fmtTZ(k.t) + "</b></em>" : "<em class=\"lgsrc\"><b>" + exch + " · " + S.tf + "</b><i class=\"lglv on\"></i></em>") + "</div>";
   }
   function setAvatar() { fillIcon($("av"), splitSym(S.sym).b, isFx()); }
   function fmtCd(ms) {
