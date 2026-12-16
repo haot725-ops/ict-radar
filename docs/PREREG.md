@@ -130,17 +130,18 @@ Mục đích: bất kỳ cấu hình nào được chọn *sau khi xem kết qu�
 - Với mọi chỉ số kiểu Sharpe/R-trung-bình được báo cáo cho cấu hình chọn lọc, phải kèm bản **giảm giá kiểu Deflated Sharpe**: kỳ vọng cực đại của N_trials thử nghiệm độc lập dưới giả thuyết không có lợi thế được trừ khỏi chỉ số quan sát; nếu phần còn lại không dương thì xem là không có lợi thế. (Chưa đăng ký công thức chi tiết; sẽ chốt trước khi dùng. Nếu không chốt được thì dùng Bonferroni ở trên.)
 - Số này phải được cập nhật (chỉ tăng) mỗi khi có thêm cấu hình mới được chạy trên dữ liệu dev.
 
-### 2. Cửa sổ niêm phong SEAL-1 (dữ liệu chưa từng nhìn)
+### 2. Cửa sổ niêm phong SEAL-1 — **HỦY (đã bị xem), cập nhật 2026-12-16**
 
-(Dùng tên SEAL-1 vì "H1" ở mục "Phân tích nhóm" của bản 1.1 đã chỉ các giả thuyết nhóm.)
+Bản nháp ban đầu đề xuất SEAL-1 = 2024-11-01 → 2025-11-30 UTC (tên SEAL-1 để không trùng "H1" ở mục "Phân tích nhóm" của bản 1.1). Audit chỉ đọc lịch sử GitHub Actions (do Manus thực hiện ngày 2026-12-16) cho thấy **hai lần chạy Backtest `days=730`** đã phủ cửa sổ này: run `47828136795` (2026-12-07, `loose`, preset `clean`) và run `48039019457` (2026-12-08, `loose`, preset `35`). 730 ngày lùi từ 2026-12-07/08 bắt đầu khoảng 2024-12-07, tức trùm khoảng 359/395 ngày của SEAL-1 (chỉ 2024-11-01 → 2024-12-06 nằm ngoài). Log không ghi rõ mốc cắt tín hiệu, nên không thể tách phần tín hiệu nào nằm trong cửa sổ.
 
-- **Cửa sổ:** 2024-11-01 00:00 UTC → 2025-11-30 23:59 UTC. Nằm ngay sau H0 và trước giai đoạn Bitget 12/2025–11/2026 đã phân tích.
-- **Chưa từng nhìn:** theo hiểu biết của người soạn, chưa có lần chạy backtest, biểu đồ hay thống kê nào trên cửa sổ này. **Điều kiện hiệu lực:** chủ repo phải đối chiếu lịch sử workflow/artifact và xác nhận điều đó trước khi niêm phong; nếu phát hiện từng có lần xem/chạy, phải ghi rõ và đổi cửa sổ hoặc hạ nhãn thành "đã xem".
-- **Niêm phong:** không tải, không vẽ, không chạy, không đọc thống kê trên cửa sổ này cho tới khi chủ repo quyết định chạy. Dữ liệu chưa được tải xuống.
-- **Chạy đúng một lần**, với: lõi đóng băng có `coreHash` ghi trong artifact (`software.coreHash`), `profile=loose`, cùng phí/funding/exit/universe/quy tắc D1 16:00 UTC của bản 1.1, `BT_SIGNAL_FROM=2024-11-01` và dữ liệu warm-up từ khoảng 2024-05-01. Cần chuẩn bị riêng artifact Vision (cùng parser đã vá) và manifest/hash từng file *trước* khi chạy.
-- **Đánh giá:** bằng đúng các tiêu chí PASS/FAIL của bản 1.1 (không thêm, không bớt). Dưới 100 fills ⇒ **inconclusive**. Chạy kèm null cluster-aware (5.000 mô phỏng, seed mới `20261216`, khối 7 ngày UTC).
-- **Không được** chỉnh bất cứ gì giữa lúc khóa và lúc chạy, trừ lỗi hạ tầng có ghi chép (như lần 49186683416) và chưa xem kết quả nào. Nếu lõi phải đổi, `coreHash` đổi và phải ghi vào bản prereg tiếp theo trước khi chạy.
-- **Sau khi chạy:** cửa sổ coi như đã dùng; không chạy lại, không dùng để chọn tham số.
+**Kết luận:** SEAL-1 **không còn là dữ liệu chưa xem** và không được dùng làm bằng chứng blind/OOS. Không dùng nó cho RS-1 hay bất kỳ cấu hình nào. Đoạn 2024-11-01 → 2024-12-06 (36 ngày) quá ngắn để có ý nghĩa.
+
+Phạm vi dữ liệu đã bị xem (theo audit và lịch sử): H0 2022-01-01 → 2024-10-31 (Vision); Bitget 2024-12-07 → 2026-12-11 (các run 60/90/365/730 ngày). Dữ liệu **chưa xem duy nhất** là:
+
+- **Tương lai:** paper OOS từ 2026-12-09 00:00 UTC. Đây là bằng chứng sạch duy nhất và là thứ ưu tiên.
+- **Ứng viên SEAL-2 (chưa niêm phong, chỉ để quyết sau):** 2020-01-01 → 2021-06-30 trên Binance Vision. Ưu: trước warm-up của H0 (từ 2021-07-01) nên chưa dùng. Nhược: chế độ thị trường khác (chu kỳ 2020–21), chỉ một phần nhỏ universe 35 mã đã niêm yết (nhiều mã niêm yết sau 2021), nên chỉ là kiểm tra phụ trên nhóm mã nhỏ. Chỉ được chốt khi chủ repo chấp nhận và sau khi Manus/chủ repo xác nhận bằng audit rằng chưa run nào chạm khoảng này (các run đã liệt kê đều bắt đầu từ 2021-07-01 trở đi).
+
+Nếu chọn SEAL-2 thì áp dụng đúng quy tắc cũ: không tải/vẽ/chạy trước khi quyết, chạy một lần, `coreHash` ghi trong artifact, `profile=loose`, tiêu chí bản 1.1, dưới 100 fills ⇒ inconclusive, null cluster-aware seed mới `20261216`.
 
 ### 3. Giả thuyết bộ lọc sức mạnh tương đối RS-1 (đăng ký trước, chưa kiểm)
 
@@ -148,8 +149,8 @@ Nguồn ý tưởng: bài viết của một trader ẩn danh về momentum xuy�
 
 - **Định nghĩa** (tại thời điểm tín hiệu, chỉ dùng nến D1 đã đóng, không nhìn tương lai): `RS = ret7(coin) − mean_{j≠coin}(ret7(j))`, trong đó `ret7` là lợi suất đóng-đóng 7 ngày D1 (ranh giới 16:00 UTC) và trung bình lấy trên các mã còn lại của universe đã niêm yết và đủ dữ liệu tại thời điểm đó.
 - **Luật lọc:** chỉ giữ lệnh LONG khi `RS > 0`; chỉ giữ lệnh SHORT khi `RS < 0`. Lọc **sau** khi bộ tín hiệu sinh lệnh (không đổi logic tín hiệu hay mã băm lõi); tập lệnh bị loại vẫn được ghi.
-- **Chỉ kiểm trên dữ liệu chưa xem**: SEAL-1 và paper OOS. **Không** tính RS-1 trên H0 hay dữ liệu dev, vì các lệnh H0 đã được xem (theo mã, hạng, chiều); tính trên đó là lọc theo hậu kiến thức. Nếu ai đó vẫn tính, kết quả không được dùng làm bằng chứng.
-- **Tiêu chí (một giả thuyết, α = 0,05):** cần ít nhất 30 fills sau lọc; tổng net R sau lọc > 0; net R trung bình/lệnh sau lọc > của tập chưa lọc cùng cửa sổ; và vượt null "bỏ ngẫu nhiên cùng số lệnh" (5.000 lần, seed `20261217`) ở phân vị ≥ 95. Thiếu mẫu ⇒ inconclusive. Chỉ được báo "có bằng chứng" nếu *cả* SEAL-1 lẫn paper OOS không mâu thuẫn; một mình một cửa sổ chỉ là "gợi ý".
+- **Chỉ kiểm trên dữ liệu chưa xem**: paper OOS (và SEAL-2 nếu được chấp nhận; SEAL-1 đã hủy). **Không** tính RS-1 trên H0 hay dữ liệu dev, vì các lệnh H0 đã được xem (theo mã, hạng, chiều); tính trên đó là lọc theo hậu kiến thức. Nếu ai đó vẫn tính, kết quả không được dùng làm bằng chứng.
+- **Tiêu chí (một giả thuyết, α = 0,05):** cần ít nhất 30 fills sau lọc (paper OOS có thể mất vài tháng mới đủ; thiếu thì chờ, không hạ ngưỡng); tổng net R sau lọc > 0; net R trung bình/lệnh sau lọc > của tập chưa lọc cùng cửa sổ; và vượt null "bỏ ngẫu nhiên cùng số lệnh" (5.000 lần, seed `20261217`) ở phân vị ≥ 95. Thiếu mẫu ⇒ inconclusive. Chỉ được báo "có bằng chứng" nếu paper OOS (cửa sổ chưa xem chính) đạt tiêu chí; kết quả SEAL-2 nếu có chỉ là kiểm tra phụ và không thay thế paper OOS.
 - Không thử thêm biến thể (7→5/10/14 ngày, rổ khác, ngưỡng khác) trên dữ liệu đã xem; mỗi biến thể là một lần thử mới tăng N_trials.
 
 ### 4. Chế độ khắt khe (`BT_STRESS=1`) và chỉ số bổ sung
@@ -161,6 +162,6 @@ Nguồn ý tưởng: bài viết của một trader ẩn danh về momentum xuy�
 ### 5. Việc chưa làm (ghi để không bị quên)
 
 - Universe point-in-time gồm cả mã đã delist (survivorship): cần manifest hợp đồng lịch sử; chưa có.
-- Chưa có hash từng file dữ liệu cặp (provenance `unknown_legacy_cache`); phải có trước khi chạy SEAL-1.
+- Chưa có hash từng file dữ liệu cặp (provenance `unknown_legacy_cache`); phải có trước khi chạy bất kỳ cửa sổ niêm phong nào.
 - Chưa chốt công thức Deflated Sharpe; tạm dùng Bonferroni.
 - Trễ khớp lệnh 1 nến (độ trễ thật) không có trong chế độ khắt khe vì nằm trong lõi; nếu muốn phải đăng ký phiên bản lõi mới.
