@@ -103,7 +103,7 @@ function saveNullArtifact(sets, trades, randomTests, status, profile) {
       ref: process.env.GITHUB_REF || null,
       workflow: process.env.GITHUB_WORKFLOW || null,
     },
-    software: { node: process.version, coreVersion: S.__VER },
+    software: { node: process.version, coreVersion: S.__VER, coreHash: S.__HASH },
     config: {
       profile,
       indexFile: process.env.INDEX_HTML || "index.html",
