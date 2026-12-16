@@ -1348,6 +1348,12 @@ body[data-tab="mkt"] .top { display: none; }
 #v-chart .ohlc .av.lgav { width: 17px; height: 17px; font-size: 6px; box-shadow: none; font-style: normal; display: grid; }
 #v-chart .ohlc .lglv { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--dim); flex: none; opacity: .6; } #v-chart .ohlc .lglv.on { background: var(--up, #16c784); border-color: var(--up, #16c784); opacity: 1; box-shadow: 0 0 6px rgba(22,199,132,.6); }
 #v-chart .cwrap .ohlc { text-shadow: 0 0 4px var(--bg), 0 0 6px var(--bg); }
+
+.sctf { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--acc); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: 3px 10px; margin-left: 2px; cursor: pointer; min-height: 26px; }
+.sctf[aria-expanded="true"] { background: var(--acc); color: var(--onacc, #000); }
+.sctfs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.sctfs button { flex: 1 1 auto; min-width: 46px; min-height: 36px; padding: 0 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: var(--dim); font-weight: 700; font-size: 13px; }
+.sctfs button.on { background: var(--acc); color: var(--onacc, #000); border-color: transparent; }
 </style>
 </head>
 <body>
@@ -3517,7 +3523,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.97";
+  var VER = "2026-12-16.98";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5992,7 +5998,8 @@ var FP = (function () {
     var el = $("sigh"); if (!el) return;
     var fr = scF(SC.fresh), rc = scF(SC.recent), missing = SKEY.some(function (k) { return SR.en[k] && SC.when && !SC.kinds[k]; });
     stRestore();
-    var h = "<div class=\"herot\"><div><small>QUÉT TÍN HIỆU · " + S.tf + "</small><b>" + (SC.run ? "<span id=\"sctxt\">Đang quét… " + SC.pct + "%</span>" : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (SC.run ? "…" : "QUÉT") + "</button></div>";
+    var h = "<div class=\"herot\"><div><small>QUÉT TÍN HIỆU · <button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " ▾</button></small><b>" + (SC.run ? "<span id=\"sctxt\">Đang quét… " + SC.pct + "%</span>" : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (SC.run ? "…" : "QUÉT") + "</button></div>";
+    if (SC.tfOpen) h += "<div class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k) { return "<button type=\"button\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "</button>"; }).join("") + "</div>";
     h += "<div class=\"tk-sum\"><span><b>" + fr.length + "</b> kèo mới</span><span><b>" + (fr.length + rc.length) + "</b> trong 24h</span><span><b>" + SC.nsym + "</b> mã</span><span>" + (SC.when ? fmtAge((Date.now() - SC.when) / 6e4) : "chưa quét") + "</span></div>";
     if (SC.run) h += "<div class=\"conf\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
     var nEn = SKEY.filter(function (k) { return SR.en[k]; }).length;
@@ -6006,6 +6013,8 @@ var FP = (function () {
     if (SC.err) h += "<div class=\"sc\">" + SC.err + "</div>";
     el.innerHTML = h;
     var g = $("scgo"); if (g) g.addEventListener("click", startScan);
+    var tb = $("sctf"); if (tb) tb.addEventListener("click", function () { SC.tfOpen = !SC.tfOpen; renderSig(); });
+    Array.prototype.forEach.call(el.querySelectorAll("#sctfs button"), function (b) { b.addEventListener("click", function () { var k = b.dataset.tf; if (SC.run) { toast("Đang quét, chờ quét xong rồi đổi khung"); return; } SC.tfOpen = false; if (k !== S.tf) { S.tf = k; markTf(); saveState(); load(); SC.tf = ""; sigLoad(); } renderSig(); }); });
     var so = $("scopt"); if (so) so.addEventListener("toggle", function () { SC.optOpen = so.open; });
     Array.prototype.forEach.call(el.querySelectorAll("#scn button"), function (b) { b.addEventListener("click", function () { if (SC.run || SCN === +b.dataset.n) return; SCN = +b.dataset.n; lsSet("ictScanN", SCN); renderSig(); toast("Lần quét tới sẽ quét " + SCN + " mã"); }); });
     Array.prototype.forEach.call(el.querySelectorAll("#scsrc button"), function (b) { b.addEventListener("click", function () { if (SC.run || SCS === b.dataset.src) return; SCS = b.dataset.src; lsSet("ictScanSrc", SCS); SC.tf = ""; sigLoad(); renderSig(); sigAutoChk(); }); });
