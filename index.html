@@ -3504,7 +3504,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.94";
+  var VER = "2026-12-16.95";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4506,9 +4506,9 @@ var FP = (function () {
         x.strokeStyle = "#f2f4f8"; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(x0, yE); x.lineTo(x1, yE); x.stroke(); x.setLineDash([]);
         x.font = "bold 10px Inter, system-ui, sans-serif"; x.textAlign = "right";
         var up2 = yT < yE, lbs = [
-          { y: up2 ? yT + 11 : yT - 5, t: "TP " + fmtP(pl.tp) + " (+" + gain.toFixed(2) + "%)", c: "#16c784" },
-          { y: yE - 4, t: "Entry " + fmtP(pl.ent) + (isFinite(pl.rr) && pl.rr > 0 ? " · 1:" + pl.rr.toFixed(1) : ""), c: "#f2f4f8" },
-          { y: up2 ? yS - 5 : yS + 11, t: "SL " + fmtP(pl.sl) + " (−" + loss.toFixed(2) + "%)", c: "#ea3943" }
+          { y: up2 ? yT - 5 : yT + 12, t: "TP " + fmtP(pl.tp) + " (+" + gain.toFixed(2) + "%)", c: "#16c784" },
+          { y: up2 ? yE - 4 : yE + 12, t: "Entry " + fmtP(pl.ent) + (isFinite(pl.rr) && pl.rr > 0 ? " · 1:" + pl.rr.toFixed(1) : ""), c: "#f2f4f8" },
+          { y: up2 ? yS + 12 : yS - 5, t: "SL " + fmtP(pl.sl) + " (−" + loss.toFixed(2) + "%)", c: "#ea3943" }
         ].sort(function (a, b) { return a.y - b.y; }), k2;
         for (k2 = 1; k2 < lbs.length; k2++) if (lbs[k2].y - lbs[k2 - 1].y < 14) lbs[k2].y = lbs[k2 - 1].y + 14; /* tránh nhãn đè nhau */
         lbs.forEach(function (q) { var tw = x.measureText(q.t).width + 8, yy = Math.max(11, Math.min(g2.ph - 4, q.y)); x.fillStyle = "rgba(14,16,22,.82)"; x.fillRect(x1 - 4 - tw + 2, yy - 10, tw, 13); x.fillStyle = q.c; x.fillText(q.t, x1 - 4, yy); });
