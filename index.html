@@ -1401,8 +1401,8 @@ body[data-tab="mkt"] .top { display: none; }
       <div data-sub="ov" class="card" id="mkbr"></div>
       <div data-sub="ov" class="card" id="mkex"></div>
       <button data-sub="mv" class="mksr" id="mksr" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Tìm mã…</button>
-      <div data-sub="mv" class="card trc" id="mvu"></div>
       <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span><button class="wlplus" id="wlplus" type="button" aria-label="Thêm mã vào Watchlist">+</button><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div>
+      <div data-sub="mv" class="card trc" id="mvu"></div>
       <div data-sub="news" class="card" id="nsum"></div><div data-sub="news" class="card" id="nlist"></div>
     </section>
     <section class="view scroll" id="v-keo">
@@ -3523,7 +3523,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.98";
+  var VER = "2026-12-16.99";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -3534,7 +3534,7 @@ var FP = (function () {
   if (ST.lim) $("lim").value = ST.lim;
   if (ST.sw) $("swl").value = ST.sw;
   if (ST.rr) $("rrmin").value = ST.rr;
-  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["ov", "Tổng quan"], ["mv", "Market"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
+  var GR = { keo: [["plan", "Kèo ICT"], ["bias", "Nhận định"], ["vp", "VP/Flow"], ["time", "Thời gian"], ["mtf", "Đa khung"], ["t2", "Tầng 2"]], mkt: [["ov", "Tổng quan"], ["mv", "Coin"], ["news", "Tin tức"]], bt: [["st", "Chiến lược"], ["cal", "Lịch"], ["ict", "ICT"], ["mtb", "Đa khung"]] }, SUB = ST.sub || { keo: "plan", bt: "st", mkt: "mv" }; if (SUB.keo === "jrn") SUB.keo = "plan";
   SUB.mkt = SUB.mkt || "ov"; if (["ov","mv","news"].indexOf(SUB.mkt) < 0) SUB.mkt = "ov"; if (["st", "cal", "ict"].indexOf(SUB.bt) < 0) SUB.bt = ["opt", "cfg", "ind", "run"].indexOf(SUB.bt) >= 0 ? "ict" : "st";
   if (ST.tab === "news") { SUB.mkt = "news"; ST.tab = "mkt"; }
   if (ST.tab === "bias" || ST.tab === "plan" || ST.tab === "time") { SUB.keo = ST.tab; ST.tab = "keo"; }
@@ -6494,7 +6494,7 @@ var FP = (function () {
     h += "<div style=\"margin-top:14px\"><span style=\"font-size:11px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.04em\">Độ rộng (Binance USDT)</span>";
     h += "<div class=\"mkbar\"><i class=\"up\" style=\"width:" + (breadth * 100).toFixed(1) + "%\"></i><i class=\"dn\" style=\"width:" + ((1 - breadth) * 100).toFixed(1) + "%\"></i></div>";
     h += "<div style=\"display:flex;justify-content:space-between;font-size:12px\"><span class=\"bull\">Tăng " + up + "</span><b class=\"" + biasCls + "\">" + bias + " · " + (breadth * 100).toFixed(0) + "% xanh</b><span class=\"bear\">Giảm " + dn + "</span></div></div>";
-    h += "<div class=\"note\" style=\"margin-top:10px\">Top tăng/giảm từng mã xem ở tab <b>Market</b>. Tab này chỉ tổng hợp đa sàn & perp.</div>";
+    h += "<div class=\"note\" style=\"margin-top:10px\">Top tăng/giảm từng mã xem ở tab <b>Coin</b>. Tab này chỉ tổng hợp đa sàn & perp.</div>";
     if (MKO.err.length) h += "<div class=\"note\" style=\"margin-top:6px\">Nguồn lỗi: " + MKO.err.map(function (e) { return e.replace(/</g, "&lt;"); }).join(" · ") + "</div>";
     o.innerHTML = h;
 
