@@ -1335,6 +1335,19 @@ body[data-tab="mkt"] .top { display: none; }
 #sheet > details.sset .thm button, #sheet > details.sset .thm > * { border-radius: 16px; }
 #sheet .go { border-radius: 18px; }
 .sheet { border-radius: 30px 30px 0 0; }
+
+/* khối thông tin nến kiểu TradingView */
+#v-chart .cwrap .ohlc { display: block; gap: 0; font-size: 11px; line-height: 1.55; }
+#v-chart .ohlc div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; }
+#v-chart .ohlc em { font-style: normal; padding: 0; border: 0; background: none; backdrop-filter: none; color: var(--fg); font-weight: 600; }
+#v-chart .ohlc em.bull { color: var(--up, #16c784); } #v-chart .ohlc em.bear { color: var(--down, #ea3943); }
+#v-chart .ohlc em b { margin-right: 3px; font-weight: 500; color: var(--dim); }
+#v-chart .ohlc .lg1 { font-family: var(--sans, inherit); font-size: 12px; font-weight: 700; color: var(--dim); gap: 0 6px; margin-bottom: 1px; }
+#v-chart .ohlc .lg1 b:first-of-type { color: var(--fg); font-size: 13px; } #v-chart .ohlc .lg1 b { margin: 0; font-weight: 600; color: var(--dim); }
+#v-chart .ohlc .lg1 b:first-of-type { color: var(--fg); }
+#v-chart .ohlc .av.lgav { width: 17px; height: 17px; font-size: 6px; box-shadow: none; font-style: normal; display: grid; }
+#v-chart .ohlc .lglv { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--dim); flex: none; opacity: .6; } #v-chart .ohlc .lglv.on { background: var(--up, #16c784); border-color: var(--up, #16c784); opacity: 1; box-shadow: 0 0 6px rgba(22,199,132,.6); }
+#v-chart .cwrap .ohlc { text-shadow: 0 0 4px var(--bg), 0 0 6px var(--bg); }
 </style>
 </head>
 <body>
@@ -3502,9 +3515,9 @@ var FP = (function () {
   var MAINDR = null;
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var LAY = { struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
+  var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-16.95";
+  var VER = "2026-12-16.96";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -3524,7 +3537,7 @@ var FP = (function () {
   if (window.innerWidth < 640) { LAY.vp = 0; LAY.liq = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; } /* điện thoại: mặc định gọn, bật thêm trong Cài đặt */
   if (ST.lay) Object.keys(ST.lay).forEach(function (k) { if (k in LAY) LAY[k] = ST.lay[k]; });
   if (window.innerWidth < 640 && !lsGet("ictChartFocusV2", 0)) { LAY.inv = 0; LAY.vp = 0; LAY.liq = 0; LAY.kz = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; LAY.m90 = 0; lsSet("ictChartFocusV2", 1); saveState(); }
-  var LABELS = { struct: "BOS / CHoCH", ob: "Order Block", fvg: "FVG", inv: "Đảo ngược (Breaker, IFVG)", mdl: "Mô hình (Unicorn, Turtle Soup)", tested: "Hiện cả vùng đã test", plan: "Đường Entry / SL / TP", vp: "Volume Profile (POC, VAH, VAL)", weak: "Hiện cả vùng yếu (★)", liq: "Thanh khoản (EQH/EQL)", pd: "Premium / Discount, OTE", kz: "Killzone", sess: "Phiên Á / Âu", opens: "Open & PDH/PDL", cyc: "Chu kỳ thời gian", m90: "Chu kỳ 90 phút", fp: "Footprint trong nến (tải lệnh khớp, khung ≤30m)" };
+  var LABELS = { vol: "Khối lượng (cột volume ở đáy)", struct: "BOS / CHoCH", ob: "Order Block", fvg: "FVG", inv: "Đảo ngược (Breaker, IFVG)", mdl: "Mô hình (Unicorn, Turtle Soup)", tested: "Hiện cả vùng đã test", plan: "Đường Entry / SL / TP", vp: "Volume Profile (POC, VAH, VAL)", weak: "Hiện cả vùng yếu (★)", liq: "Thanh khoản (EQH/EQL)", pd: "Premium / Discount, OTE", kz: "Killzone", sess: "Phiên Á / Âu", opens: "Open & PDH/PDL", cyc: "Chu kỳ thời gian", m90: "Chu kỳ 90 phút", fp: "Footprint trong nến (tải lệnh khớp, khung ≤30m)" };
   var STABLE_RE = /^(USD.{0,2}|.*USD|EUR.?|AEUR|DAI|BUSD|TRY|PAXG|XAUT|PYUSD|FRAX|GUSD|LUSD|UST)$/, AXD = 2;
   function fmtD(p) { return p.toFixed(AXD); }
   var COL = { up: "#16c784", down: "#ea3943", amber: "#f5b73b", cyan: "#6188ff", violet: "#9b7bff", dim: "#9aa3b5", line: "rgba(255,255,255,.06)", fg: "#f2f4f8" };
@@ -4226,6 +4239,20 @@ var FP = (function () {
       }
       x.restore();
     }
+    if (LAY.vol && !CELLMODE && !BSNM) {
+      var vmx = 0, vi, vh = Math.max(24, ph * 0.17);
+      for (vi = i0; vi <= i1; vi++) if (C[vi] && C[vi].v > vmx) vmx = C[vi].v;
+      if (vmx > 0) {
+        var vbw = Math.max(1, bw * 0.72);
+        for (vi = i0; vi <= i1; vi++) {
+          var vk = C[vi]; if (!vk || !(vk.v > 0)) continue;
+          var vup = (STY.pc && vi > 0 && C[vi - 1]) ? vk.c >= C[vi - 1].c : vk.c >= vk.o, bh = Math.max(1, vk.v / vmx * vh);
+          x.globalAlpha = 0.34; x.fillStyle = vup ? (STY.bu || COL.up) : (STY.bd || COL.down);
+          x.fillRect(X(vi) - vbw / 2, ph - bh, vbw, bh);
+        }
+        x.globalAlpha = 1;
+      }
+    }
     for (i = i0; i <= i1; i++) {
       if (fpD[i]) { var kf = kc(i), upf = kf.c >= kf.o, cf = upf ? (STY.bu || COL.up) : (STY.bd || COL.down), cxf = Math.round(X(i)); x.fillStyle = cf; x.fillRect(cxf, Y(kf.h), 1, Math.max(1, Y(kf.l) - Y(kf.h))); x.fillRect(cxf - 3, Math.min(Y(kf.o), Y(kf.c)), 6, Math.max(1, Math.abs(Y(kf.o) - Y(kf.c)))); continue; }
       var k = kc(i), up = (STY.pc && i > 0 && kc(i - 1)) ? k.c >= kc(i - 1).c : k.c >= k.o, cx = X(i);
@@ -4326,8 +4353,11 @@ var FP = (function () {
     if (CELLMODE) return;
     var k = C[i]; if (!k) return;
     try { var cw0 = $("ohlc").parentNode; if (cw0.classList.contains("peek") !== (hover >= 0)) cw0.classList.toggle("peek", hover >= 0); } catch (e) {}
-    var cls = k.c >= k.o ? "bull" : "bear";
-    $("ohlc").innerHTML = "<span><b>" + fmtTZ(k.t) + (TZL === "ny" ? "" : " giờ máy") + "</b></span><span><b>O</b>" + fmtP(k.o) + "</span><span><b>H</b>" + fmtP(k.h) + "</span><span><b>L</b>" + fmtP(k.l) + "</span><span class=\"" + cls + "\"><b>C</b>" + fmtP(k.c) + "</span>";
+    var cls = k.c >= k.o ? "bull" : "bear", pv = C[i - 1], chg = pv ? k.c - pv.c : k.c - k.o, chp = pv && pv.c ? chg / pv.c * 100 : (k.o ? chg / k.o * 100 : 0), cc = chg >= 0 ? "bull" : "bear", sp = splitSym(S.sym), fx = isFx(), exch = fx ? "TWELVE DATA" : isBG() ? "BITGET" : "BINANCE";
+    $("ohlc").innerHTML = "<div class=\"lg1\"><i class=\"av lgav\" id=\"lgav\"></i><b>" + (sp.b + sp.q) + "</b><b>· " + exch + " · " + S.tf + "</b><i class=\"lglv" + (hover >= 0 ? "" : " on") + "\"></i></div>"
+      + "<div class=\"lg2\"><em class=\"" + cc + "\"><b>O</b>" + fmtP(k.o) + "</em><em class=\"" + cc + "\"><b>H</b>" + fmtP(k.h) + "</em><em class=\"" + cc + "\"><b>L</b>" + fmtP(k.l) + "</em><em class=\"" + cc + "\"><b>C</b>" + fmtP(k.c) + "</em></div>"
+      + "<div class=\"lg3\"><em class=\"" + cc + "\">" + (chg >= 0 ? "+" : "−") + fmtP(Math.abs(chg)) + " (" + (chg >= 0 ? "+" : "−") + Math.abs(chp).toFixed(2) + "%)</em>" + (k.v > 0 ? "<em><b>Vol</b>" + fmtVol(k.v) + "</em>" : "") + (hover >= 0 ? "<em><b>" + fmtTZ(k.t) + "</b></em>" : "") + "</div>";
+    try { fillIcon($("lgav"), sp.b, fx); } catch (e) {}
   }
   function setAvatar() { fillIcon($("av"), splitSym(S.sym).b, isFx()); }
   function fmtCd(ms) {
@@ -4485,7 +4515,7 @@ var FP = (function () {
     var sv = { V: V, D: D, G: G, LAY: LAY, MAINDR: MAINDR, DCV: DCV, CM: CELLMODE, SIGLV: SIGLV, PLK: PLK, snap: snap, hover: hover, hy: hy, busy: busy };
     V = { start: st, bars: bars, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: false, yc: (hi + lo) / 2, yr: rg * 1.12, vel: 0 };
     D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 };
-    LAY = Object.assign({}, LAY, { struct: 0, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 0, plan: 0, vp: 0, kz: 0, sess: 0, cyc: 0, m90: 0, fp: 0, inv: 0 });
+    LAY = Object.assign({}, LAY, { vol: 0, struct: 0, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 0, plan: 0, vp: 0, kz: 0, sess: 0, cyc: 0, m90: 0, fp: 0, inv: 0 });
     BSNM = { ref: pl ? pl.ent : C[n - 1].c, lo: lo - rg * 0.06, hi: hi + rg * 0.06, rg: rg, lv: ["Midnight Open", "PDH", "PDL"] };
     MAINDR = null; DCV = cv; CELLMODE = true; SIGLV = null; PLK = null; snap = true; hover = -1; hy = -1;
     var g2 = null;
@@ -7130,9 +7160,9 @@ var FP = (function () {
   window.addEventListener("resize", function () { setTimeout(dkSync, 60); });
   setTimeout(dkSync, 50);
   (function () {
-    var cw = document.querySelector("#v-chart .cwrap"), bt = $("ohlcT"), on = lsGet("ictOhlcC", 1);
+    var cw = document.querySelector("#v-chart .cwrap"), bt = $("ohlcT"), on = lsGet("ictOhlcC2", 0);
     cw.classList.toggle("ohc", !!on);
-    bt.addEventListener("click", function () { on = on ? 0 : 1; cw.classList.toggle("ohc", !!on); lsSet("ictOhlcC", on); try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} });
+    bt.addEventListener("click", function () { on = on ? 0 : 1; cw.classList.toggle("ohc", !!on); lsSet("ictOhlcC2", on); try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} });
   })();
   /* ===== bảng màu nền + nến (bấm đè trục giá) ===== */
   var STYD = { bu: "#16c784", bd: "#ea3943", eu: "#000000", ed: "#000000", wu: "#16c784", wd: "#ea3943" };
