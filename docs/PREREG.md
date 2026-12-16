@@ -96,3 +96,71 @@ Phải ghi timezone UTC, thời điểm mở nến, nến đóng dùng cho tín 
 Không tinh chỉnh ngưỡng trên bất kỳ giai đoạn đã xem. H1 chỉ được kiểm định trên dữ liệu thực sự unseen hoặc paper prospective; mỗi nhóm phải có ít nhất 15 fills. Nếu thiếu, chỉ mô tả, không kết luận xác nhận hay bác bỏ H1.
 
 Paper log phải lưu cả lệnh không khớp, spread và slippage quan sát được, phí thực trả và funding. Live gate giữ nguyên: ít nhất 50 giao dịch đã đóng, net R dương, win rate không thấp hơn break-even sau chi phí, và net R vẫn dương khi bỏ 2 giao dịch thắng lớn nhất. Các mục tiêu live này không thay thế tiêu chí PASS/FAIL của dev, H0 hay paper OOS.
+
+## Ghi chú sau khi chạy H0 chính thức (thêm ngày 2026-12-15; KHÔNG sửa các phần đã đăng ký ở trên)
+
+Phần này chỉ ghi nhận sự việc đã xảy ra. Tiêu chí, hồ sơ, exit, chi phí và null ở trên giữ nguyên.
+
+- **Lần chạy lỗi hạ tầng:** run `49186683416` (main `4884908`) dừng sau khoảng 13 giây vì workflow đặt `BT_DATA_DIR` vào gốc artifact (có `visiondata/`, `smoke-visiondata/` và hai file manifest), loader đọc manifest như dữ liệu cặp và báo `TypeError ... reading 'length'`. Chưa có tín hiệu, lệnh khớp hay R nào được tạo hoặc xem. Bản sửa chỉ đổi `backtest.yml` (chọn `visiondata-manifest.json`, trỏ `BT_DATA_DIR` vào thư mục `visiondata`), không đổi tham số, code phân tích hay tiêu chí.
+- **H0 chính thức (chạy đúng một lần):** run `49193333542`, main `374fb120e69e474afa9007db66647484ac5c579d`, lõi `2026-12-13.89`, `profile=loose`, `index_file=index.html`, `null_test=1`, `crypto_only=1`, artifact Vision `49010045756`, 32 cặp, tín hiệu từ 2022-01-01. Kết quả: 150 tín hiệu, 45 fills, 14 thắng (31,1%), net +1,41R, bỏ top-2 −7,44R, bỏ top-5 −15,87R. Null cluster-aware (5.000 mô phỏng, seed 20261209, block 7 ngày UTC, meanNullFills 44,19): P(null ≥ thật) = 40,9% cho tổng R và 47,8% cho winrate. Năm mã dương lớn nhất chiếm 88,2% tổng lãi dương theo mã. Theo hạng: A 7 lệnh −7,96R, B 15 lệnh +9,22R, C 23 lệnh +0,15R.
+- **Kết luận theo tiêu chí đã đăng ký:** dưới 100 fills nên **inconclusive**, không PASS/FAIL. Các điều kiện còn lại cũng không đạt (null, dương sau khi bỏ top-2, giới hạn tập trung 60%). Không có căn cứ để tăng độ tin cậy vào hồ sơ `loose`; không đổi hồ sơ, ngưỡng hay exit dựa trên kết quả này.
+- **Dev/holdout:** H0 không có mốc dev/holdout nội bộ được đăng ký. Mốc `2023-10-17` in trong log chỉ là chẩn đoán mặc định của runner (28 fills +1,70R trước mốc, 17 fills −0,29R sau mốc), không dùng làm bằng chứng. Mục "thử cách thoát lệnh khác" trong log báo 0 lệnh và không có giá trị.
+- **Chẩn đoán ngày D1 thiếu (thay cho mục "13 ngày"):** sau khi vá parser (PR #9), artifact `49010045756` chỉ còn **7 ngày D1** thiếu ở `SOL/XRP/NEAR/LTC/XLM/HBAR/TRX` (1212/1219 ngày), tương ứng **5 ngày lịch không có nến 5m trong archive nguồn**: 2022-02-26 đến 2022-02-28 (864 nến 5m, kiểm tra trên SOL) và 2022-04-01 đến 2022-04-02 (576 nến). Đây là khoảng trống của nguồn lưu trữ, không phải lỗi loader; vẫn không kết luận nguyên nhân phía sàn. Các mã niêm yết muộn có ít ngày D1: ENA 213, TAO 204, JUP 274, ONDO 286, RENDER 98, SUI 548, WLD 466, ARB 589, APT 744, INJ 807, FET 654, OP 884.
+- **Provenance:** log ghi nguồn dữ liệu từng cặp là `unknown_legacy_cache`; hash từng file dữ liệu chưa được ghi. Hash của artifact tải về và manifest cần giữ cùng run `49010045756` (5 phần tar.xz đã đối chiếu `SHA256SUMS` khi nhận).
+- Lần chạy strict của Manus (52 fills, −9,64R) vẫn là operational run không chính thức và không được gộp.
+
+## Phiên bản 1.2 — BẢN NHÁP, chỉ là tài liệu (soạn 2026-12-16; chưa chạy gì, chưa được chấp nhận)
+
+Phần này **chỉ bổ sung**; không sửa bất kỳ tiêu chí, hồ sơ, exit, chi phí hay null đã đăng ký ở trên. Chưa có lần chạy nào theo phần này. Người soạn là Claude theo yêu cầu của chủ repo; chủ repo phải review và chấp nhận trước khi có hiệu lực.
+
+### 1. Sổ đếm số lần thử (multiple testing)
+
+Mục đích: bất kỳ cấu hình nào được chọn *sau khi xem kết quả* phải chịu hiệu chỉnh cho số lần đã thử. Chỉ có đúng **một** cấu hình được đăng ký trước là `loose` (lõi `006ac67`).
+
+| Nhóm đã thử trên dữ liệu dev | Số cấu hình | Ghi chú / nguồn kiểm chứng |
+|---|---:|---|
+| Hồ sơ có tên trong `index.exp.html` (`strict`, `loose`, `loose_h4pd`, `strict_h4pd`, `live2_base/fb1/fb2/a/all`, `pdh*`, `either`, `anchor*`) | 21 | đếm bằng `Object.keys(MTF.PROFILES)` trên `index.exp.html` |
+| Lưới nhạy cảm sweep/POI của `BT_GRID` (gốc, sweep 12/24 nến, reclaim 6, sweep sâu 3 ATR, POI 1.0 ATR, gộp) | 8 | danh sách `V` trong `bot/backtest.js` |
+| Cờ thử khác trong `index.exp.html` (pretouch, anchor, fallback sweep, kịch bản A) | đã nằm trong 21 hồ sơ nếu có hồ sơ riêng; phần còn lại **chưa đếm được** | ghi là cận dưới, không đoán |
+| Cửa sổ dữ liệu đã xem: Bitget 60/90/365 ngày (đến 11/2026), H0 Vision 2022-01-01→2024-10-31 | ≥ 4 | H0 là một lần chạy đã dùng |
+
+**N_trials ≥ 29** (cận dưới; hồ sơ trùng giữa hai nhóm có thể làm số thật thấp hơn một ít, nhưng số lần chạy thử các nhóm khác chắc chắn làm nó cao hơn). Quy tắc:
+
+- Một cấu hình *không* phải `loose` chỉ được xem là "có bằng chứng" nếu vượt ngưỡng **Bonferroni α = 0,05 / N_trials** (với N_trials ≥ 29 ⇒ α ≤ 0,0017) trên dữ liệu chưa từng xem, thay vì α = 0,05.
+- Với mọi chỉ số kiểu Sharpe/R-trung-bình được báo cáo cho cấu hình chọn lọc, phải kèm bản **giảm giá kiểu Deflated Sharpe**: kỳ vọng cực đại của N_trials thử nghiệm độc lập dưới giả thuyết không có lợi thế được trừ khỏi chỉ số quan sát; nếu phần còn lại không dương thì xem là không có lợi thế. (Chưa đăng ký công thức chi tiết; sẽ chốt trước khi dùng. Nếu không chốt được thì dùng Bonferroni ở trên.)
+- Số này phải được cập nhật (chỉ tăng) mỗi khi có thêm cấu hình mới được chạy trên dữ liệu dev.
+
+### 2. Cửa sổ niêm phong SEAL-1 (dữ liệu chưa từng nhìn)
+
+(Dùng tên SEAL-1 vì "H1" ở mục "Phân tích nhóm" của bản 1.1 đã chỉ các giả thuyết nhóm.)
+
+- **Cửa sổ:** 2024-11-01 00:00 UTC → 2025-11-30 23:59 UTC. Nằm ngay sau H0 và trước giai đoạn Bitget 12/2025–11/2026 đã phân tích.
+- **Chưa từng nhìn:** theo hiểu biết của người soạn, chưa có lần chạy backtest, biểu đồ hay thống kê nào trên cửa sổ này. **Điều kiện hiệu lực:** chủ repo phải đối chiếu lịch sử workflow/artifact và xác nhận điều đó trước khi niêm phong; nếu phát hiện từng có lần xem/chạy, phải ghi rõ và đổi cửa sổ hoặc hạ nhãn thành "đã xem".
+- **Niêm phong:** không tải, không vẽ, không chạy, không đọc thống kê trên cửa sổ này cho tới khi chủ repo quyết định chạy. Dữ liệu chưa được tải xuống.
+- **Chạy đúng một lần**, với: lõi đóng băng có `coreHash` ghi trong artifact (`software.coreHash`), `profile=loose`, cùng phí/funding/exit/universe/quy tắc D1 16:00 UTC của bản 1.1, `BT_SIGNAL_FROM=2024-11-01` và dữ liệu warm-up từ khoảng 2024-05-01. Cần chuẩn bị riêng artifact Vision (cùng parser đã vá) và manifest/hash từng file *trước* khi chạy.
+- **Đánh giá:** bằng đúng các tiêu chí PASS/FAIL của bản 1.1 (không thêm, không bớt). Dưới 100 fills ⇒ **inconclusive**. Chạy kèm null cluster-aware (5.000 mô phỏng, seed mới `20261216`, khối 7 ngày UTC).
+- **Không được** chỉnh bất cứ gì giữa lúc khóa và lúc chạy, trừ lỗi hạ tầng có ghi chép (như lần 49186683416) và chưa xem kết quả nào. Nếu lõi phải đổi, `coreHash` đổi và phải ghi vào bản prereg tiếp theo trước khi chạy.
+- **Sau khi chạy:** cửa sổ coi như đã dùng; không chạy lại, không dùng để chọn tham số.
+
+### 3. Giả thuyết bộ lọc sức mạnh tương đối RS-1 (đăng ký trước, chưa kiểm)
+
+Nguồn ý tưởng: bài viết của một trader ẩn danh về momentum xuyên-mã; các tuyên bố trong bài **chưa được xác minh**, nên đây chỉ là giả thuyết cần kiểm bằng dữ liệu chưa xem.
+
+- **Định nghĩa** (tại thời điểm tín hiệu, chỉ dùng nến D1 đã đóng, không nhìn tương lai): `RS = ret7(coin) − mean_{j≠coin}(ret7(j))`, trong đó `ret7` là lợi suất đóng-đóng 7 ngày D1 (ranh giới 16:00 UTC) và trung bình lấy trên các mã còn lại của universe đã niêm yết và đủ dữ liệu tại thời điểm đó.
+- **Luật lọc:** chỉ giữ lệnh LONG khi `RS > 0`; chỉ giữ lệnh SHORT khi `RS < 0`. Lọc **sau** khi bộ tín hiệu sinh lệnh (không đổi logic tín hiệu hay mã băm lõi); tập lệnh bị loại vẫn được ghi.
+- **Chỉ kiểm trên dữ liệu chưa xem**: SEAL-1 và paper OOS. **Không** tính RS-1 trên H0 hay dữ liệu dev, vì các lệnh H0 đã được xem (theo mã, hạng, chiều); tính trên đó là lọc theo hậu kiến thức. Nếu ai đó vẫn tính, kết quả không được dùng làm bằng chứng.
+- **Tiêu chí (một giả thuyết, α = 0,05):** cần ít nhất 30 fills sau lọc; tổng net R sau lọc > 0; net R trung bình/lệnh sau lọc > của tập chưa lọc cùng cửa sổ; và vượt null "bỏ ngẫu nhiên cùng số lệnh" (5.000 lần, seed `20261217`) ở phân vị ≥ 95. Thiếu mẫu ⇒ inconclusive. Chỉ được báo "có bằng chứng" nếu *cả* SEAL-1 lẫn paper OOS không mâu thuẫn; một mình một cửa sổ chỉ là "gợi ý".
+- Không thử thêm biến thể (7→5/10/14 ngày, rổ khác, ngưỡng khác) trên dữ liệu đã xem; mỗi biến thể là một lần thử mới tăng N_trials.
+
+### 4. Chế độ khắt khe (`BT_STRESS=1`) và chỉ số bổ sung
+
+- `BT_STRESS=1` (phí ×2, ngưỡng xuyên entry thô hơn khoảng ×10) chỉ chạy **sau** khi lần chạy chính thức của cùng cửa sổ đã xong, và chỉ để mô tả độ nhạy. Quy ước đọc: "chịu được" nếu tổng net R vẫn dương **và** vẫn dương sau khi bỏ 2 lệnh thắng lớn nhất; ngược lại là "mong manh". Kết quả stress không bao giờ nâng một kết luận inconclusive/FAIL thành PASS, và không dùng để chọn tham số. Chưa có lần chạy nào.
+- Các chỉ số bổ sung (R theo tháng UTC, % tháng dương, drawdown tối đa tính bằng R, tương quan R/ngày với lợi suất D1 của BTC) chỉ để đọc. Không phải tiêu chí PASS/FAIL và không được dùng làm lý do đổi tiêu chí.
+- Mọi lần chạy chính thức từ nay phải ghi `software.coreHash`; sổ giấy mới ghi `core` trên từng lệnh để biết lệnh sinh bởi phiên bản logic nào.
+
+### 5. Việc chưa làm (ghi để không bị quên)
+
+- Universe point-in-time gồm cả mã đã delist (survivorship): cần manifest hợp đồng lịch sử; chưa có.
+- Chưa có hash từng file dữ liệu cặp (provenance `unknown_legacy_cache`); phải có trước khi chạy SEAL-1.
+- Chưa chốt công thức Deflated Sharpe; tạm dùng Bonferroni.
+- Trễ khớp lệnh 1 nến (độ trễ thật) không có trong chế độ khắt khe vì nằm trong lõi; nếu muốn phải đăng ký phiên bản lõi mới.
