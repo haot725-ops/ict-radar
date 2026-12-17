@@ -1471,6 +1471,21 @@ body[data-tab="mkt"] .top { display: none; }
 .wltb.add { padding: 8px 13px; font-size: 16px; line-height: 1; }
 .wlta { display: flex; gap: 8px; margin: 2px 0 6px; animation: wsup .25s ease both; } .wlta button { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 12px; font-weight: 700; } .wlta button.dg { color: var(--down); }
 .wlc { animation: wlfade .3s ease both; } @keyframes wlfade { from { opacity: .4; } }
+
+/* Liquid Glass (tùy chọn trong Cài đặt > Giao diện) */
+.liquid-glass-setting{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.liquid-glass-setting label{display:flex;align-items:center;gap:14px;cursor:pointer}
+.liquid-glass-setting label span{display:flex;flex:1;flex-direction:column;gap:4px}
+.liquid-glass-setting b{font-size:12px;color:var(--fg)}
+.liquid-glass-setting small{font-size:10px;line-height:1.4;color:var(--dim)}
+.liquid-glass-setting input{appearance:none;-webkit-appearance:none;width:44px;height:26px;flex:none;border:1px solid var(--line);border-radius:99px;background:rgba(130,145,160,.28);position:relative;cursor:pointer;transition:background .2s,border-color .2s}
+.liquid-glass-setting input:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#e6ecef;box-shadow:0 1px 5px #0006;transition:transform .2s}
+.liquid-glass-setting input:checked{background:var(--cyan);border-color:var(--cyan)}
+.liquid-glass-setting input:checked:before{transform:translateX(18px);background:#fff}
+.liquid-glass-setting input:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+html[data-liquid-glass="on"] .card,html[data-liquid-glass="on"] .sheet,html[data-liquid-glass="on"] .sset,html[data-liquid-glass="on"] .top,html[data-liquid-glass="on"] .tabs{background-color:rgba(24,30,38,.68);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);border-color:rgba(235,242,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 30px rgba(0,0,0,.18)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html[data-liquid-glass="on"] .card,html[data-liquid-glass="on"] .sheet,html[data-liquid-glass="on"] .sset{background-color:var(--card)}}
+
 </style>
 </head>
 <body>
@@ -1587,6 +1602,7 @@ body[data-tab="mkt"] .top { display: none; }
   </div></details>
   <details class="sset"><summary>Giao diện <small>màu sắc, hiệu ứng</small></summary><div class="sb">
     <div class="thm" id="thm"></div>
+    <div class="liquid-glass-setting"><label for="liquidGlassToggle"><span><b>Giao diện Liquid Glass</b><small>Bật bề mặt kính mờ và viền sáng nhẹ trên các thẻ.</small></span><input id="liquidGlassToggle" type="checkbox" role="switch" aria-label="Bật giao diện Liquid Glass"></label></div>
     <div class="f"><label for="dnm">Mật độ nến</label><select id="dnm"><option value="wide">Rộng – nến to, dễ nhìn (~48)</option><option value="mid">Vừa (~80)</option><option value="tv">Chặt như TradingView (~115)</option></select></div>
     <div class="f"><label for="fxm">Hiệu ứng</label><select id="fxm"><option value="0">Đầy đủ (chuyển cảnh mượt)</option><option value="1">Nhẹ (tắt mọi chuyển động)</option></select></div>
   </div></details>
@@ -7786,5 +7802,20 @@ var FP = (function () {
 })();
 </script>
 
+<script>
+(function(){
+  var toggle=document.getElementById("liquidGlassToggle");
+  if(!toggle)return;
+  var enabled=false;
+  try{enabled=localStorage.getItem("ictLiquidGlass")==="on";}catch(e){}
+  toggle.checked=enabled;
+  document.documentElement.setAttribute("data-liquid-glass",enabled?"on":"off");
+  toggle.addEventListener("change",function(){
+    var on=toggle.checked;
+    document.documentElement.setAttribute("data-liquid-glass",on?"on":"off");
+    try{localStorage.setItem("ictLiquidGlass",on?"on":"off");}catch(e){}
+  });
+})();
+</script>
 </body>
 </html>
