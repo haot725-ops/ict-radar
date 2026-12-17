@@ -1399,7 +1399,7 @@ body[data-tab="mkt"] .top { display: none; }
 .wsh-pl { text-align: right; } .wsh-pl b { font-size: 18px; margin-top: 4px; }
 .wsh-grid { margin-top: 8px; }
 .wsh-grid > div { transition: background .2s; }
-.mo-c { position: relative; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--card2); border: 1px solid var(--line); overflow: hidden; animation: wsup .38s cubic-bezier(.2,.9,.25,1) both; }
+.mo-c { position: relative; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--card2); border: 1px solid var(--line); overflow: hidden; }
 .mo-c::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--dim); }
 .mo-c.win::before { background: var(--up); } .mo-c.loss::before { background: var(--down); }
 .mo-c.win { background: linear-gradient(90deg, rgba(22,199,132,.09), transparent 60%), var(--card2); } .mo-c.loss { background: linear-gradient(90deg, rgba(234,57,67,.09), transparent 60%), var(--card2); }
@@ -3605,7 +3605,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-17.101";
+  var VER = "2026-12-17.102";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -6336,7 +6336,7 @@ var FP = (function () {
   /* cập nhật riêng phần ví, không dựng lại cả danh sách kèo (giữ nguyên thẻ đang mở) */
   function fwPanelRefresh() { wsRender(); }
   var FLB = false;
-  function fwLivePatch() { if (WSO && WST === "pos") wsRender(); }
+  function fwLivePatch() { if (WSO && WST === "pos" && !WSDRAG) wsRender(true); }
   async function fwLive() {
     if (FLB || document.hidden || !(WSO || tab === "sig") || FW.run || SC.run) return;
     var op = FW.j.filter(function (q) { return !q.done && q.st !== "lost" && q.p && q.p.length && q.e > 0 && q.atr > 0; });
@@ -6406,7 +6406,7 @@ var FP = (function () {
       }
       var ch = moTick();
       if (tab === "chart" && act.some(function (o) { return o.sym === S.sym; })) draw();
-      if (WSO) { if (ch || WST === "pos") wsRender(); else if (WST === "ord") wsPxUpd(); }
+      if (WSO && !WSDRAG) { if (WST === "pos") wsRender(true); else if (ch) wsRender(); else if (WST === "ord") wsPxUpd(); }
     } catch (e) {}
     MOB = false;
   }
@@ -6478,22 +6478,25 @@ var FP = (function () {
   }
   function wsBindTicket(body) {
     var f = MO.f, rf = function () { var sc = body.scrollTop; wsRender(); body.scrollTop = sc; };
-    Array.prototype.forEach.call(body.querySelectorAll("[data-tkdir]"), function (b) { b.addEventListener("click", function () { f.dir = +b.dataset.tkdir; rf(); }); });
+    var tg = function (sel, key, val) { Array.prototype.forEach.call(body.querySelectorAll(sel), function (z) { z.classList.toggle("on", +z.dataset[key] === val); }); };
+    Array.prototype.forEach.call(body.querySelectorAll("[data-tkdir]"), function (b) { b.addEventListener("click", function () {
+      f.dir = +b.dataset.tkdir; tg("[data-tkdir]", "tkdir", f.dir);
+      var go = $("tkgo"); if (go) { go.className = "tk-go " + (f.dir === 1 ? "lg" : "sh"); go.textContent = (f.dir === 1 ? "Mua / Long " : "Bán / Short ") + splitSym(S.sym).b + (f.ty === "lim" ? " chờ khớp" : " theo giá thị trường"); } wsPxUpd(); }); });
     Array.prototype.forEach.call(body.querySelectorAll("[data-tkty]"), function (b) { b.addEventListener("click", function () { f.ty = b.dataset.tkty; rf(); }); });
-    Array.prototype.forEach.call(body.querySelectorAll("[data-tkn]"), function (b) { b.addEventListener("click", function () { f.n = +b.dataset.tkn; rf(); }); });
-    Array.prototype.forEach.call(body.querySelectorAll("[data-tklev]"), function (b) { b.addEventListener("click", function () { f.lev = +b.dataset.tklev; rf(); }); });
+    Array.prototype.forEach.call(body.querySelectorAll("[data-tkn]"), function (b) { b.addEventListener("click", function () { f.n = +b.dataset.tkn; tg("[data-tkn]", "tkn", f.n); var el = $("tkn"); if (el) el.value = f.n; wsPxUpd(); }); });
+    Array.prototype.forEach.call(body.querySelectorAll("[data-tklev]"), function (b) { b.addEventListener("click", function () { f.lev = +b.dataset.tklev; tg("[data-tklev]", "tklev", f.lev); wsPxUpd(); }); });
     [["tklp", "lp"], ["tkn", "n"], ["tksl", "sl"], ["tktp", "tp"]].forEach(function (k) { var el = $(k[0]); if (el) el.addEventListener("input", function () { f[k[1]] = el.value.replace(",", "."); wsPxUpd(); }); });
     Array.prototype.forEach.call(body.querySelectorAll("[data-tkq]"), function (b) {
       b.addEventListener("click", function () {
         var p = f.ty === "lim" && +f.lp > 0 ? +f.lp : moPx(S.sym); if (!(p > 0)) return toast("Chưa có giá");
         var k = b.dataset.tkq, pct = k === "sl" ? .01 : .02, sg = (k === "sl" ? -1 : 1) * f.dir, v = p * (1 + sg * pct);
-        f[k] = moFmt(v).replace(/,/g, ""); rf();
+        f[k] = moFmt(v).replace(/,/g, ""); var ie = $(k === "sl" ? "tksl" : "tktp"); if (ie) ie.value = f[k]; wsPxUpd();
       });
     });
     var go = $("tkgo"); if (go) go.addEventListener("click", moPlace);
     wsPxUpd();
   }
-  function wsRender() {
+  function wsRender(patch) {
     if (!WSO) return;
     var body = $("wsb2"), tt = $("wst"); if (!body || !tt) return;
     var tabs = [["pos", "Vị thế"], ["ord", "Lệnh"], ["sum", "Tóm tắt"]];
@@ -6538,6 +6541,11 @@ var FP = (function () {
         var mw = mc.filter(function (o) { return o.pnl > 0; }).length, ms = mc.reduce(function (a, o) { return a + o.pnl; }, 0);
         h += "<div class=\"wsec\">Lệnh tay</div><section class=\"wt wrisk\"><div><small>Số lệnh</small><b>" + mc.length + "</b></div><div><small>Tỷ lệ thắng</small><b class=\"" + (mw / mc.length >= .5 ? "bull" : "bear") + "\">" + Math.round(mw / mc.length * 100) + "%</b></div><div><small>Tổng lãi/lỗ</small><b class=\"" + (ms >= 0 ? "bull" : "bear") + "\">" + fm$(ms) + "</b></div><div><small>Trung bình</small><b>" + fm$(ms / mc.length) + "</b></div></section>";
       }
+    }
+    if (patch === true && !WSANIM) {
+      var tb = document.createElement("div"); tb.innerHTML = h;
+      var sig = function (r) { return Array.prototype.map.call(r.querySelectorAll("[data-mog],[data-moc],[data-mox],[data-fwo]"), function (z) { return z.outerHTML.slice(0, 80).replace(/>.*/, ""); }).join("|"); };
+      if (tb.children.length === body.children.length && sig(tb) === sig(body) && syncDom(body, tb)) return;
     }
     body.innerHTML = h; body.scrollTop = sc;
     var ce = body.querySelector(".wsh-eq"); if (ce) { var nv = +ce.dataset.v, ov = WSEQ; WSEQ = nv; if (isFinite(ov) && Math.abs(ov - nv) > .004) { var t0 = performance.now(), df = function (t) { var k = Math.min(1, (t - t0) / 500), e = 1 - Math.pow(1 - k, 3), v = ov + (nv - ov) * e; ce.textContent = "$" + v.toFixed(nv < 100 ? 2 : 0); if (k < 1) requestAnimationFrame(df); }; requestAnimationFrame(df); } }
