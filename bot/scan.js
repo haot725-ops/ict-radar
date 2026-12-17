@@ -138,6 +138,8 @@ async function callAI(sig) {
         if (sg.decision !== "PASS") return null;
         const chk = M.priceCheck(sg, t.last, M.prep(M.closed(m5, TF.m5, NOW)), NOW, lcfg); if (chk.status === "EXPIRED") return null;
         if (M.dedupSeen(pst, sg, NOW, lcfg)) return null;
+        /* một mã + một hướng chỉ có MỘT lệnh giấy đang mở (giống backtest). Khi quét dày, entry xê dịch nhẹ làm khoá dedup đổi bucket nên cùng một kèo bị ghi lặp nhiều lần */
+        if (state.paper && state.paper.open.some(o => o.symbol === sg.symbol && o.side === sg.side)) { bump("PAPER_DUP_OPEN"); return null; }
         M.dedupMark(pst, sg, NOW, lcfg); trk.add(state, sg, NOW, "paper", S.__HASH); if (PTON) { try { pt.link(state, sg.symbol, sg.side, NOW); } catch (e) {} } return sg;
       };
       const pr = await pool(syms, 4, s => paperOne(s)); pr.forEach(r => { if (r && !r.error) { paperNew++; log("Sổ giấy (loose): ghi " + r.symbol + " " + r.side + " hạng " + r.grade); } else if (r && r.error) { bump("PAPER_ERROR"); log("PAPER_ERROR: " + String(r.error && r.error.message || r.error).slice(0, 160)); } });
