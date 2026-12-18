@@ -2246,6 +2246,29 @@ body:not([data-tab="chart"]) .mk-reg-h .tf i.on { color: var(--acc); border-colo
   body:not([data-tab="chart"]) .desk-sec b { font-size: 24px; }
   body:not([data-tab="chart"]) .view.scroll.on > .subbar:first-child { position: sticky; top: 0; z-index: 5; margin: -12px -16px 0 !important; padding: 12px 16px 8px !important; background: var(--bg) !important; box-shadow: 0 -16px 0 var(--bg) !important; }
 }
+
+/* v.117 — thanh dưới kiểu Telegram: viên thuốc nổi, mục đang chọn có nền bo tròn */
+@media (max-width: 820px) {
+  html .tabs.rail {
+    margin: 0 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 6px !important;
+    border-radius: 30px !important;
+    background: var(--card) !important;
+    border: 1px solid var(--line) !important;
+    box-shadow: 0 8px 28px rgba(0,0,0,.45) !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    gap: 4px !important;
+  }
+  html .tabs.rail .tab {
+    min-height: 54px !important; border-radius: 24px !important;
+    gap: 2px !important; position: relative;
+    transition: background .25s ease, color .25s ease;
+  }
+  html .tabs.rail .tab span { font-size: 11px !important; font-weight: 700 !important; }
+  html .tabs.rail .tab.on { background: rgba(var(--accrgb), .16) !important; color: var(--acc) !important; }
+  html .tabs.rail .tab.on span { font-weight: 800 !important; }
+  html .tabs.rail .tab .kdot { top: 6px !important; right: calc(50% - 20px) !important; }
+}
 </style>
 </head>
 <body data-tab="mkt">
@@ -4455,7 +4478,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.116";
+  var VER = "2026-12-18.117";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
