@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0c0a08">
+<meta name="theme-color" content="#0b0907">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -19,8 +19,9 @@
 <style>
 /* Giao diện app hiện đại: nền xanh đen, thẻ bo tròn, thanh tab nổi, chữ số dùng font mono */
 :root {
-  --bg: #0f1115; --card: #1a1d24; --card2: #1a1d24; --line: rgba(255,255,255,.07); --fg: #f2f4f8; --dim: #9aa3b5; --accrgb: 97,136,255; --vrgb: 155,123,255; --onacc: #fff;
-  --up: #16c784; --down: #ea3943; --downt: #ff6b75; --amber: #f5b73b; --cyan: #6188ff; --violet: #9b7bff;
+  /* Màu gốc app · Midnight Champagne */
+  --bg: #0b0907; --card: #15120e; --card2: #1f1a14; --line: rgba(232,201,140,.16); --fg: #faf6ee; --dim: #c4b49a; --accrgb: 232,201,140; --vrgb: 214,190,150; --onacc: #1a1408;
+  --up: #3ecf8e; --down: #f05a64; --downt: #ff7a82; --amber: #e8c98c; --cyan: #e8c98c; --violet: #d6be96; --acc: #e8c98c; --blue: #c9a66a;
   --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --display: "Inter", system-ui, sans-serif;
   --mono: "Inter", system-ui, sans-serif;
@@ -521,7 +522,7 @@ a.nfeat { position: relative; display: block; height: 190px; border-radius: 18px
 .wallet-open { margin-top: 2px; }
 
 /* ===== Giao diện Midnight · vàng sâm panh + biểu đồ nền đen ===== */
-html[data-theme="lux"] { --bg: #0c0a08; --card: #16130f; --card2: #221c16; --line: rgba(243,205,114,.24); --fg: #fffaf0; --dim: #d6c8ae; --acc: #f3cd72; --blue: #c6a15a; --cyan: #f3cd72; --violet: #d9c4a0; --accrgb: 243,205,114; --vrgb: 217,196,160; --onacc: #1c1408; --up: #16c784; --down: #ea3943; --amber: #e6b15a; }
+html[data-theme="lux"] { --bg: #0b0907; --card: #15120e; --card2: #1f1a14; --line: rgba(232,201,140,.18); --fg: #faf6ee; --dim: #c4b49a; --acc: #e8c98c; --blue: #c9a66a; --cyan: #e8c98c; --violet: #d6be96; --accrgb: 232,201,140; --vrgb: 214,190,150; --onacc: #1a1408; --up: #3ecf8e; --down: #f05a64; --amber: #e8c98c; }
 html[data-theme="lux"] body { background: radial-gradient(80% 42% at 100% -8%, rgba(243,205,114,.12), transparent 52%), radial-gradient(60% 36% at 0% 0%, rgba(92,62,28,.22), transparent 48%), #0c0a08 fixed; }
 html[data-theme="lux"] .top { background: linear-gradient(180deg, rgba(22,18,14,.94), rgba(12,10,8,0)); border-bottom-color: rgba(243,205,114,.12); }
 html[data-theme="lux"] .card, html[data-theme="lux"] .sgc { background: linear-gradient(180deg, #1c1813 0%, #14110e 100%); border: 1px solid rgba(243,205,114,.18); box-shadow: 0 18px 40px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,236,200,.07); }
@@ -1553,7 +1554,7 @@ body[data-tab="mkt"] .top { display: none; }
 @media not all and (min-width: 1000px) and (any-pointer: fine) {
 /* ========== Shell v2 + mobile floating dock (merged) ========== */
 html, body {
-  background: #05070b !important;
+  background: var(--bg, #0b0907) !important;
   -webkit-font-smoothing: antialiased;
 }
 #app.shell {
@@ -1566,8 +1567,9 @@ html, body {
   flex-direction: row !important;
   margin: 0 !important;
   background:
-    radial-gradient(70% 50% at 0% 0%, rgba(168,196,255,.08), transparent 50%),
-    #05070b !important;
+    radial-gradient(80% 55% at 10% -5%, rgba(var(--accrgb, 232,201,140), .10), transparent 55%),
+    radial-gradient(60% 40% at 100% 0%, rgba(201,166,106, .06), transparent 50%),
+    var(--bg, #0b0907) !important;
 }
 .maincol {
   flex: 1 1 auto !important;
@@ -1594,11 +1596,11 @@ main.stage, .stage {
   padding: 12px 8px !important;
   gap: 6px !important;
   border-radius: 28px !important;
-  background: rgba(18,20,28,.55) !important;
-  border: 1px solid rgba(255,255,255,.10) !important;
+  background: rgba(20,16,12,.58) !important;
+  border: 1px solid rgba(var(--accrgb, 232,201,140), .14) !important;
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
-  box-shadow: 0 12px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1) !important;
+  box-shadow: 0 12px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08) !important;
   grid-template-columns: none !important;
   z-index: 12;
   contain: layout style;
@@ -1636,9 +1638,9 @@ main.stage, .stage {
 .tabs.rail .tab svg { width: 22px !important; height: 22px !important; stroke: currentColor; fill: none; }
 .tabs.rail .tab span { line-height: 1.1; }
 .tabs.rail .tab.on {
-  color: #fff !important;
-  background: rgba(255,255,255,.12) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important;
+  color: var(--fg, #faf6ee) !important;
+  background: rgba(var(--accrgb, 232,201,140), .14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
 }
 .tabs.rail .tabpill { display: none !important; }
 .tabs.rail .kdot {
@@ -1707,7 +1709,7 @@ body[data-tab="chart"] .ctxbar { display: none; }
     padding: 6px !important;
     gap: 0 !important;
     border-radius: 28px !important;
-    background: rgba(16,18,26,.55) !important;
+    background: rgba(18,14,10,.6) !important;
     overflow: visible !important;
   }
   .tabs.rail::before {
@@ -1717,9 +1719,9 @@ body[data-tab="chart"] .ctxbar { display: none; }
     width: var(--ind-w, 20%);
     transform: translateX(var(--ind-x, 0));
     border-radius: 22px;
-    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 16px rgba(0,0,0,.2);
-    border: 1px solid rgba(255,255,255,.1);
+    background: linear-gradient(180deg, rgba(var(--accrgb, 232,201,140), .22), rgba(var(--accrgb, 232,201,140), .08));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 4px 16px rgba(0,0,0,.25);
+    border: 1px solid rgba(var(--accrgb, 232,201,140), .18);
     transition: transform .28s cubic-bezier(.22,1,.36,1), width .28s cubic-bezier(.22,1,.36,1);
     pointer-events: none; z-index: 0;
   }
@@ -1778,7 +1780,7 @@ html.lite .tabs.rail, html.lite #splash .spl-card {
 #splash {
   position: fixed !important; inset: 0 !important; z-index: 80 !important;
   display: grid !important; place-items: center !important;
-  background: #05070b !important; padding: 24px !important;
+  background: #0b0907 !important; padding: 24px !important;
 }
 #splash.gone {
   display: none !important; opacity: 0 !important;
@@ -1786,7 +1788,7 @@ html.lite .tabs.rail, html.lite #splash .spl-card {
 }
 #splash .spl-bg {
   position: absolute; inset: 0;
-  background: radial-gradient(60% 40% at 50% 30%, rgba(168,196,255,.14), transparent 70%);
+  background: radial-gradient(60% 40% at 50% 30%, rgba(232,201,140,.14), transparent 70%);
 }
 #splash .spl-card {
   position: relative; width: min(100%, 340px);
@@ -1830,7 +1832,7 @@ html.lite .tabs.rail, html.lite #splash .spl-card {
 }
 #splash .spl-bar i {
   display: block; height: 100%; width: 40%;
-  background: linear-gradient(90deg, transparent, #a8c4ff, transparent);
+  background: linear-gradient(90deg, transparent, #e8c98c, transparent);
   animation: splLoad 1s ease-in-out infinite;
 }
 @keyframes splLoad {
@@ -1900,9 +1902,306 @@ body { overscroll-behavior-y: none; }
   body:not([data-tab="chart"]) .top { padding-top: 4px !important; }
   .tabs.rail { margin-left: max(14px, env(safe-area-inset-left, 0px)) !important; margin-right: max(14px, env(safe-area-inset-right, 0px)) !important; }
 }
+
+/* ========== TRADING DESK UI (theo mock workspace) — Chart tách riêng ========== */
+html, body { background: #0b1416 !important; }
+
+body:not([data-tab="chart"]) .maincol {
+  background:
+    radial-gradient(90% 55% at 50% -8%, rgba(232,201,140,.06), transparent 50%),
+    #0b1416 !important;
+}
+
+/* Brand top strip via ctxbar */
+body:not([data-tab="chart"]) .top {
+  padding: 8px 16px 0 !important;
+  gap: 0 !important;
+}
+body:not([data-tab="chart"]) .top .row2,
+body:not([data-tab="chart"]) .top .status { display: none !important; }
+body:not([data-tab="chart"]) .top .row1 {
+  display: none !important; /* ẩn strip giá cũ — desk dùng hero + regime */
+}
+
+/* Header desk */
+body:not([data-tab="chart"]) .ctxbar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 12px 16px 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+body:not([data-tab="chart"]) .desk-brand {
+  display: flex; align-items: center; gap: 10px;
+}
+body:not([data-tab="chart"]) .desk-brand .logo {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid rgba(232,201,140,.35);
+  color: #e8c98c; font-size: 11px; font-weight: 900;
+}
+body:not([data-tab="chart"]) .desk-brand .tx b {
+  display: block; font-size: 12px; font-weight: 800; letter-spacing: .06em;
+}
+body:not([data-tab="chart"]) .desk-brand .tx span {
+  display: block; font-size: 9px; letter-spacing: .14em; color: rgba(255,255,255,.4);
+  text-transform: uppercase;
+}
+body:not([data-tab="chart"]) .desk-brand .sp { flex: 1; }
+body:not([data-tab="chart"]) .desk-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: .04em;
+  color: #e8c98c; border: 1px solid rgba(232,201,140,.35);
+  background: rgba(232,201,140,.08);
+}
+body:not([data-tab="chart"]) .desk-pill i {
+  width: 6px; height: 6px; border-radius: 50%; background: #e8c98c;
+  box-shadow: 0 0 8px #e8c98c;
+}
+
+/* Welcome card */
+body:not([data-tab="chart"]) .desk-hi {
+  padding: 14px 14px;
+  border-radius: 18px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.07);
+  display: flex; align-items: flex-start; gap: 12px;
+}
+body:not([data-tab="chart"]) .desk-hi .copy { flex: 1; min-width: 0; }
+body:not([data-tab="chart"]) .desk-hi .copy small {
+  display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  color: rgba(232,201,140,.75); text-transform: uppercase; margin-bottom: 4px;
+}
+body:not([data-tab="chart"]) .desk-hi .copy b {
+  display: block; font-size: 18px; font-weight: 800; letter-spacing: -.02em;
+  margin-bottom: 4px;
+}
+body:not([data-tab="chart"]) .desk-hi .copy span {
+  display: block; font-size: 12px; color: rgba(255,255,255,.45); line-height: 1.4;
+}
+body:not([data-tab="chart"]) .desk-hi .badge {
+  flex: none; padding: 8px 10px; border-radius: 12px; text-align: center;
+  border: 1px solid rgba(232,201,140,.25); background: rgba(232,201,140,.06);
+  font-size: 9px; font-weight: 800; letter-spacing: .06em; color: #e8c98c;
+  line-height: 1.25; text-transform: uppercase;
+}
+
+/* Section title editorial */
+body:not([data-tab="chart"]) .desk-sec {
+  padding: 6px 2px 0;
+}
+body:not([data-tab="chart"]) .desk-sec small {
+  display: block; font-size: 10px; font-weight: 800; letter-spacing: .1em;
+  color: rgba(232,201,140,.7); text-transform: uppercase; margin-bottom: 4px;
+}
+body:not([data-tab="chart"]) .desk-sec b {
+  display: block; font-size: 26px; font-weight: 800; letter-spacing: -.03em;
+  color: #f3e6c8; line-height: 1.15;
+}
+body:not([data-tab="chart"]) .desk-sec p {
+  margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.42);
+}
+
+/* old ctx bits (nếu còn) */
+body:not([data-tab="chart"]) .ctx-left:empty,
+body:not([data-tab="chart"]) .ctx-kicker { display: none !important; }
+
+/* Subtabs desk style */
+body:not([data-tab="chart"]) .subbar {
+  display: flex !important; gap: 6px !important;
+  margin: 10px 16px 0 !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important;
+  overflow-x: auto !important; scrollbar-width: none !important;
+}
+body:not([data-tab="chart"]) .subbar::-webkit-scrollbar { display: none; }
+body:not([data-tab="chart"]) .subbar button {
+  flex: none !important; min-height: 34px !important;
+  padding: 7px 12px !important; border-radius: 999px !important;
+  font-size: 12px !important; font-weight: 750 !important;
+  color: rgba(255,255,255,.4) !important;
+  background: rgba(255,255,255,.04) !important;
+  border: 1px solid rgba(255,255,255,.06) !important;
+  box-shadow: none !important;
+}
+body:not([data-tab="chart"]) .subbar button.on {
+  color: #e8c98c !important;
+  background: rgba(232,201,140,.1) !important;
+  border-color: rgba(232,201,140,.3) !important;
+}
+
+/* Content stream */
+body:not([data-tab="chart"]) .view.scroll.on {
+  display: flex !important; flex-direction: column !important;
+  gap: 12px !important; padding: 12px 16px 22px !important;
+  margin: 0 !important; background: transparent !important;
+  border: 0 !important; border-radius: 0 !important;
+  overflow-y: auto !important;
+}
+
+body:not([data-tab="chart"]) .view.scroll .card,
+body:not([data-tab="chart"]) .view.scroll .wlcard,
+body:not([data-tab="chart"]) .view.scroll .trc,
+body:not([data-tab="chart"]) .view.scroll .hero,
+body:not([data-tab="chart"]) .view.scroll .sgc,
+body:not([data-tab="chart"]) .view.scroll .tgrp {
+  margin: 0 !important;
+  padding: 14px !important;
+  border-radius: 20px !important;
+  background: rgba(255,255,255,.03) !important;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  box-shadow: none !important;
+}
+body:not([data-tab="chart"]) .view.scroll .card::after,
+body:not([data-tab="chart"]) .view.scroll .trc::after,
+body:not([data-tab="chart"]) .view.scroll .wlcard::after { display: none !important; }
+
+body:not([data-tab="chart"]) .view.scroll .card h2,
+body:not([data-tab="chart"]) .view.scroll .trh b,
+body:not([data-tab="chart"]) .view.scroll .wlh h2 {
+  font-size: 11px !important; font-weight: 800 !important;
+  letter-spacing: .08em !important; text-transform: uppercase !important;
+  color: rgba(255,255,255,.45) !important;
+}
+
+/* Market regime blocks */
+body:not([data-tab="chart"]) .mk-reg-h {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+body:not([data-tab="chart"]) .mk-reg-h .tag {
+  font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(255,255,255,.4);
+}
+body:not([data-tab="chart"]) .mk-reg-h .demo {
+  font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 6px;
+  color: #e8c98c; border: 1px solid rgba(232,201,140,.3); background: rgba(232,201,140,.08);
+}
+body:not([data-tab="chart"]) .mk-reg-h .sp { flex: 1; }
+body:not([data-tab="chart"]) .mk-reg-h .tf {
+  display: flex; gap: 4px;
+}
+body:not([data-tab="chart"]) .mk-reg-h .tf i {
+  font-style: normal; font-size: 10px; font-weight: 800;
+  padding: 4px 8px; border-radius: 8px; color: rgba(255,255,255,.35);
+  border: 1px solid transparent;
+}
+body:not([data-tab="chart"]) .mk-reg-h .tf i.on {
+  color: #e8c98c; border-color: rgba(232,201,140,.25); background: rgba(232,201,140,.08);
+}
+body:not([data-tab="chart"]) .mk-reg-title {
+  font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px;
+}
+body:not([data-tab="chart"]) .mk-reg-sub {
+  font-size: 12px; color: rgba(255,255,255,.42); margin-bottom: 12px;
+}
+body:not([data-tab="chart"]) .mk-pair-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+}
+body:not([data-tab="chart"]) .mk-pair {
+  padding: 12px; border-radius: 14px;
+  background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.05);
+}
+body:not([data-tab="chart"]) .mk-pair small {
+  display: block; font-size: 10px; font-weight: 700; color: rgba(255,255,255,.4); margin-bottom: 4px;
+}
+body:not([data-tab="chart"]) .mk-pair b {
+  font-size: 18px; font-weight: 800; letter-spacing: -.02em;
+}
+body:not([data-tab="chart"]) .mk-pair em {
+  font-style: normal; font-size: 12px; font-weight: 750; margin-left: 6px;
+}
+body:not([data-tab="chart"]) .desk-note {
+  padding: 10px 12px; border-radius: 14px; font-size: 11.5px; line-height: 1.45;
+  color: rgba(255,255,255,.5);
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.06);
+}
+
+body:not([data-tab="chart"]) .mksr {
+  margin: 0 !important; min-height: 46px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255,255,255,.08) !important;
+  background: rgba(255,255,255,.03) !important;
+  color: rgba(255,255,255,.55) !important;
+}
+
+body:not([data-tab="chart"]) .mkstat,
+body:not([data-tab="chart"]) .mkexbox {
+  background: rgba(0,0,0,.16) !important;
+  border: 1px solid rgba(255,255,255,.06) !important;
+  border-radius: 14px !important;
+}
+
+/* Bottom nav — luôn hiện chữ, giống mock */
+@media (max-width: 820px) {
+  .tabs.rail {
+    order: 2 !important;
+    flex-direction: row !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 0 !important;
+    background: rgba(10, 16, 18, .94) !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255,255,255,.06) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    gap: 0 !important;
+  }
+  .tabs.rail::before { display: none !important; }
+  .rail-mark { display: none !important; }
+  .tabs.rail .tab {
+    flex: 1 !important;
+    min-height: 52px !important;
+    border-radius: 12px !important;
+    gap: 3px !important;
+    font-size: 10px !important;
+    font-weight: 750 !important;
+    color: rgba(255,255,255,.35) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .tabs.rail .tab span {
+    display: block !important;
+    max-height: none !important; opacity: 1 !important;
+    font-size: 10px !important; font-weight: 750 !important;
+    text-transform: none !important; letter-spacing: 0 !important;
+  }
+  .tabs.rail .tab.on {
+    color: #e8c98c !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .tabs.rail .tab svg { width: 20px !important; height: 20px !important; }
+  .tabs.rail .tab.on svg { filter: none; color: #e8c98c; }
+}
+
+@media (min-width: 821px) {
+  .tabs.rail {
+    background: rgba(12, 18, 20, .8) !important;
+    border: 1px solid rgba(255,255,255,.07) !important;
+  }
+  .tabs.rail .tab.on {
+    color: #e8c98c !important;
+    background: rgba(232,201,140,.1) !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Chart untouched */
+body[data-tab="chart"] #v-chart .cwrap,
+body[data-tab="chart"] .cwrap { background: #000 !important; }
+body[data-tab="chart"] .ctxbar { display: none !important; }
+body[data-tab="chart"] .top .row1 { display: flex !important; }
 </style>
 </head>
-<body>
+<body data-tab="mkt">
 <div id="app" class="shell">
   <nav class="tabs rail" id="tabs" aria-label="Điều hướng chính">
     <div class="rail-mark" aria-hidden="true">IR</div>
@@ -1913,7 +2212,27 @@ body { overscroll-behavior-y: none; }
     <button class="tab" data-v="bt" data-key="5" title="Backtest (phím 5)"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg><span>Backtest</span></button>
   </nav>
   <div class="maincol">
-    <div class="ctxbar" id="ctxbar"><div class="ctx-left"><span class="ctx-kicker">ICT Radar</span><b id="ctxTitle">Market</b></div><span class="ctx-chip" id="ctxChip">Tổng quan</span></div>
+    <div class="ctxbar" id="ctxbar">
+      <div class="desk-brand">
+        <div class="logo">IR</div>
+        <div class="tx"><b>ICT RADAR</b><span>Trading Desk</span></div>
+        <div class="sp"></div>
+        <div class="desk-pill" id="ctxChip"><i></i><span id="ctxChipTxt">LIVE</span></div>
+      </div>
+      <div class="desk-hi">
+        <div class="copy">
+          <small>ICT Radar · Workspace</small>
+          <b id="ctxGreet">Chào bạn</b>
+          <span id="ctxBlurb">Bắt đầu bằng việc quan sát bối cảnh — không cần vội.</span>
+        </div>
+        <div class="badge" id="ctxBadge">Quan sát<br>xác nhận</div>
+      </div>
+      <div class="desk-sec">
+        <small id="ctxKicker">Market pulse</small>
+        <b id="ctxTitle">Thị trường trong tầm mắt.</b>
+        <p id="ctxDesc">Bức tranh tổng quan đa sàn, được sắp xếp để bạn nắm nhanh nhịp thị trường.</p>
+      </div>
+    </div>
 <header class="top">
     <div class="row1">
       <button class="symblk" id="symBtn" aria-label="Đổi mã"><span class="av" id="av"></span><span class="symtx"><b id="symTxt">BTC/USDT</b><span id="symSub">Binance Spot · đổi mã ▾</span></span></button>
@@ -4113,7 +4432,7 @@ var FP = (function () {
   var STABLE_RE = /^(USD.{0,2}|.*USD|EUR.?|AEUR|DAI|BUSD|TRY|PAXG|XAUT|PYUSD|FRAX|GUSD|LUSD|UST)$/, AXD = 2;
   function fmtD(p) { return p.toFixed(AXD); }
   var COL = { up: "#16c784", down: "#ea3943", amber: "#f5b73b", cyan: "#6188ff", violet: "#9b7bff", dim: "#9aa3b5", line: "rgba(255,255,255,.06)", fg: "#f2f4f8" };
-  var THM = [["lux", "Midnight · vàng sâm panh", "#0c0a08", "#f3cd72", "#d9c4a0", "#d6c8ae", "#fffaf0", "rgba(243,205,114,.24)"], ["hc", "Tương phản cao", "#000000", "#ffe14a", "#7af0ff", "#e4e4e4", "#ffffff", "rgba(255,255,255,.72)"], ["base", "Gốc · xanh than", "#0f1115", "#6188ff", "#9b7bff", "#9aa3b5", "#f2f4f8", "rgba(255,255,255,.06)"], ["gold", "Đen vàng", "#0a0908", "#d4af37", "#e9cf8a", "#a89c82", "#f4ecd8", "rgba(214,178,94,.08)"], ["navy", "Xanh đêm bạc", "#060a13", "#a9bddb", "#c8d4ea", "#8a9bb8", "#e9eff9", "rgba(170,195,230,.08)"], ["cream", "Nâu kem", "#14100c", "#dcb98c", "#ead6b0", "#b5a58d", "#f6ecdb", "rgba(236,214,182,.08)"], ["petrol", "Petrol · đồng", "#0a1214", "#d89a74", "#b9a2ff", "#a3b4ad", "#e9f0e9", "rgba(203,224,214,.13)"], ["indigo", "Midnight Indigo", "#0b0d1a", "#8f97ff", "#c0a0ff", "#a8aecf", "#eceefc", "rgba(170,180,255,.15)"], ["mint", "Graphite · bạc hà", "#0e1110", "#5eead4", "#9fb8ff", "#a1b2aa", "#eaf2ee", "rgba(200,235,220,.13)"], ["obsidian", "Obsidian · hổ phách", "#0b0b0c", "#e8b86d", "#d8b9ff", "#aaa79d", "#f2f0ea", "rgba(255,255,255,.1)"]], TH = lsGet("ictTheme", "lux");
+  var THM = [["lux", "Midnight · vàng sâm panh", "#0b0907", "#e8c98c", "#d6be96", "#c4b49a", "#faf6ee", "rgba(232,201,140,.18)"], ["hc", "Tương phản cao", "#000000", "#ffe14a", "#7af0ff", "#e4e4e4", "#ffffff", "rgba(255,255,255,.72)"], ["base", "Gốc · xanh than", "#0f1115", "#6188ff", "#9b7bff", "#9aa3b5", "#f2f4f8", "rgba(255,255,255,.06)"], ["gold", "Đen vàng", "#0a0908", "#d4af37", "#e9cf8a", "#a89c82", "#f4ecd8", "rgba(214,178,94,.08)"], ["navy", "Xanh đêm bạc", "#060a13", "#a9bddb", "#c8d4ea", "#8a9bb8", "#e9eff9", "rgba(170,195,230,.08)"], ["cream", "Nâu kem", "#14100c", "#dcb98c", "#ead6b0", "#b5a58d", "#f6ecdb", "rgba(236,214,182,.08)"], ["petrol", "Petrol · đồng", "#0a1214", "#d89a74", "#b9a2ff", "#a3b4ad", "#e9f0e9", "rgba(203,224,214,.13)"], ["indigo", "Midnight Indigo", "#0b0d1a", "#8f97ff", "#c0a0ff", "#a8aecf", "#eceefc", "rgba(170,180,255,.15)"], ["mint", "Graphite · bạc hà", "#0e1110", "#5eead4", "#9fb8ff", "#a1b2aa", "#eaf2ee", "rgba(200,235,220,.13)"], ["obsidian", "Obsidian · hổ phách", "#0b0b0c", "#e8b86d", "#d8b9ff", "#aaa79d", "#f2f0ea", "rgba(255,255,255,.1)"]], TH = lsGet("ictTheme", "lux");
   function applyTheme(id) {
     var t = THM.filter(function (x) { return x[0] === id; })[0] || THM[0], de = document.documentElement, mt = document.querySelector("meta[name=theme-color]");
     TH = t[0]; if (TH === "base") de.removeAttribute("data-theme"); else de.setAttribute("data-theme", TH);
@@ -4495,10 +4814,23 @@ var FP = (function () {
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) { b.className = "tab" + (b.dataset.v === v ? " on" : ""); });
     var nav = $("tabs"); if (nav) { nav.setAttribute("data-active", v); var onb = nav.querySelector(".tab.on"); if (onb) { var r = onb.getBoundingClientRect(), nr = nav.getBoundingClientRect(); nav.style.setProperty("--ind-x", (r.left - nr.left) + "px"); nav.style.setProperty("--ind-w", r.width + "px"); } }
     ["chart", "sig", "mkt", "keo", "bt"].forEach(function (k) { var el = $("v-" + k); if (!el) return; el.className = "view" + (k !== "chart" ? " scroll" : "") + (k === v ? " on" : ""); });
-    var titles = { mkt: "Market", chart: "Chart", sig: "Signal", keo: "ICT", bt: "Backtest" };
-    var chips = { mkt: "Đa sàn", chart: "Live", sig: "Scanner", keo: "Structure", bt: "Lab" };
-    var ct = $("ctxTitle"); if (ct) ct.textContent = titles[v] || v;
-    var cc = $("ctxChip"); if (cc) cc.textContent = chips[v] || "";
+    var desk = {
+      mkt: { chip: "LIVE", title: "Thị trường trong tầm mắt.", kicker: "Market pulse", desc: "Bức tranh tổng quan đa sàn, được sắp xếp để bạn nắm nhanh nhịp thị trường.", badge: "Quan sát<br>xác nhận", blurb: "Bắt đầu bằng việc quan sát bối cảnh — không cần vội." },
+      sig: { chip: "SCAN", title: "Tín hiệu đang chảy.", kicker: "Signal desk", desc: "Các setup đáng chú ý được gom lại để bạn duyệt nhanh trước khi vào chart.", badge: "Lọc<br>tín hiệu", blurb: "Chỉ mở lệnh khi bối cảnh và tín hiệu cùng hướng." },
+      keo: { chip: "ICT", title: "Cấu trúc & kế hoạch.", kicker: "ICT workspace", desc: "Bias, POI và kèo theo khung thời gian — đọc chậm, quyết định rõ.", badge: "Cấu trúc<br>kèo", blurb: "Đọc đa khung trước, entry sau." },
+      bt: { chip: "LAB", title: "Kiểm chứng chiến lược.", kicker: "Backtest lab", desc: "Đo lại ý tưởng trên dữ liệu lịch sử trước khi tin vào cảm giác.", badge: "Đo<br>lường", blurb: "Số liệu nói trước cảm xúc." },
+      chart: { chip: "LIVE", title: "Chart", kicker: "Chart", desc: "", badge: "", blurb: "" }
+    };
+    var d = desk[v] || desk.mkt;
+    var ct = $("ctxTitle"); if (ct) ct.textContent = d.title;
+    var ck = $("ctxKicker"); if (ck) ck.textContent = d.kicker;
+    var cd = $("ctxDesc"); if (cd) cd.textContent = d.desc;
+    var cb = $("ctxBadge"); if (cb) cb.innerHTML = d.badge;
+    var cbt = $("ctxChipTxt"); if (cbt) cbt.textContent = d.chip;
+    var cbl = $("ctxBlurb"); if (cbl) cbl.textContent = d.blurb;
+    var hour = new Date().getHours();
+    var greet = hour < 12 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+    var cg = $("ctxGreet"); if (cg) cg.textContent = greet + ".";
     if (GR[v]) applySub(v);
     if (v === "chart") { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} syncSigChip(); requestAnimationFrame(draw); if (isDesk()) { try { sigLoad(); renderBtcCard(); renderSig(); } catch (e) {} } }
     if (v === "mkt") onSub("mkt");
@@ -7385,7 +7717,7 @@ var FP = (function () {
     if (!o || !b || !x) return;
     var bin = MKO.bin, gate = MKO.gate, hl = MKO.hl;
     if (!bin && !gate && !hl) {
-      o.innerHTML = "<h2>Tổng quan thị trường</h2><div class=\"wlempty\">Đang tải Binance · Gate · Hyperliquid…</div>";
+      o.innerHTML = "<div class=\"desk-note\">Đang tải dữ liệu đa sàn (Binance · Gate · Hyperliquid)…</div>";
       b.innerHTML = ""; x.innerHTML = "";
       return;
     }
@@ -7401,7 +7733,9 @@ var FP = (function () {
     var bias = breadth >= 0.62 ? "Rộng · risk-on" : breadth <= 0.38 ? "Hẹp · risk-off" : "Trung tính";
     var biasCls = breadth >= 0.62 ? "bull" : breadth <= 0.38 ? "bear" : "";
     var h = "<div class=\"mkwrap" + cls0 + "\">";
-    h += "<div class=\"wlh\" style=\"margin-bottom:10px\"><h2 style=\"margin:0\">Tổng quan thị trường</h2><button class=\"wled\" id=\"mkref\" type=\"button\">Làm mới</button></div>";
+    h += "<div class=\"mk-reg-h\"><span class=\"tag\">Market regime</span><span class=\"demo\">LIVE</span><span class=\"sp\"></span><span class=\"tf\"><i class=\"on\">24H</i></span><button class=\"wled\" id=\"mkref\" type=\"button\" style=\"margin-left:6px\">Làm mới</button></div>";
+    h += "<div class=\"mk-reg-title " + biasCls + "\">" + bias + "</div>";
+    h += "<div class=\"mk-reg-sub\">Biến động 24h · độ rộng " + (breadth * 100).toFixed(0) + "% xanh · " + up + " tăng / " + dn + " giảm</div>";
     h += "<div class=\"mkhero\">" + mkRing(breadth, (breadth * 100).toFixed(0) + "%", "mã xanh", biasCls)
       + "<div class=\"mkhx\"><small>Trạng thái thị trường</small><b class=\"" + biasCls + "\">" + bias + "</b>"
       + "<span><i class=\"bull\">▲ " + up + "</i> <i class=\"bear\">▼ " + dn + "</i> <i>● " + flat + "</i></span>"
