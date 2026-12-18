@@ -2280,9 +2280,9 @@ html .wlcard .wlx { display: flex !important; align-items: center; justify-conte
 html .wlcard .wlrow.open .wlx, html .wlcard .wlrow.sw .wlx { opacity: 1; pointer-events: auto; }
 html .wlcard .wlrow.open .wlr { transform: translateX(-76px); }
 html .wlcard .wlx:active { filter: brightness(.9); }
-html .wladd-w { display: flex; justify-content: center; padding: 14px 0 6px; }
-html .wladd { width: auto; margin: 0; padding: 10px 26px; border-radius: 999px; border: 1px solid rgba(var(--accrgb), .38); background: rgba(var(--accrgb), .1); color: var(--acc); font-size: 13px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 6px 18px rgba(var(--accrgb), .08), inset 0 1px 0 rgba(255,255,255,.05); transition: transform .15s, background .2s; }
-html .wladd:active { transform: scale(.96); background: rgba(var(--accrgb), .18); }
+html .wladd-w { display: flex; justify-content: center; padding: 10px 0 2px; }
+html .wladd { width: auto; margin: 0; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--dim); font-size: 12px; font-weight: 700; box-shadow: none; transition: transform .15s, color .2s, border-color .2s; }
+html .wladd:active { transform: scale(.96); color: var(--acc); border-color: rgba(var(--accrgb), .4); }
 html .wltb { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .wlm-bg { position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity .2s; }
 .wlm-bg.on { opacity: 1; }
@@ -2294,6 +2294,13 @@ html .wltb { -webkit-touch-callout: none; -webkit-user-select: none; user-select
 .wlm button:active { background: rgba(var(--accrgb), .12); }
 .wlm button.dg { color: var(--downt); }
 .wlm button.cn { text-align: center; color: var(--dim); margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
+.wlm-f { padding: 14px; } .wlm-f .wlm-t { padding: 4px 2px 12px; font-size: 16px; }
+.wlm-in { position: relative; } .wlm-in input { width: 100%; box-sizing: border-box; padding: 14px 44px 14px 16px; border-radius: 16px; background: var(--card2); border: 1px solid var(--line); color: var(--fg); font-size: 16px; font-weight: 700; outline: none; transition: border-color .2s, box-shadow .2s; }
+.wlm-in input:focus { border-color: rgba(var(--accrgb), .6); box-shadow: 0 0 0 3px rgba(var(--accrgb), .15); }
+.wlm-in .clr { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; padding: 0; text-align: center; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--dim); font-size: 16px; line-height: 1; }
+.wlm-in .clr[hidden] { display: none; }
+.wlm-r { display: flex; gap: 10px; margin-top: 14px; } .wlm .wlm-r button { flex: 1; text-align: center; padding: 13px; border-radius: 14px; }
+.wlm .wlm-r .cn { background: var(--card2); color: var(--dim); margin: 0; border-top: 0; } .wlm .wlm-r .ok { background: var(--acc); color: var(--onacc); font-weight: 800; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4503,7 +4510,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.119";
+  var VER = "2026-12-18.120";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -7615,9 +7622,23 @@ var FP = (function () {
   function wlTabs() {
     return "<div class=\"wlt\" id=\"wlt\">" + WLS.lists.map(function (l) { return "<button type=\"button\" class=\"wltb" + (l.id === WLS.cur ? " on" : "") + "\" data-l=\"" + l.id + "\">" + mtEsc(l.name) + "<i>" + l.syms.length + "</i></button>"; }).join("") + "</div>";
   }
-  function wlRename(id) { var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c) return; var n = (prompt("Đổi tên danh sách", c.name) || "").trim().slice(0, 24); if (!n) return; c.name = n; wlSave(); renderWl(); }
+  /* hộp nhập tên trong app (thay cho prompt của trình duyệt) */
+  function wlAsk(title, val, ok, cb) {
+    var old = document.getElementById("wlmenu"); if (old) old.remove();
+    var el = document.createElement("div"); el.id = "wlmenu"; el.className = "wlm-bg";
+    el.innerHTML = "<form class=\"wlm wlm-f\" autocomplete=\"off\"><div class=\"wlm-t\">" + mtEsc(title) + "</div><div class=\"wlm-in\"><input type=\"text\" maxlength=\"24\" enterkeyhint=\"done\" autocapitalize=\"sentences\" spellcheck=\"false\" aria-label=\"" + mtEsc(title) + "\"><button type=\"button\" class=\"clr\" aria-label=\"Xoá chữ\" hidden>×</button></div><div class=\"wlm-r\"><button type=\"button\" class=\"cn\">Huỷ</button><button type=\"submit\" class=\"ok\">" + mtEsc(ok) + "</button></div></form>";
+    document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add("on"); });
+    var f = el.querySelector("form"), inp = el.querySelector("input"), clr = el.querySelector(".clr");
+    inp.value = val || ""; function sync() { clr.hidden = !inp.value; } sync(); inp.addEventListener("input", sync);
+    clr.addEventListener("click", function () { inp.value = ""; sync(); inp.focus(); });
+    function close() { el.classList.remove("on"); setTimeout(function () { el.remove(); }, 200); }
+    el.addEventListener("click", function (e) { if (e.target === el || e.target.closest(".cn")) close(); });
+    f.addEventListener("submit", function (e) { e.preventDefault(); var n = inp.value.trim().slice(0, 24); if (!n) { inp.focus(); return; } close(); cb(n); });
+    setTimeout(function () { try { inp.focus(); inp.select(); } catch (z) {} }, 260);
+  }
+  function wlRename(id) { var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c) return; wlAsk("Đổi tên danh sách", c.name, "Lưu", function (n) { c.name = n; wlSave(); renderWl(); }); }
   function wlDelList(id) { var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c || WLS.lists.length < 2) return; askOk("Xoá danh sách \"" + c.name + "\" (" + c.syms.length + " mã)?", function () { WLS.lists = WLS.lists.filter(function (l) { return l.id !== c.id; }); if (WLS.cur === c.id) wlSelect(WLS.lists[0].id); else { wlSave(); renderWl(); } toast("Đã xoá danh sách"); }); }
-  function wlNewList() { var n = (prompt("Tên danh sách mới", "Danh sách " + (WLS.lists.length + 1)) || "").trim().slice(0, 24); if (!n) return; var id = "w" + Date.now().toString(36); WLS.lists.push({ id: id, name: n, syms: [] }); wlSelect(id); }
+  function wlNewList() { wlAsk("Danh sách mới", "", "Tạo", function (n) { var id = "w" + Date.now().toString(36); WLS.lists.push({ id: id, name: n, syms: [] }); wlSelect(id); }); }
   /* menu bấm giữ tên danh sách: Đổi tên / Xoá / Danh sách mới */
   function wlMenu(id) {
     var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c) return;
