@@ -2272,6 +2272,28 @@ body:not([data-tab="chart"]) .mk-reg-h .tf i.on { color: var(--acc); border-colo
 }
 html body { background: var(--bg) !important; }
 html body:not([data-tab="chart"]) .maincol { background: radial-gradient(90% 55% at 50% -8%, rgba(var(--accrgb), .06), transparent 50%), var(--bg) !important; }
+
+/* v.119 — watchlist gọn: nút "Thêm mã" dạng viên thuốc, vuốt hàng để xoá, bấm giữ tên danh sách để sửa */
+html .wlcard .wlrow { position: relative; overflow: hidden; touch-action: pan-y; }
+html .wlcard .wlr { position: relative; z-index: 1; background: transparent; transition: transform .22s cubic-bezier(.3,.9,.3,1); width: 100%; }
+html .wlcard .wlx { display: flex !important; align-items: center; justify-content: center; position: absolute; top: 6px; bottom: 6px; right: 0; width: 64px; height: auto; border-radius: 16px; background: var(--down); color: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 0; }
+html .wlcard .wlrow.open .wlx, html .wlcard .wlrow.sw .wlx { opacity: 1; pointer-events: auto; }
+html .wlcard .wlrow.open .wlr { transform: translateX(-76px); }
+html .wlcard .wlx:active { filter: brightness(.9); }
+html .wladd-w { display: flex; justify-content: center; padding: 14px 0 6px; }
+html .wladd { width: auto; margin: 0; padding: 10px 26px; border-radius: 999px; border: 1px solid rgba(var(--accrgb), .38); background: rgba(var(--accrgb), .1); color: var(--acc); font-size: 13px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 6px 18px rgba(var(--accrgb), .08), inset 0 1px 0 rgba(255,255,255,.05); transition: transform .15s, background .2s; }
+html .wladd:active { transform: scale(.96); background: rgba(var(--accrgb), .18); }
+html .wltb { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.wlm-bg { position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity .2s; }
+.wlm-bg.on { opacity: 1; }
+.wlm { width: min(440px, 100%); margin: 0 10px calc(12px + env(safe-area-inset-bottom, 0px)); padding: 8px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,.5); transform: translateY(24px); transition: transform .25s cubic-bezier(.3,.9,.3,1); }
+.wlm-bg.on .wlm { transform: none; }
+.wlm-t { padding: 12px 14px 8px; font-size: 15px; font-weight: 800; color: var(--fg); display: flex; align-items: baseline; gap: 8px; }
+.wlm-t small { font-size: 11px; font-weight: 700; color: var(--dim); }
+.wlm button { display: block; width: 100%; text-align: left; padding: 14px; border-radius: 14px; background: none; border: 0; color: var(--fg); font-size: 15px; font-weight: 700; }
+.wlm button:active { background: rgba(var(--accrgb), .12); }
+.wlm button.dg { color: var(--downt); }
+.wlm button.cn { text-align: center; color: var(--dim); margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -2350,7 +2372,7 @@ html body:not([data-tab="chart"]) .maincol { background: radial-gradient(90% 55%
       <div data-sub="ov" class="card" id="mkbr"></div>
       <div data-sub="ov" class="card" id="mkex"></div>
       <button data-sub="mv" class="mksr" id="mksr" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Tìm mã…</button>
-      <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span><button class="wlplus" id="wlplus" type="button" aria-label="Thêm mã vào Watchlist">+</button><button class="wled" id="wled" type="button">Sửa</button></div><div class="wlc" id="wlc"></div></div>
+      <div data-sub="mv" class="card wlcard" id="wlcard"><div class="wlh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/></svg><h2>Watchlist</h2><span class="wlv" id="wlv"></span></div><div class="wlc" id="wlc"></div></div>
       <div data-sub="mv" class="card trc" id="mvu"></div>
       <div data-sub="news" class="card" id="nsum"></div><div data-sub="news" class="card" id="nlist"></div>
     </section>
@@ -4481,7 +4503,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.118";
+  var VER = "2026-12-18.119";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -7591,14 +7613,31 @@ var FP = (function () {
   function wlSave() { lsSet("ictWls", WLS); lsSet("ictWl", WL); }
   function wlSelect(id) { WLS.cur = id; WL = wlList().syms; wlSave(); renderWl(); wlStarSync(); if (WL.some(function (x) { return x.indexOf("FX:") === 0; })) fxQuotesLoad(); }
   function wlTabs() {
-    return "<div class=\"wlt\" id=\"wlt\">" + WLS.lists.map(function (l) { return "<button type=\"button\" class=\"wltb" + (l.id === WLS.cur ? " on" : "") + "\" data-l=\"" + l.id + "\">" + mtEsc(l.name) + "<i>" + l.syms.length + "</i></button>"; }).join("") + "<button type=\"button\" class=\"wltb add\" id=\"wltadd\" aria-label=\"Tạo danh sách mới\">+</button></div>"
-      + (WLEDIT ? "<div class=\"wlta\"><button type=\"button\" id=\"wltren\">Đổi tên</button>" + (WLS.lists.length > 1 ? "<button type=\"button\" class=\"dg\" id=\"wltdel\">Xoá danh sách</button>" : "") + "</div>" : "");
+    return "<div class=\"wlt\" id=\"wlt\">" + WLS.lists.map(function (l) { return "<button type=\"button\" class=\"wltb" + (l.id === WLS.cur ? " on" : "") + "\" data-l=\"" + l.id + "\">" + mtEsc(l.name) + "<i>" + l.syms.length + "</i></button>"; }).join("") + "</div>";
+  }
+  function wlRename(id) { var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c) return; var n = (prompt("Đổi tên danh sách", c.name) || "").trim().slice(0, 24); if (!n) return; c.name = n; wlSave(); renderWl(); }
+  function wlDelList(id) { var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c || WLS.lists.length < 2) return; askOk("Xoá danh sách \"" + c.name + "\" (" + c.syms.length + " mã)?", function () { WLS.lists = WLS.lists.filter(function (l) { return l.id !== c.id; }); if (WLS.cur === c.id) wlSelect(WLS.lists[0].id); else { wlSave(); renderWl(); } toast("Đã xoá danh sách"); }); }
+  function wlNewList() { var n = (prompt("Tên danh sách mới", "Danh sách " + (WLS.lists.length + 1)) || "").trim().slice(0, 24); if (!n) return; var id = "w" + Date.now().toString(36); WLS.lists.push({ id: id, name: n, syms: [] }); wlSelect(id); }
+  /* menu bấm giữ tên danh sách: Đổi tên / Xoá / Danh sách mới */
+  function wlMenu(id) {
+    var c = WLS.lists.filter(function (l) { return l.id === id; })[0]; if (!c) return;
+    var old = document.getElementById("wlmenu"); if (old) old.remove();
+    var el = document.createElement("div"); el.id = "wlmenu"; el.className = "wlm-bg";
+    el.innerHTML = "<div class=\"wlm\" role=\"dialog\"><div class=\"wlm-t\">" + mtEsc(c.name) + "<small>" + c.syms.length + " mã</small></div><button type=\"button\" data-a=\"ren\">Đổi tên</button><button type=\"button\" data-a=\"new\">Danh sách mới</button>" + (WLS.lists.length > 1 ? "<button type=\"button\" class=\"dg\" data-a=\"del\">Xoá danh sách</button>" : "") + "<button type=\"button\" class=\"cn\" data-a=\"x\">Huỷ</button></div>";
+    document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add("on"); });
+    function close() { el.classList.remove("on"); setTimeout(function () { el.remove(); }, 200); }
+    el.addEventListener("click", function (e) { if (e.target === el) { close(); return; } var b = e.target.closest("button[data-a]"); if (!b) return; var a = b.dataset.a; close(); setTimeout(function () { if (a === "ren") wlRename(id); else if (a === "del") wlDelList(id); else if (a === "new") wlNewList(); }, 210); });
   }
   function wlTabsBind(box) {
-    Array.prototype.forEach.call(box.querySelectorAll(".wltb[data-l]"), function (b) { b.addEventListener("click", function () { if (b.dataset.l !== WLS.cur) wlSelect(b.dataset.l); }); });
-    var a = $("wltadd"); if (a) a.addEventListener("click", function () { var n = (prompt("Tên danh sách mới", "Danh sách " + (WLS.lists.length + 1)) || "").trim().slice(0, 24); if (!n) return; var id = "w" + Date.now().toString(36); WLS.lists.push({ id: id, name: n, syms: [] }); wlSelect(id); });
-    var r = $("wltren"); if (r) r.addEventListener("click", function () { var c = wlList(), n = (prompt("Đổi tên danh sách", c.name) || "").trim().slice(0, 24); if (!n) return; c.name = n; wlSave(); renderWl(); });
-    var d = $("wltdel"); if (d) d.addEventListener("click", function () { var c = wlList(); askOk("Xoá danh sách \"" + c.name + "\" (" + c.syms.length + " mã)?", function () { WLS.lists = WLS.lists.filter(function (l) { return l.id !== c.id; }); wlSelect(WLS.lists[0].id); toast("Đã xoá danh sách"); }); });
+    Array.prototype.forEach.call(box.querySelectorAll(".wltb[data-l]"), function (b) {
+      var tm = null, sx = 0, sy = 0;
+      function stop() { if (tm) { clearTimeout(tm); tm = null; } }
+      b.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; stop(); tm = setTimeout(function () { tm = null; b._lp = Date.now(); try { navigator.vibrate && navigator.vibrate(12); } catch (z) {} wlMenu(b.dataset.l); }, 520); });
+      b.addEventListener("pointermove", function (e) { if (tm && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) stop(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { b.addEventListener(n, stop); });
+      b.addEventListener("contextmenu", function (e) { e.preventDefault(); stop(); b._lp = Date.now(); wlMenu(b.dataset.l); });
+      b.addEventListener("click", function () { if (b._lp && Date.now() - b._lp < 700) return; if (b.dataset.l !== WLS.cur) wlSelect(b.dataset.l); });
+    });
     var t = $("wlt"), on = t && t.querySelector(".wltb.on"); if (t && on) t.scrollLeft = Math.max(0, on.offsetLeft - 20);
   }
   function wlQuote(sym) {
@@ -7611,7 +7650,7 @@ var FP = (function () {
     return "<div class=\"wlrow\"><button class=\"wlr\" data-s=\"" + mtEsc(sym) + "\" type=\"button\"><span class=\"s\"><span class=\"av\" data-ic=\"" + mtEsc(sp.b) + "\"" + (fx ? " data-fx=\"1\"" : "") + "></span><span class=\"nm\"><b>" + mtEsc(sp.b) + "</b><small>" + mtEsc(sp.q) + (fx ? "" : (mkOf(sym) === "f" ? " · Perp" : "")) + "</small></span></span>"
       + "<span class=\"p\">" + (q && q.px != null ? fmtP(q.px) : "…") + "</span>"
       + "<span class=\"c " + (q && isFinite(q.ch) ? (up ? "u" : "d") : "") + "\">" + (q && isFinite(q.ch) ? (up ? "+" : "−") + Math.abs(q.ch).toFixed(2) + "%" : "–") + "</span>"
-      + "<span class=\"v\">" + (q && q.v ? "$" + fmtVol(q.v) : "–") + "</span></button>" + (x === undefined ? "" : "<button class=\"wlx\" data-x=\"" + x + "\" type=\"button\" aria-label=\"Bỏ " + mtEsc(sp.b) + " khỏi danh sách\">×</button>") + "</div>";
+      + "<span class=\"v\">" + (q && q.v ? "$" + fmtVol(q.v) : "–") + "</span></button>" + (x === undefined ? "" : "<button class=\"wlx\" data-x=\"" + x + "\" type=\"button\" aria-label=\"Bỏ " + mtEsc(sp.b) + " khỏi danh sách\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/></svg></button>") + "</div>";
   }
   /* hàng Watchlist kiểu TradingView: logo, tên + cặp, mini chart 24h, giá và ô % */
   var WSPK = {};
@@ -7642,7 +7681,7 @@ var FP = (function () {
     var fx = sym.indexOf("FX:") === 0, sp = splitSym(sym), has = q && isFinite(q.ch), up = has && q.ch >= 0;
     return "<div class=\"wlrow\"><button class=\"wlr\" data-s=\"" + mtEsc(sym) + "\" type=\"button\"><span class=\"s\"><span class=\"av\" data-ic=\"" + mtEsc(sp.b) + "\"" + (fx ? " data-fx=\"1\"" : "") + "></span><span class=\"nm\"><b>" + mtEsc(sp.b) + "</b><small>" + mtEsc(sp.b) + " / " + mtEsc(sp.q) + (fx ? "" : (mkOf(sym) === "f" ? " · Perp" : "")) + "</small></span></span>"
       + "<span class=\"sp\" data-sp=\"" + mtEsc(sym) + "\" data-up=\"" + (up ? 1 : 0) + "\"></span>"
-      + "<span class=\"pc\"><span class=\"p\">" + (q && q.px != null ? fmtP(q.px) : "…") + "</span><span class=\"c " + (has ? (up ? "u" : "d") : "") + "\">" + (has ? (up ? "▲ " : "▼ ") + Math.abs(q.ch).toFixed(2) + "%" : "–") + "</span></span></button>" + (x === undefined ? "" : "<button class=\"wlx\" data-x=\"" + x + "\" type=\"button\" aria-label=\"Bỏ " + mtEsc(sp.b) + " khỏi danh sách\">×</button>") + "</div>";
+      + "<span class=\"pc\"><span class=\"p\">" + (q && q.px != null ? fmtP(q.px) : "…") + "</span><span class=\"c " + (has ? (up ? "u" : "d") : "") + "\">" + (has ? (up ? "▲ " : "▼ ") + Math.abs(q.ch).toFixed(2) + "%" : "–") + "</span></span></button>" + (x === undefined ? "" : "<button class=\"wlx\" data-x=\"" + x + "\" type=\"button\" aria-label=\"Bỏ " + mtEsc(sp.b) + " khỏi danh sách\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/></svg></button>") + "</div>";
   }
   function wlOpen(box) {
     Array.prototype.forEach.call(box.querySelectorAll("[data-ic]"), function (a) { fillIcon(a, a.dataset.ic, !!a.dataset.fx); });
@@ -7654,12 +7693,38 @@ var FP = (function () {
     var h = wlTabs();
     if (!WL.length) h += "<div class=\"wlempty\">Chưa có mã nào. Bấm “Thêm mã” để thêm vào danh sách theo dõi.</div>";
     WL.forEach(function (sym, i) { h += wlRow2(sym, wlQuote(sym), i); });
-    h += "<button class=\"wladd\" id=\"wladd\" type=\"button\">+ Thêm mã</button>";
-    box.innerHTML = h; box.className = "wlc" + (WLEDIT ? " edit" : "");
+    h += "<div class=\"wladd-w\"><button class=\"wladd\" id=\"wladd\" type=\"button\">Thêm mã</button></div>";
+    box.innerHTML = h; box.className = "wlc";
     wlOpen(box); wlSpark(box); wlTabsBind(box);
-    Array.prototype.forEach.call(box.querySelectorAll(".wlx"), function (b) { b.addEventListener("click", function () { WL.splice(+b.dataset.x, 1); wlSave(); renderWl(); }); });
+    Array.prototype.forEach.call(box.querySelectorAll(".wlx"), function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); var i = +b.dataset.x, nm = dispSym(WL[i] || ""); WL.splice(i, 1); wlSave(); renderWl(); toast("Đã xoá " + nm); }); });
+    wlSwipeBind(box);
     $("wladd").addEventListener("click", wlAddPick); wlStarSync();
-    var ed = $("wled"); if (ed) { ed.textContent = WLEDIT ? "Xong" : "Sửa"; ed.className = "wled" + (WLEDIT ? " on" : ""); }
+  }
+  /* vuốt ngang hàng mã để hiện thùng rác */
+  var WLSW_G = false;
+  function wlSwipeBind(box) {
+    var W = 76;
+    if (!WLSW_G) { WLSW_G = true; document.addEventListener("pointerdown", function (e) { Array.prototype.forEach.call(document.querySelectorAll(".wlrow.open"), function (r) { if (!r.contains(e.target)) r.classList.remove("open"); }); }, true); }
+    Array.prototype.forEach.call(box.querySelectorAll(".wlrow"), function (row) {
+      var btn = row.querySelector(".wlr"); if (!btn) return;
+      var sx = 0, sy = 0, dx = 0, drag = false, lock = 0, base = 0;
+      row.addEventListener("pointerdown", function (e) { if (e.target.closest(".wlx")) return; sx = e.clientX; sy = e.clientY; dx = 0; lock = 0; base = row.classList.contains("open") ? -W : 0; drag = true; });
+      row.addEventListener("pointermove", function (e) {
+        if (!drag) return; var mx = e.clientX - sx, my = e.clientY - sy;
+        if (!lock) { if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) { lock = 1; row.classList.add("sw"); btn.style.transition = "none"; } else if (Math.abs(my) > 8) { lock = 2; drag = false; return; } }
+        if (lock === 1) { dx = Math.max(-W - 16, Math.min(0, base + mx)); btn.style.transform = "translateX(" + dx + "px)"; }
+      });
+      function end() {
+        if (!drag) return; drag = false;
+        if (lock === 1) { var o = dx < -W / 2; btn.style.transition = ""; btn.style.transform = ""; row.classList.toggle("open", o); row.classList.remove("sw"); row._nc = Date.now(); }
+      }
+      row.addEventListener("pointerup", end); row.addEventListener("pointercancel", end);
+      row.addEventListener("click", function (e) {
+        if (e.target.closest(".wlx")) return;
+        if (row._nc && Date.now() - row._nc < 350) { e.stopPropagation(); e.preventDefault(); return; }
+        if (row.classList.contains("open")) { e.stopPropagation(); e.preventDefault(); row.classList.remove("open"); }
+      }, true);
+    });
   }
   function wlAddPick() {
     PKCB = function (s) { if (WL.indexOf(s) < 0) { WL.push(s); wlSave(); toast("Đã thêm " + dispSym(s)); } else toast(dispSym(s) + " đã có trong danh sách"); renderWl(); };
@@ -7674,7 +7739,6 @@ var FP = (function () {
     if (!WLTM) WLTM = setInterval(function () { if (tab === "mkt" && SUB.mkt !== "news" && !document.hidden) { WLT = Date.now(); if (SUB.mkt === "ov") loadMarketOverview(false); else loadSymbols(); } }, 30000);
   }
   (function () {
-    var ed = $("wled"); if (ed) ed.addEventListener("click", function () { WLEDIT = !WLEDIT; renderWl(); });
     var sr = $("mksr"); if (sr) sr.addEventListener("click", function () { PKCB = function (s) { openSymbol(s); }; openPicker(); });
   })();
 
