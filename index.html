@@ -2205,6 +2205,47 @@ body[data-tab="chart"] #v-chart .cwrap,
 body[data-tab="chart"] .cwrap { background: #000 !important; }
 body[data-tab="chart"] .ctxbar { display: none !important; }
 body[data-tab="chart"] .top .row1 { display: flex !important; }
+
+/* v.116 — chữ tab/hero theo theme (đủ tương phản) + gọn đầu trang */
+body:not([data-tab="chart"]) .desk-brand .logo,
+body:not([data-tab="chart"]) .desk-pill,
+body:not([data-tab="chart"]) .desk-hi .badge,
+body:not([data-tab="chart"]) .mk-reg-h .demo { color: var(--acc); border-color: rgba(var(--accrgb), .4); background: rgba(var(--accrgb), .08); }
+body:not([data-tab="chart"]) .desk-brand .logo { background: transparent; }
+body:not([data-tab="chart"]) .desk-pill i { background: var(--acc); box-shadow: 0 0 8px var(--acc); }
+body:not([data-tab="chart"]) .desk-hi .copy small,
+body:not([data-tab="chart"]) .desk-sec small { color: var(--acc); }
+body:not([data-tab="chart"]) .desk-sec b { color: var(--fg); }
+body:not([data-tab="chart"]) .desk-hi .copy b { color: var(--fg); }
+body:not([data-tab="chart"]) .desk-hi .copy span,
+body:not([data-tab="chart"]) .desk-sec p,
+body:not([data-tab="chart"]) .desk-brand .tx span,
+body:not([data-tab="chart"]) .mk-reg-sub,
+body:not([data-tab="chart"]) .mk-reg-h .tag,
+body:not([data-tab="chart"]) .mk-pair small,
+body:not([data-tab="chart"]) .desk-note { color: var(--dim); }
+body:not([data-tab="chart"]) .view.scroll .card h2,
+body:not([data-tab="chart"]) .view.scroll .trh b,
+body:not([data-tab="chart"]) .view.scroll .wlh h2,
+body:not([data-tab="chart"]) .mksr { color: var(--dim) !important; }
+html body:not([data-tab="chart"]) .subbar button { color: var(--dim) !important; background: var(--card) !important; }
+html body:not([data-tab="chart"]) .subbar button.on { color: var(--onacc) !important; background: transparent !important; border-color: transparent !important; font-weight: 800 !important; }
+html:not([data-theme]) body:not([data-tab="chart"]) .subbar button.on { color: var(--cyan) !important; }
+html[data-theme="hc"] body:not([data-tab="chart"]) .subbar button.on { color: #000 !important; }
+body:not([data-tab="chart"]) .mk-reg-h .tf i { color: var(--dim); }
+body:not([data-tab="chart"]) .mk-reg-h .tf i.on { color: var(--acc); border-color: rgba(var(--accrgb), .35); background: rgba(var(--accrgb), .1); }
+@media (max-width: 820px) {
+  .tabs.rail .tab { color: var(--dim) !important; }
+  .tabs.rail .tab.on, .tabs.rail .tab.on svg { color: var(--acc) !important; }
+}
+@media (min-width: 821px) { .tabs.rail .tab.on { color: var(--acc) !important; background: rgba(var(--accrgb), .1) !important; } }
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body:not([data-tab="chart"]) .desk-hi,
+  body:not([data-tab="chart"]) .desk-sec p { display: none !important; }
+  body:not([data-tab="chart"]) .ctxbar { gap: 8px !important; padding-bottom: 4px !important; }
+  body:not([data-tab="chart"]) .desk-sec b { font-size: 24px; }
+  body:not([data-tab="chart"]) .view.scroll.on > .subbar:first-child { position: sticky; top: 0; z-index: 5; margin: -12px -16px 0 !important; padding: 12px 16px 8px !important; background: var(--bg) !important; box-shadow: 0 -16px 0 var(--bg) !important; }
+}
 </style>
 </head>
 <body data-tab="mkt">
@@ -4414,7 +4455,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.115";
+  var VER = "2026-12-18.116";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
