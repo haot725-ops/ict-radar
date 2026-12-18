@@ -943,9 +943,11 @@ body[data-tab="sig"] .top .row2, body[data-tab="mkt"] .top .row2, body[data-tab=
 .top .status { font-size: 10px; min-height: 24px; padding: 0 140px 0 4px; opacity: .85; }
 .top .row2 { bottom: 1px; }
 .top .row2 .bchip { height: 22px; font-size: 10px; padding: 0 9px; gap: 5px; }
-#v-chart.axl .ohlc { left: 62px; right: 12px; }
-#v-chart.axl .ohlcT { left: 58px; }
-@media (min-width: 1000px) and (any-pointer: fine) { #v-chart.axl .ohlcT { left: 60px; } #v-chart.axl .ohlc { left: 98px; } }
+html.axl body[data-tab="chart"] .top .px { left: 62px; }
+html.axl body[data-tab="chart"] .top .status.err { left: 200px; right: 12px; }
+html.axl #v-chart .ohlcT { left: 58px; }
+html.axl #v-chart .ohlc { left: 92px; }
+@media (min-width: 1000px) and (any-pointer: fine) { html.axl #dwtg { left: 58px; } html.axl #v-chart .ohlcT { left: 98px; } html.axl #v-chart .ohlc { left: 136px; } }
 .ohlcT { position: absolute; top: 8px; left: 8px; z-index: 3; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--dim); background: rgba(26,29,36,.82); border: 1px solid rgba(255,255,255,.07); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .3s cubic-bezier(.2,.9,.3,1.3), color .2s; }
 .ohlcT svg { transition: transform .3s cubic-bezier(.2,.9,.3,1.3); }
 .ohlcT:active { transform: scale(.9); }
@@ -4087,7 +4089,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.113";
+  var VER = "2026-12-18.114";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4893,13 +4895,13 @@ var FP = (function () {
     x.save(); x.strokeStyle = LB ? "#000" : "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.moveTo(Math.round(AXL ? 0 : pw) + .5, 0); x.lineTo(Math.round(AXL ? 0 : pw) + .5, ph); x.moveTo(AXL ? -AX : 0, Math.round(ph) + .5); x.lineTo(AXL ? pw : W, Math.round(ph) + .5); x.stroke(); x.restore();
     x.fillStyle = COL.dim; x.textAlign = "left"; x.strokeStyle = COL.line;
     var axf = 9.5; x.font = axf + "px Inter, sans-serif"; var axw = x.measureText(fmtD(mx)).width; if (axw > AX - 7) { axf = Math.max(7, axf * (AX - 7) / axw); x.font = axf + "px Inter, sans-serif"; }
-    var tks = niceTicks(mn, mx, ph - 30); tks.forEach(function (pr) { var yt = Y(pr); if (yt < 12 || yt > ph - 6) return; x.fillText(pr.toFixed(Math.min(8, tks.dec)), apw + 3, yt + 3); });
+    var tks = niceTicks(mn, mx, ph - 30), yLp = Y(D.c), yLb = yLp + 34 < ph ? yLp + 29 : yLp + 10; tks.forEach(function (pr) { var yt = Y(pr); if (yt < (AXL && !DCV ? 40 : 12) || yt > ph - 6) return; if (yt + 4 > yLp - 10 && yt - 7 < yLb) return; x.fillText(pr.toFixed(Math.min(8, tks.dec)), apw + 3, yt + 3); });
     var lp = D.c, ly = Y(lp), pcol = C[n - 1].c >= C[n - 1].o ? (STY.bu || COL.up) : (STY.bd || COL.down);
     if (ly > 0 && ly < ph) {
       var lx = Math.max(0, Math.min(pw, X(n - 1) + bw / 2)), yl = Math.round(ly) + .5;
       x.save(); x.beginPath(); x.rect(0, 0, pw + 2, ph); x.clip();
-      x.strokeStyle = pcol; x.globalAlpha = .8; x.lineWidth = 1; x.setLineDash([3, 3]);
-      x.beginPath(); if (AXL) { x.moveTo(-2, yl); x.lineTo(lx, yl); } else { x.moveTo(lx, yl); x.lineTo(pw + 2, yl); } x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.restore();
+      x.strokeStyle = pcol; x.globalAlpha = .9; x.lineWidth = 1.5; x.lineCap = "round"; x.setLineDash([0.1, 3.6]);
+      x.beginPath(); x.moveTo(AXL ? -2 : 0, yl); x.lineTo(AXL ? pw : pw + 2, yl); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.restore();
       rr(x, apw + 1, ly - 10, AX - 3, 20, 6); x.fillStyle = pcol; x.fill();
       x.fillStyle = "#fff"; x.font = "700 10px Inter, sans-serif"; x.fillText(fmtD(lp), apw + 5, ly + 3.5);
       var cd = fmtCd(Math.max(0, C[n - 1].t + tfms - Date.now()));
@@ -5066,7 +5068,7 @@ var FP = (function () {
     }
     draw();
   }, { passive: false });
-  (function () { var a = $("axp"), vc = $("v-chart"); function cls() { if (vc) vc.classList.toggle("axl", AXPOS === "l"); } cls(); if (!a) return; a.value = AXPOS; a.addEventListener("change", function () { AXPOS = a.value === "l" ? "l" : "r"; lsSet("ictAxPos", AXPOS); cls(); draw(); toast(AXPOS === "l" ? "Thanh giá: bên trái" : "Thanh giá: bên phải"); }); })();
+  (function () { var a = $("axp"), vc = $("v-chart"); function cls() { document.documentElement.classList.toggle("axl", AXPOS === "l"); } cls(); if (!a) return; a.value = AXPOS; a.addEventListener("change", function () { AXPOS = a.value === "l" ? "l" : "r"; lsSet("ictAxPos", AXPOS); cls(); draw(); toast(AXPOS === "l" ? "Thanh giá: bên trái" : "Thanh giá: bên phải"); }); })();
   (function () { var z = $("zsn"); if (!z) return; z.value = String(ZSENS); if (z.value !== String(ZSENS)) { var o = document.createElement("option"); o.value = String(ZSENS); o.textContent = "Tùy chỉnh (" + ZSENS + ")"; z.appendChild(o); z.value = String(ZSENS); } z.addEventListener("change", function () { var v = parseFloat(z.value); if (v > 0) { ZSENS = v; try { localStorage.setItem("ictZoomSens", String(v)); } catch (e) {} } }); })();
   if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe($("v-chart")); else window.addEventListener("resize", draw);
 
