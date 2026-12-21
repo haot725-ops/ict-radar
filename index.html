@@ -2530,6 +2530,14 @@ html body #v-mkt .card.mkxw { background: none !important; border: 0 !important;
 @keyframes mkxsh { to { background-position: -120% 0; } }
 @media (max-width: 380px) { .mkx-tl { grid-template-columns: 1fr 1fr; } .mkx-tl .mkx-tli:last-child { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .mkx *, .mkx-card, .mkx-acc { animation: none !important; transition: none !important; } }
+
+/* Coin tab dùng chung kiểu Market v.134 */
+.mkx-seg2 { grid-template-columns: repeat(2, 1fr); }
+#mvu .mkx-th { margin-bottom: 10px; }
+#mvu .mkx-row b { flex-basis: 122px; }
+.wlin { animation: mkxrow .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.wlrow .wlr:active { transform: scale(.985); transition: transform .12s; }
+@media (prefers-reduced-motion: reduce) { .wlin { animation: none; } }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4777,7 +4785,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.135";
+  var VER = "2026-12-18.137";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -8190,6 +8198,7 @@ var FP = (function () {
     h += "<div class=\"wladd-w\"><button class=\"wladd\" id=\"wladd\" type=\"button\">Thêm mã</button></div>";
     box.innerHTML = h; box.className = "wlc";
     wlOpen(box); wlSpark(box); wlTabsBind(box);
+    Array.prototype.forEach.call(box.querySelectorAll(".wlrow"), function (r, i) { r.style.setProperty("--i", Math.min(i, 14)); r.classList.add("wlin"); });
     Array.prototype.forEach.call(box.querySelectorAll(".wlx"), function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); var i = +b.dataset.x, nm = dispSym(WL[i] || ""); WL.splice(i, 1); wlSave(); renderWl(); toast("Đã xoá " + nm); }); });
     wlSwipeBind(box);
     $("wladd").addEventListener("click", wlAddPick); wlStarSync();
@@ -8347,7 +8356,7 @@ var FP = (function () {
     return "<div class=\"mkdv\"><i class=\"" + (v >= 0 ? "u" : "d") + "\" style=\"" + (v >= 0 ? "left:50%" : "right:50%") + ";width:" + w.toFixed(1) + "%\"></i></div>";
   }
   /* ===== Market v.134: màn hình "mở app là biết ngay" ===== */
-  var MKX = { tab: "up", open: { dist: 0, ven: 0, div: 0, fund: 0 }, cu: false };
+  var MKX = { tab: "vol", open: { dist: 1, ven: 1, div: 1, fund: 1 }, cu: false };
   async function loadSentiment() {
     if (MKO.sT && Date.now() - MKO.sT < 600000) return;
     MKO.sT = Date.now();
@@ -8452,12 +8461,8 @@ var FP = (function () {
     /* 2. Phiên & giờ */
     h += "<div class=\"mkx-card\" id=\"mkses\" style=\"--i:1\">" + mkSession() + "</div>";
     /* 3. Biến động nổi bật */
-    var tabs = [["up", "Tăng"], ["dn", "Giảm"], ["vol", "Volume"], ["fund", "Funding"]];
-    h += "<div class=\"mkx-card\" style=\"--i:2\"><div class=\"mkx-th\"><b>Đáng chú ý</b><small>chạm vào mã để mở biểu đồ</small></div><div class=\"mkx-seg\" role=\"tablist\">" + tabs.map(function (t) { return "<button type=\"button\" role=\"tab\" data-mt=\"" + t[0] + "\" class=\"" + (MKX.tab === t[0] ? "on" : "") + "\">" + t[1] + "</button>"; }).join("") + "</div><div class=\"mkx-list\" id=\"mklist\">" + mkList(MKX.tab) + "</div></div>";
-    /* 4. Watchlist */
-    var wm = {}; (rowsAll || []).forEach(function (r) { wm[r.s] = r; });
-    var wl = (typeof WL !== "undefined" ? WL : []).map(function (s) { return wm[s] ? { s: s, b: wm[s].b, q: wm[s] } : null; }).filter(Boolean).slice(0, 10);
-    h += "<div class=\"mkx-card\" style=\"--i:3\"><div class=\"mkx-th\"><b>Theo dõi của tôi</b><small>" + (wl.length ? "vuốt ngang" : "chưa có mã") + "</small></div>" + (wl.length ? "<div class=\"mkx-strip\">" + wl.map(function (w, i) { return mkMini(w.s, w.b, w.q, i); }).join("") + "</div>" : "<div class=\"wlempty\">Thêm mã ở tab Coin để thấy nhanh tại đây.</div>") + "</div>";
+    var tabs = [["vol", "Volume"], ["fund", "Funding"]];
+    h += "<div class=\"mkx-card\" style=\"--i:2\"><div class=\"mkx-th\"><b>Dòng tiền &amp; funding</b><small>top 6 · tăng/giảm ở tab Coin</small></div><div class=\"mkx-seg\" role=\"tablist\">" + tabs.map(function (t) { return "<button type=\"button\" role=\"tab\" data-mt=\"" + t[0] + "\" class=\"" + (MKX.tab === t[0] ? "on" : "") + "\">" + t[1] + "</button>"; }).join("") + "</div><div class=\"mkx-list\" id=\"mklist\">" + mkList(MKX.tab) + "</div></div>";
     if (MKO.err.length) h += "<div class=\"note\">Nguồn lỗi: " + MKO.err.map(function (e) { return e.replace(/</g, "&lt;"); }).join(" · ") + "</div>";
     h += "</div>";
     o.innerHTML = h;
@@ -8519,37 +8524,38 @@ var FP = (function () {
     var s = $("mkses"); if (s && Date.now() - (MKX.sT || 0) > 20000) { MKX.sT = Date.now(); s.innerHTML = mkSession(); }
   }, 1000);
 
+  var MVFIRST = true;
   function renderMovers() {
     var a = $("mvu"); if (!a) return;
     var l = ALL.filter(function (x) { return x.q === "USDT" && x.v >= 3e6 && !STABLE_RE.test(x.b); });
     var src = isBG() ? "Bitget" : "Binance";
     var g = l.filter(function (x) { return x.ch > 0; }).length;
-    var head = "<div class=\"trh\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 18V6M8 18V10M12 18V4M16 18v-8M20 18V8\"/></svg><b>Biến động 24h</b><span class=\"mvbadge live\">LIVE</span></div>";
-    head += "<div class=\"mvtop\"><div class=\"mvseg\" id=\"mvtg\" role=\"tablist\" aria-label=\"Chọn top tăng hoặc top giảm\">"
-      + "<button type=\"button\" data-d=\"1\" class=\"" + (MVD > 0 ? "on up" : "") + "\" role=\"tab\" aria-selected=\"" + (MVD > 0 ? "true" : "false") + "\">▲ Tăng</button>"
-      + "<button type=\"button\" data-d=\"-1\" class=\"" + (MVD < 0 ? "on dn" : "") + "\" role=\"tab\" aria-selected=\"" + (MVD < 0 ? "true" : "false") + "\">▼ Giảm</button>"
-      + "</div><div class=\"mvmeta\"><span>" + src + "</span><span>·</span><span>Vol ≥ <b>$3M</b></span></div></div>";
+    var head = "<div class=\"mkx-th\"><b>Biến động 24h</b><small>" + src + " · Vol ≥ $3M</small></div>"
+      + "<div class=\"mkx-seg mkx-seg2\" id=\"mvtg\" role=\"tablist\" aria-label=\"Chọn top tăng hoặc top giảm\">"
+      + "<button type=\"button\" data-d=\"1\" class=\"" + (MVD > 0 ? "on" : "") + "\" role=\"tab\" aria-selected=\"" + (MVD > 0 ? "true" : "false") + "\">▲ Tăng</button>"
+      + "<button type=\"button\" data-d=\"-1\" class=\"" + (MVD < 0 ? "on" : "") + "\" role=\"tab\" aria-selected=\"" + (MVD < 0 ? "true" : "false") + "\">▼ Giảm</button></div>";
     function bindSeg() {
       var seg = $("mvtg"); if (!seg) return;
       seg.addEventListener("click", function (e) {
         var btn = e.target.closest("button[data-d]"); if (!btn) return;
         var d = +btn.getAttribute("data-d"); if (d !== 1 && d !== -1) return;
         if (MVD === d) return;
-        MVD = d; lsSet("ictMvD", MVD); renderMovers();
+        MVD = d; lsSet("ictMvD", MVD); MVFIRST = true; renderMovers();
       });
     }
-    if (!l.length) {
-      a.innerHTML = head + "<div class=\"wlempty\">Đang tải danh sách…</div>";
-      bindSeg();
-      return;
-    }
+    if (!l.length) { a.innerHTML = head + "<div class=\"wlempty\">Đang tải danh sách…</div>"; bindSeg(); return; }
     var arr = l.slice().sort(function (x, y) { return MVD > 0 ? y.ch - x.ch : x.ch - y.ch; }).slice(0, 12);
-    var h = head
-      + "<div class=\"wlcol\"><span>Mã</span><span>Giá</span><span>24h</span><span>Vol</span></div>"
-      + arr.map(function (x) { return wlRow(x.s, { px: x.px, ch: x.ch, v: x.v }); }).join("")
+    var mx = Math.max.apply(null, arr.map(function (r) { return Math.abs(r.ch); })) || 1;
+    var rows = arr.map(function (r, i) {
+      var w = Math.max(3, Math.abs(r.ch) / mx * 100);
+      return "<button type=\"button\" class=\"mkx-row\" data-s=\"" + mtEsc(r.s) + "\" style=\"--i:" + i + "\"><span class=\"av\" data-ic=\"" + mtEsc(r.b) + "\"></span><b>" + mtEsc(r.b) + "<small>" + fmtPx(r.px) + " · $" + fmtVol(r.v) + "</small></b>"
+        + "<span class=\"mkx-tr\"><i class=\"" + (r.ch >= 0 ? "u" : "d") + "\" style=\"width:" + w.toFixed(1) + "%\"></i></span><em class=\"" + (r.ch >= 0 ? "bull" : "bear") + "\">" + (r.ch >= 0 ? "+" : "−") + Math.abs(r.ch).toFixed(2) + "%</em></button>";
+    }).join("");
+    a.innerHTML = head + "<div class=\"mkx-list" + (MVFIRST ? " sw" : "") + "\">" + rows + "</div>"
       + "<div class=\"mvfoot\"><span class=\"pill\">" + g + "/" + l.length + " xanh</span><span>" + (MVD > 0 ? "Top tăng" : "Top giảm") + " · " + arr.length + " mã</span></div>";
-    a.innerHTML = h;
-    wlOpen(a);
+    MVFIRST = false;
+    Array.prototype.forEach.call(a.querySelectorAll("[data-ic]"), function (x) { fillIcon(x, x.dataset.ic, false); });
+    Array.prototype.forEach.call(a.querySelectorAll(".mkx-row"), function (b) { b.addEventListener("click", function () { openSymbol(b.dataset.s); }); });
     bindSeg();
   }
   /* ---------- Đa khung D1 → H4 → M15 → M5 (lõi MTF v4.2, dùng chung với bot Telegram) ---------- */
