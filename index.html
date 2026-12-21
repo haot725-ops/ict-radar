@@ -73,10 +73,26 @@ main { flex: 1 1 0; min-height: 0; position: relative; }
 .ohlc { position: absolute; top: 4px; left: 12px; right: 70px; z-index: 2; pointer-events: none; display: flex; flex-wrap: wrap; gap: 2px 12px; font-family: var(--mono); font-size: 10px; font-variant-numeric: tabular-nums; text-shadow: 0 0 5px var(--bg), 0 0 5px var(--bg); }
 .ohlc b { color: var(--dim); font-weight: 500; margin-right: 3px; }
 .fab { position: absolute; right: 74px; bottom: 28px; z-index: 3; width: 40px; height: 40px; border-radius: 14px; background: rgba(26,29,36,.92); border: 1px solid var(--line); display: grid; place-items: center; color: var(--cyan); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.lqk { position: absolute; left: 8px; bottom: 16px; right: 100px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.lqk::-webkit-scrollbar { display: none; }
-.lqc { flex: 0 0 auto; padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--dim); background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); backdrop-filter: blur(6px); }
-.lqc.on { color: var(--onacc, #111); background: var(--acc, #f5b73b); border-color: transparent; }
+.lqk { position: absolute; right: 100px; bottom: 16px; z-index: 6; }
+.lqb { position: relative; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--fg); background: rgba(255,255,255,.05); border: 1px solid var(--line); transition: transform .2s, background .2s, color .2s; }
+.lqb:active { transform: scale(.9); }
+.lqb svg { transition: transform .35s cubic-bezier(.2,.9,.3,1.3); }
+.lqk.open .lqb { color: var(--onacc, #1a1406); background: var(--acc, #f5b73b); }
+.lqk.open .lqb svg { transform: rotate(180deg) scale(1.08); }
+.lqb i { position: absolute; right: 7px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--acc, #f5b73b); transform: scale(0); transition: transform .25s cubic-bezier(.2,.9,.3,1.5); }
+.lqk.open .lqb i { background: var(--onacc, #1a1406); } .lqb.act i { transform: scale(1); }
+.lqp { position: absolute; right: 0; bottom: calc(100% + 10px); width: 260px; padding: 8px; border-radius: 16px; background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.5); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 4px; opacity: 0; transform: translateY(10px) scale(.92); transform-origin: 100% 100%; pointer-events: none; transition: opacity .18s ease, transform .28s cubic-bezier(.2,.9,.3,1.25); }
+.lqk.open .lqp { opacity: 1; transform: none; pointer-events: auto; }
+.lqh { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding: 2px 6px 4px; font-weight: 700; }
+.lqe, .lqf { font-size: 11px; color: var(--dim); padding: 4px 6px; } .lqf { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 7px; opacity: .8; }
+.lqc { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--fg); text-align: left; opacity: 0; transform: translateX(10px); transition: opacity .2s ease var(--d, 0ms), transform .26s cubic-bezier(.2,.9,.3,1.2) var(--d, 0ms), background .2s; }
+.lqk.open .lqc { opacity: 1; transform: none; }
+.lqc:active { background: rgba(255,255,255,.06); }
+.lqd { width: 26px; height: 15px; border-radius: 10px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+.lqd::after { content: ""; position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--dim); transition: transform .25s cubic-bezier(.2,.9,.3,1.3), background .2s; }
+.lqc.on .lqd { background: var(--acc, #f5b73b); } .lqc.on .lqd::after { transform: translateX(11px); background: #fff; }
+.dock > .lqk { position: static; align-self: center; margin-right: 2px; }
+.dock > .lqk .lqp { right: 8px; }
 .swrow .pin { font-size: 17px; line-height: 1; padding: 4px 8px 4px 2px; color: var(--dim); } .swrow .pin.on { color: #f5b73b; } .swrow .lbl { flex: 1; }
 .fab.sm { right: 12px; bottom: 28px; width: 36px; height: 36px; border-radius: 12px; font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--dim); }
 .fab.sm.on { color: var(--cyan); border-color: rgba(var(--accrgb),.5); }
@@ -898,6 +914,7 @@ body.multi .nav, body.multi .tabs { }
 .dock { position: absolute; left: 0; right: 0; bottom: 0; height: var(--dkh); z-index: 5; display: flex; align-items: stretch; gap: 6px; padding: 0 8px 0 10px; background: linear-gradient(180deg, rgba(20,17,12,.98), rgba(10,8,6,.99)); border-top: 1px solid var(--line); animation: dkIn .5s cubic-bezier(.2,.9,.3,1) both; }
 @keyframes dkIn { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
 .dock .dsp { flex: 1; }
+
 .drum { position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.12) 0, #000 38%, #000 62%, rgba(0,0,0,.12) 100%); mask-image: linear-gradient(180deg, rgba(0,0,0,.12) 0, #000 38%, #000 62%, rgba(0,0,0,.12) 100%); }
 .drum::-webkit-scrollbar { display: none; }
 .dsym { flex: 0 0 112px; } .dtf { flex: 0 0 64px; }
@@ -2359,7 +2376,6 @@ html .wltb { -webkit-touch-callout: none; -webkit-user-select: none; user-select
     <section class="view" id="v-chart">
       <div class="cwrap">
         <canvas id="chart"></canvas>
-        <div id="lqk" class="lqk" hidden></div>
         <button class="fab sm on" id="autoBtn" aria-label="Tự động co giãn giá">A</button>
         <button class="ohlcT" id="ohlcT" aria-label="Thu gọn / mở thông tin nến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <button id="dwtg" type="button" aria-label="Công cụ vẽ" title="Công cụ vẽ (phím D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
@@ -2370,6 +2386,7 @@ html .wltb { -webkit-touch-callout: none; -webkit-user-select: none; user-select
         <div class="dhint u">▲</div><div class="dhint d">▼</div><div class="dockhl"></div>
         <div class="drum dsym" id="dsym" aria-label="Chọn mã"></div>
         <div class="drum dtf" id="dtf" aria-label="Chọn khung giờ"></div>
+        <div id="lqk" class="lqk" hidden></div>
         <div class="dsp"></div>
         <button class="dpen" id="dpen" aria-label="Công cụ vẽ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg><i></i></button>
         <button class="dpen dwal" id="dwal" aria-label="Ví mô phỏng: vị thế và lệnh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><i></i></button>
@@ -4542,7 +4559,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.124";
+  var VER = "2026-12-18.126";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4737,14 +4754,25 @@ var FP = (function () {
     if (k === "fp" && LAY.fp) fpChartLoad(); if (A && (k === "tested" || k === "inv" || k === "weak" || k === "mdl")) renderAll(); draw();
   }
   function lqkRender() {
-    var bar = $("lqk"); if (!bar) return; bar.innerHTML = "";
-    PINS.forEach(function (k) {
-      if (!(k in LAY)) return;
-      var c = document.createElement("button"); c.className = "lqc" + (LAY[k] ? " on" : ""); c.textContent = LSH[k] || k; c.title = LABELS[k] || k;
-      c.addEventListener("click", function (e) { e.stopPropagation(); layToggle(k); }); bar.appendChild(c);
-    });
-    bar.hidden = !bar.children.length;
+    var bar = $("lqk"); if (!bar) return;
+    var open = bar.classList.contains("open"), n = 0, items = "";
+    PINS.forEach(function (k) { if (!(k in LAY)) return; n++; items += "<button class=\"lqc" + (LAY[k] ? " on" : "") + "\" data-k=\"" + k + "\" style=\"--d:" + (n * 28) + "ms\"><span class=\"lqd\"></span>" + (LABELS[k] || k) + "</button>"; });
+    var act = PINS.some(function (k) { return LAY[k]; });
+    bar.innerHTML = "<button class=\"lqb" + (act ? " act" : "") + "\" aria-label=\"Lớp biểu đồ\" aria-expanded=\"" + open + "\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 5-9 5-9-5 9-5z\"/><path d=\"M3 13l9 5 9-5\"/><path d=\"M3 17.5l9 5 9-5\" opacity=\".5\"/></svg><i></i></button>" +
+      "<div class=\"lqp\" role=\"menu\"><div class=\"lqh\">Lớp nhanh</div>" + (items || "<div class=\"lqe\">Chưa ghim lớp nào</div>") + "<div class=\"lqf\">Ghim thêm: Cài đặt → Lớp hiển thị (★)</div></div>";
+    bar.hidden = false;
   }
+  (function () {
+    var bar = $("lqk"); if (!bar) return;
+    bar.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var c = e.target.closest && e.target.closest(".lqc");
+      if (c) { layToggle(c.dataset.k); return; }
+      if (e.target.closest && e.target.closest(".lqb")) { bar.classList.toggle("open"); lqkRender(); }
+    });
+    document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); lqkRender(); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); lqkRender(); } });
+  })();
   Object.keys(LAY).forEach(function (k) {
     var b = document.createElement("button"); b.className = "swrow" + (LAY[k] ? " on" : ""); LROW[k] = b;
     b.innerHTML = "<span class=\"pin" + (PINS.indexOf(k) >= 0 ? " on" : "") + "\" role=\"button\" aria-label=\"Ghim ra biểu đồ\">" + (PINS.indexOf(k) >= 0 ? "★" : "☆") + "</span><span class=\"lbl\">" + LABELS[k] + "</span><span class=\"tg\"></span>";
@@ -4755,6 +4783,7 @@ var FP = (function () {
     });
     $("layers").appendChild(b);
   });
+  if (window.matchMedia && window.matchMedia("(min-width:1000px) and (any-pointer:fine)").matches) { var lq0 = $("lqk"), cw0 = document.querySelector("#v-chart .cwrap"); if (lq0 && cw0) cw0.appendChild(lq0); }
   lqkRender();
   ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"].forEach(function (s) {
     var b = document.createElement("button"); b.textContent = s.replace("USDT", "");
