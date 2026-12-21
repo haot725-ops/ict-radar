@@ -73,6 +73,11 @@ main { flex: 1 1 0; min-height: 0; position: relative; }
 .ohlc { position: absolute; top: 4px; left: 12px; right: 70px; z-index: 2; pointer-events: none; display: flex; flex-wrap: wrap; gap: 2px 12px; font-family: var(--mono); font-size: 10px; font-variant-numeric: tabular-nums; text-shadow: 0 0 5px var(--bg), 0 0 5px var(--bg); }
 .ohlc b { color: var(--dim); font-weight: 500; margin-right: 3px; }
 .fab { position: absolute; right: 74px; bottom: 28px; z-index: 3; width: 40px; height: 40px; border-radius: 14px; background: rgba(26,29,36,.92); border: 1px solid var(--line); display: grid; place-items: center; color: var(--cyan); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.lqk { position: absolute; left: 8px; bottom: 16px; right: 100px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.lqk::-webkit-scrollbar { display: none; }
+.lqc { flex: 0 0 auto; padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--dim); background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.lqc.on { color: var(--onacc, #111); background: var(--acc, #f5b73b); border-color: transparent; }
+.swrow .pin { font-size: 17px; line-height: 1; padding: 4px 8px 4px 2px; color: var(--dim); } .swrow .pin.on { color: #f5b73b; } .swrow .lbl { flex: 1; }
 .fab.sm { right: 12px; bottom: 28px; width: 36px; height: 36px; border-radius: 12px; font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--dim); }
 .fab.sm.on { color: var(--cyan); border-color: rgba(var(--accrgb),.5); }
 
@@ -2354,6 +2359,7 @@ html .wltb { -webkit-touch-callout: none; -webkit-user-select: none; user-select
     <section class="view" id="v-chart">
       <div class="cwrap">
         <canvas id="chart"></canvas>
+        <div id="lqk" class="lqk" hidden></div>
         <button class="fab sm on" id="autoBtn" aria-label="Tự động co giãn giá">A</button>
         <button class="ohlcT" id="ohlcT" aria-label="Thu gọn / mở thông tin nến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <button id="dwtg" type="button" aria-label="Công cụ vẽ" title="Công cụ vẽ (phím D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
@@ -4162,7 +4168,7 @@ var DRW = (function () {
           x.textAlign = "left"; x.font = "11px Inter, sans-serif";
         }
         var msg = VS ? (VS.st === "ok" ? "VP · nến " + VS.prof.res + " · " + VS.prof.n + " nến · Vol " + VS.prof.vtxt : VS.st === "load" ? "Đang tải dữ liệu " + (VS.res || "") + "… " + (VS.pct || 0) + "%" : VS.msg || "") : "";
-        if (msg) { x.font = "600 10px Inter, sans-serif"; var mw = x.measureText(msg).width + 12; x.fillStyle = "rgba(12,10,8,.82)"; x.fillRect(ccx - 2, 30, mw, 16); x.fillStyle = VS && VS.st === "err" ? "#ff6b75" : "#d6e4ed"; x.fillText(msg, ccx + 4, 41); x.font = "11px Inter, sans-serif"; }
+        if (msg) { x.font = "600 10px Inter, sans-serif"; var mw = x.measureText(msg).width + 12; x.fillStyle = "rgba(12,10,8,.82)"; var mx0 = Math.max(2, Math.min(ccx - 2, pw - mw - 2)), my0 = ph - 56; x.fillRect(mx0, my0, mw, 16); x.fillStyle = VS && VS.st === "err" ? "#ff6b75" : "#d6e4ed"; x.fillText(msg, mx0 + 6, my0 + 11); x.font = "11px Inter, sans-serif"; }
       } else if (ob.k === "tx") {
         x.font = NF(ob); var fz = ob.fs || 12, lh2 = fz * 1.32, tl = String(ob.tx || "").split("\n"), bh = tl.length * lh2 + 10, tw = 18; tl.forEach(function (t) { tw = Math.max(tw, x.measureText(t).width + 18); });
         x.fillStyle = "rgba(14,12,9,.9)"; var tbx = Math.round(a.x) + .5, tby = Math.round(a.y - bh / 2) + .5; x.beginPath(); if (x.roundRect) x.roundRect(tbx, tby, tw, bh, 8); else x.rect(tbx, tby, tw, bh); x.fill(); x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 1; x.stroke(); x.globalAlpha = 1;
@@ -4536,7 +4542,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.122";
+  var VER = "2026-12-18.124";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4724,12 +4730,32 @@ var FP = (function () {
     b.addEventListener("click", function () { S.tf = k; markTf(); saveState(); load(); }); tfsEl.appendChild(b);
   });
   function markTf() { if (typeof dkSync === "function") setTimeout(dkSync, 0); Array.prototype.forEach.call(tfsEl.querySelectorAll("button"), function (b) { b.className = "tf" + (b.dataset.tf === S.tf ? " on" : ""); }); }
+  var LROW = {}, LSH = { hm: "Heat", dw: "Sổ lệnh", vp: "VP", ob: "OB", fvg: "FVG", liq: "Liq", struct: "BOS", pd: "P/D", fp: "FP", vol: "Vol", plan: "Plan", mdl: "MDL", kz: "KZ", sess: "Phiên", opens: "Open", cyc: "Chu kỳ", m90: "90m", inv: "Inv", tested: "Test", weak: "Yếu" };
+  var PINS = lsGet("ictPins", ["hm", "dw", "vp", "ob", "fvg"]); if (!Array.isArray(PINS)) PINS = [];
+  function layToggle(k) {
+    LAY[k] = LAY[k] ? 0 : 1; saveState(); if (LROW[k]) LROW[k].className = "swrow" + (LAY[k] ? " on" : ""); lqkRender();
+    if (k === "fp" && LAY.fp) fpChartLoad(); if (A && (k === "tested" || k === "inv" || k === "weak" || k === "mdl")) renderAll(); draw();
+  }
+  function lqkRender() {
+    var bar = $("lqk"); if (!bar) return; bar.innerHTML = "";
+    PINS.forEach(function (k) {
+      if (!(k in LAY)) return;
+      var c = document.createElement("button"); c.className = "lqc" + (LAY[k] ? " on" : ""); c.textContent = LSH[k] || k; c.title = LABELS[k] || k;
+      c.addEventListener("click", function (e) { e.stopPropagation(); layToggle(k); }); bar.appendChild(c);
+    });
+    bar.hidden = !bar.children.length;
+  }
   Object.keys(LAY).forEach(function (k) {
-    var b = document.createElement("button"); b.className = "swrow" + (LAY[k] ? " on" : "");
-    b.innerHTML = "<span>" + LABELS[k] + "</span><span class=\"tg\"></span>";
-    b.addEventListener("click", function () { LAY[k] = LAY[k] ? 0 : 1; saveState(); b.className = "swrow" + (LAY[k] ? " on" : ""); if (k === "fp" && LAY.fp) fpChartLoad(); if (A && (k === "tested" || k === "inv" || k === "weak" || k === "mdl")) renderAll(); draw(); });
+    var b = document.createElement("button"); b.className = "swrow" + (LAY[k] ? " on" : ""); LROW[k] = b;
+    b.innerHTML = "<span class=\"pin" + (PINS.indexOf(k) >= 0 ? " on" : "") + "\" role=\"button\" aria-label=\"Ghim ra biểu đồ\">" + (PINS.indexOf(k) >= 0 ? "★" : "☆") + "</span><span class=\"lbl\">" + LABELS[k] + "</span><span class=\"tg\"></span>";
+    b.addEventListener("click", function (e) {
+      var pn = e.target.closest && e.target.closest(".pin");
+      if (pn) { var ix = PINS.indexOf(k); if (ix >= 0) PINS.splice(ix, 1); else PINS.push(k); lsSet("ictPins", PINS); pn.className = "pin" + (ix >= 0 ? "" : " on"); pn.textContent = ix >= 0 ? "☆" : "★"; lqkRender(); return; }
+      layToggle(k);
+    });
     $("layers").appendChild(b);
   });
+  lqkRender();
   ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"].forEach(function (s) {
     var b = document.createElement("button"); b.textContent = s.replace("USDT", "");
     b.addEventListener("click", function () { $("sym").value = s; closeSheet(); load(); }); $("quick").appendChild(b);
@@ -5395,7 +5421,7 @@ var FP = (function () {
               var pp = mn + (hj + .5) * hs, yy = Y(pp); x.fillStyle = "#ffb52a"; x.textAlign = "right";
               x.fillText((rs[hj] > 0 ? "Long liq ~" : rs[hj] < 0 ? "Short liq ~" : "Liq ~") + fmtD(pp) + " · ~" + (rem[hj] >= 1e9 ? (rem[hj] / 1e9).toFixed(2) + "B" : (rem[hj] / 1e6).toFixed(1) + "M") + "$", pw - pw * .16 - 4, yy + 3); x.textAlign = "left"; }
           }
-          hmMsg = "Heatmap thanh lý: ƯỚC TÍNH từ OI, giả định đòn bẩy 10/25/50/100x";
+          hmMsg = "Heatmap thanh lý: ƯỚC TÍNH từ OI";
         } else hmMsg = HM.err || (HM.busy ? "Đang tải OI…" : "Heatmap: chờ dữ liệu OI");
       }
       if (LAY.dw) {
@@ -5409,10 +5435,10 @@ var FP = (function () {
             x.fillStyle = db[dk] > da[dk] ? "rgba(46,189,133,.5)" : "rgba(240,82,82,.5)"; x.fillRect(0, dy1, dw, Math.max(1, dy2 - dy1 - 1));
             if (dv2 === dmx) { x.fillStyle = db[dk] > da[dk] ? "#2ebd85" : "#f05252"; x.fillText("Tường " + (db[dk] > da[dk] ? "mua" : "bán") + " ~" + (dv2 >= 1e6 ? (dv2 / 1e6).toFixed(1) + "M" : (dv2 / 1e3).toFixed(0) + "K") + "$", dw + 4, (dy1 + dy2) / 2 + 3); }
           }
-          if (!hmMsg) hmMsg = "Tường thanh khoản: sổ lệnh futures thật (1000 mức), cập nhật 15s";
+          if (!hmMsg) hmMsg = "Tường thanh khoản: sổ lệnh thật · 15s";
         } else if (!hmMsg) hmMsg = HM.dpErr || "Đang tải sổ lệnh…";
       }
-      if (hmMsg) { x.fillStyle = "rgba(255,181,42,.9)"; x.fillText(hmMsg, 8, ph - 8); }
+      if (hmMsg) { var hmw = pw - 120; while (hmMsg.length > 8 && x.measureText(hmMsg).width > hmw) hmMsg = hmMsg.slice(0, -2); var hmt = x.measureText(hmMsg).width + 10; x.fillStyle = "rgba(12,10,8,.78)"; x.fillRect(4, ph - 76, hmt, 16); x.fillStyle = "rgba(255,181,42,.95)"; x.fillText(hmMsg, 9, ph - 65); }
       x.restore();
     }
     var bdr = Math.max(1, Math.floor(d)), wkW = Math.min(Math.max(Math.floor(d), 1), Math.max(1, Math.floor(bw * d))), bdW;
