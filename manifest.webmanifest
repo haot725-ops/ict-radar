@@ -1,6 +1,6 @@
 {
-  "name": "ICT Radar",
-  "short_name": "ICT Radar",
+  "name": "AUREN",
+  "short_name": "AUREN",
   "description": "Phân tích SMC/ICT và thời gian từ dữ liệu Binance",
   "start_url": "./",
   "scope": "./",
