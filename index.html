@@ -4534,9 +4534,9 @@ var FP = (function () {
   var MAINDR = null;
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
+  var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.121";
+  var VER = "2026-12-18.122";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4556,7 +4556,7 @@ var FP = (function () {
   if (window.innerWidth < 640) { LAY.vp = 0; LAY.liq = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; } /* điện thoại: mặc định gọn, bật thêm trong Cài đặt */
   if (ST.lay) Object.keys(ST.lay).forEach(function (k) { if (k in LAY) LAY[k] = ST.lay[k]; });
   if (window.innerWidth < 640 && !lsGet("ictChartFocusV2", 0)) { LAY.inv = 0; LAY.vp = 0; LAY.liq = 0; LAY.kz = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; LAY.m90 = 0; lsSet("ictChartFocusV2", 1); saveState(); }
-  var LABELS = { vol: "Khối lượng (cột volume ở đáy)", struct: "BOS / CHoCH", ob: "Order Block", fvg: "FVG", inv: "Đảo ngược (Breaker, IFVG)", mdl: "Mô hình (Unicorn, Turtle Soup)", tested: "Hiện cả vùng đã test", plan: "Đường Entry / SL / TP", vp: "Volume Profile (POC, VAH, VAL)", weak: "Hiện cả vùng yếu (★)", liq: "Thanh khoản (EQH/EQL)", pd: "Premium / Discount, OTE", kz: "Killzone", sess: "Phiên Á / Âu", opens: "Open & PDH/PDL", cyc: "Chu kỳ thời gian", m90: "Chu kỳ 90 phút", fp: "Footprint trong nến (tải lệnh khớp, khung ≤30m)" };
+  var LABELS = { vol: "Khối lượng (cột volume ở đáy)", struct: "BOS / CHoCH", ob: "Order Block", fvg: "FVG", inv: "Đảo ngược (Breaker, IFVG)", mdl: "Mô hình (Unicorn, Turtle Soup)", tested: "Hiện cả vùng đã test", plan: "Đường Entry / SL / TP", vp: "Volume Profile (POC, VAH, VAL)", weak: "Hiện cả vùng yếu (★)", liq: "Thanh khoản (EQH/EQL)", hm: "Heatmap thanh lý (ước tính từ OI)", dw: "Tường thanh khoản sổ lệnh (thật)", pd: "Premium / Discount, OTE", kz: "Killzone", sess: "Phiên Á / Âu", opens: "Open & PDH/PDL", cyc: "Chu kỳ thời gian", m90: "Chu kỳ 90 phút", fp: "Footprint trong nến (tải lệnh khớp, khung ≤30m)" };
   var STABLE_RE = /^(USD.{0,2}|.*USD|EUR.?|AEUR|DAI|BUSD|TRY|PAXG|XAUT|PYUSD|FRAX|GUSD|LUSD|UST)$/, AXD = 2;
   function fmtD(p) { return p.toFixed(AXD); }
   var COL = { up: "#16c784", down: "#ea3943", amber: "#f5b73b", cyan: "#6188ff", violet: "#9b7bff", dim: "#9aa3b5", line: "rgba(255,255,255,.06)", fg: "#f2f4f8" };
@@ -5147,6 +5147,60 @@ var FP = (function () {
   }, 4000);
 
   /* ----- vẽ biểu đồ ----- */
+  /* ===== Heatmap thanh lý (ước tính từ OI) + tường thanh khoản sổ lệnh (thật) ===== */
+  var HM = { key: "", oi: null, err: "", busy: false, calc: null, ck: "", dp: null, dpT: 0, dpErr: "", dpBusy: false };
+  var HMP = { 300000: "5m", 900000: "15m", 1800000: "30m", 3600000: "1h", 7200000: "2h", 14400000: "4h", 21600000: "6h", 43200000: "12h", 86400000: "1d" };
+  function hmLoad() {
+    if (!(LAY.hm || LAY.dw) || !C.length) return;
+    var ms = TFMS[S.tf], per = HMP[ms], sym = S.sym, key = sym + "|" + S.tf;
+    if (LAY.hm && HM.key !== key && !HM.busy) {
+      HM.key = key; HM.oi = null; HM.calc = null; HM.err = "";
+      if (!per) { HM.err = "Khung " + S.tf + " chưa có dữ liệu OI (cần ≥5m)"; return; }
+      HM.busy = true;
+      jget("https://fapi.binance.com/futures/data/openInterestHist?symbol=" + sym + "&period=" + per + "&limit=500").then(function (j) {
+        if (!Array.isArray(j) || !j.length) throw new Error("không có dữ liệu OI cho " + sym);
+        HM.oi = j.map(function (r) { return { t: +r.timestamp, v: +r.sumOpenInterestValue }; }).sort(function (a, b) { return a.t - b.t; });
+      }).catch(function (e) { HM.err = "Không tải được OI: " + (e && e.message || e); HM.key = ""; setTimeout(function () { HM.err = ""; draw(); }, 15000); })
+        .then(function () { HM.busy = false; draw(); });
+    }
+    if (LAY.dw && !HM.dpBusy && (HM.dpSym !== sym || Date.now() - HM.dpT > 15000)) {
+      HM.dpBusy = true; HM.dpSym = sym; HM.dpT = Date.now();
+      jget("https://fapi.binance.com/fapi/v1/depth?symbol=" + sym + "&limit=1000").then(function (j) {
+        HM.dp = { sym: sym, b: j.bids.map(function (q) { return [+q[0], +q[1]]; }), a: j.asks.map(function (q) { return [+q[0], +q[1]]; }) }; HM.dpErr = "";
+      }).catch(function (e) { HM.dpErr = "Không tải được sổ lệnh: " + (e && e.message || e); })
+        .then(function () { HM.dpBusy = false; draw(); setTimeout(function () { if (LAY.dw) hmLoad(); }, 15000); });
+    }
+  }
+  function hmCalc() {
+    var k = S.sym + "|" + S.tf + "|" + C.length + "|" + (C[0] && C[0].t) + "|" + (HM.oi ? HM.oi.length : 0);
+    if (HM.calc && HM.ck === k) return HM.calc;
+    var ms = TFMS[S.tf], oi = HM.oi, mix = [[10, .30], [25, .30], [50, .25], [100, .15]], mm = .005, co = [], j = 0, prev = null, i, q, nOi = oi.length;
+    var dOI = new Array(C.length).fill(0), has = new Array(C.length).fill(false), oiAt = new Array(C.length).fill(0);
+    for (i = 0; i < nOi; i++) {
+      var t = oi[i].t - ms; /* mốc OI = cuối kỳ → gán vào nến chứa kỳ đó */
+      var ci = -1, lo = 0, hi = C.length - 1; while (lo <= hi) { var m = (lo + hi) >> 1; if (C[m].t <= t) { ci = m; lo = m + 1; } else hi = m - 1; }
+      if (ci < 0) { prev = oi[i].v; continue; }
+      if (prev !== null) { dOI[ci] += oi[i].v - prev; has[ci] = true; oiAt[ci] = prev; }
+      prev = oi[i].v;
+    }
+    for (i = 0; i < C.length; i++) {
+      q = C[i];
+      /* thanh lý trước: nến này quét qua mức nào thì coi như đã nổ */
+      for (j = 0; j < co.length; j++) { var c = co[j]; if (c.e !== null || c.i0 === i) continue; if (c.s === 1 ? q.l <= c.p : q.h >= c.p) c.e = i; }
+      if (!has[i]) continue;
+      var dv = dOI[i];
+      if (dv > 0) {
+        var px = (q.h + q.l + q.c) / 3;
+        mix.forEach(function (mx) { var L = mx[0], w = dv * .5 * mx[1];
+          co.push({ s: 1, p: px * (1 - 1 / L + mm), i0: i, e: null, w: w, L: L });
+          co.push({ s: -1, p: px * (1 + 1 / L - mm), i0: i, e: null, w: w, L: L }); });
+      } else if (dv < 0 && oiAt[i] > 0) {
+        var f = Math.max(0, 1 + dv / oiAt[i]);
+        co.forEach(function (c) { if (c.e === null) c.w *= f; });
+      }
+    }
+    HM.ck = k; HM.calc = co; return co;
+  }
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(ts) {
     raf = 0;
@@ -5310,6 +5364,56 @@ var FP = (function () {
         x.strokeStyle = col; x.globalAlpha = q.swept !== null ? .35 : 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(xa, y); x.lineTo(xb, y); x.stroke(); x.setLineDash([]);
         x.fillStyle = col; x.fillText(q.type + (q.swept !== null ? " ✓" : ""), Math.max(xa + 3, 3), y - 3); x.globalAlpha = 1;
       });
+    }
+    if ((LAY.hm || LAY.dw) && !CELLMODE) {
+      hmLoad();
+      x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip(); x.font = "600 10px Inter, sans-serif";
+      var hmMsg = "";
+      if (LAY.hm) {
+        if (HM.oi && HM.oi.length) {
+          var hco = hmCalc(), hmx = 0, hj, nb = 90, hs = (mx - mn) / nb, rem = new Array(nb).fill(0), rs = new Array(nb).fill(0);
+          for (hj = 0; hj < hco.length; hj++) if (hco[hj].w > hmx) hmx = hco[hj].w;
+          for (hj = 0; hj < hco.length; hj++) {
+            var hc = hco[hj], ea = hc.e === null ? n : hc.e;
+            if (hc.p < mn || hc.p > mx || ea < V.start || hc.i0 > V.start + V.bars) { continue; }
+            var hk = Math.min(nb - 1, Math.max(0, Math.floor((hc.p - mn) / hs)));
+            if (hc.e === null) { rem[hk] += hc.w; rs[hk] += hc.w * hc.s; }
+            var ha = Math.min(.55, .06 + Math.sqrt(hc.w / hmx) * .5) * (hc.e === null ? 1 : .35);
+            x.fillStyle = "rgba(255," + (hc.e === null ? 170 : 200) + ",40," + ha.toFixed(3) + ")";
+            var hx0 = Math.max(0, X(hc.i0)), hx1 = Math.min(pw, hc.e === null ? pw : X(hc.e));
+            if (hx1 > hx0) x.fillRect(hx0, Math.round(Y(hc.p)) - 1, hx1 - hx0, 2);
+          }
+          var rmx = 0; for (hj = 0; hj < nb; hj++) if (rem[hj] > rmx) rmx = rem[hj];
+          if (rmx > 0) {
+            for (hj = 0; hj < nb; hj++) if (rem[hj] > 0) {
+              var hy1 = Y(mn + (hj + 1) * hs), hy2 = Y(mn + hj * hs), hw = rem[hj] / rmx * pw * .16;
+              x.fillStyle = "rgba(255,170,40," + (.18 + .5 * rem[hj] / rmx).toFixed(2) + ")"; x.fillRect(pw - hw, hy1, hw, Math.max(1, hy2 - hy1 - 1));
+            }
+            var top = [], tk; for (hj = 0; hj < nb; hj++) top.push(hj);
+            top.sort(function (a, b) { return rem[b] - rem[a]; }); var used = [];
+            for (tk = 0; tk < top.length && used.length < 3; tk++) { hj = top[tk]; if (rem[hj] < rmx * .35) break; if (used.some(function (u) { return Math.abs(u - hj) < 6; })) continue; used.push(hj);
+              var pp = mn + (hj + .5) * hs, yy = Y(pp); x.fillStyle = "#ffb52a"; x.textAlign = "right";
+              x.fillText((rs[hj] > 0 ? "Long liq ~" : rs[hj] < 0 ? "Short liq ~" : "Liq ~") + fmtD(pp) + " · ~" + (rem[hj] >= 1e9 ? (rem[hj] / 1e9).toFixed(2) + "B" : (rem[hj] / 1e6).toFixed(1) + "M") + "$", pw - pw * .16 - 4, yy + 3); x.textAlign = "left"; }
+          }
+          hmMsg = "Heatmap thanh lý: ƯỚC TÍNH từ OI, giả định đòn bẩy 10/25/50/100x";
+        } else hmMsg = HM.err || (HM.busy ? "Đang tải OI…" : "Heatmap: chờ dữ liệu OI");
+      }
+      if (LAY.dw) {
+        if (HM.dp && HM.dp.sym === S.sym) {
+          var dbk = 70, ds = (mx - mn) / dbk, db = new Array(dbk).fill(0), da = new Array(dbk).fill(0), dq, dk;
+          HM.dp.b.forEach(function (q2) { if (q2[0] >= mn && q2[0] <= mx) db[Math.min(dbk - 1, Math.floor((q2[0] - mn) / ds))] += q2[0] * q2[1]; });
+          HM.dp.a.forEach(function (q2) { if (q2[0] >= mn && q2[0] <= mx) da[Math.min(dbk - 1, Math.floor((q2[0] - mn) / ds))] += q2[0] * q2[1]; });
+          var dmx = 0; for (dk = 0; dk < dbk; dk++) dmx = Math.max(dmx, db[dk], da[dk]);
+          if (dmx > 0) for (dk = 0; dk < dbk; dk++) {
+            var dv2 = Math.max(db[dk], da[dk]); if (!dv2) continue; var dy1 = Y(mn + (dk + 1) * ds), dy2 = Y(mn + dk * ds), dw = dv2 / dmx * pw * .12;
+            x.fillStyle = db[dk] > da[dk] ? "rgba(46,189,133,.5)" : "rgba(240,82,82,.5)"; x.fillRect(0, dy1, dw, Math.max(1, dy2 - dy1 - 1));
+            if (dv2 === dmx) { x.fillStyle = db[dk] > da[dk] ? "#2ebd85" : "#f05252"; x.fillText("Tường " + (db[dk] > da[dk] ? "mua" : "bán") + " ~" + (dv2 >= 1e6 ? (dv2 / 1e6).toFixed(1) + "M" : (dv2 / 1e3).toFixed(0) + "K") + "$", dw + 4, (dy1 + dy2) / 2 + 3); }
+          }
+          if (!hmMsg) hmMsg = "Tường thanh khoản: sổ lệnh futures thật (1000 mức), cập nhật 15s";
+        } else if (!hmMsg) hmMsg = HM.dpErr || "Đang tải sổ lệnh…";
+      }
+      if (hmMsg) { x.fillStyle = "rgba(255,181,42,.9)"; x.fillText(hmMsg, 8, ph - 8); }
+      x.restore();
     }
     var bdr = Math.max(1, Math.floor(d)), wkW = Math.min(Math.max(Math.floor(d), 1), Math.max(1, Math.floor(bw * d))), bdW;
     (function () { var f = 2.5, t2 = 4, bsp = bw; if (bsp >= f && bsp <= t2) bdW = Math.floor(3 * d); else { var red = 1 - 0.2 * Math.atan(Math.max(t2 - bsp, 0) / (t2 - f)); bdW = Math.min(Math.floor(bsp * red * d * (bsp > 4 ? 0.8 : 1)), Math.floor(bsp * d)); } if (bsp * d >= 8) bdW = Math.min(bdW, Math.floor(bsp * d) - 3); bdW = Math.max(Math.floor(d), bdW); if (bdW % 2 !== wkW % 2) bdW--; bdW = Math.max(1, bdW); })();
@@ -5629,7 +5733,7 @@ var FP = (function () {
     var sv = { V: V, D: D, G: G, LAY: LAY, MAINDR: MAINDR, DCV: DCV, CM: CELLMODE, SIGLV: SIGLV, PLK: PLK, snap: snap, hover: hover, hy: hy, busy: busy };
     V = { start: st, bars: bars, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: false, yc: (hi + lo) / 2, yr: rg * 1.12, vel: 0 };
     D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 };
-    LAY = Object.assign({}, LAY, { vol: 0, struct: 0, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 0, plan: 0, vp: 0, kz: 0, sess: 0, cyc: 0, m90: 0, fp: 0, inv: 0 });
+    LAY = Object.assign({}, LAY, { vol: 0, struct: 0, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 0, hm: 0, dw: 0, plan: 0, vp: 0, kz: 0, sess: 0, cyc: 0, m90: 0, fp: 0, inv: 0 });
     BSNM = { ref: pl ? pl.ent : C[n - 1].c, lo: lo - rg * 0.06, hi: hi + rg * 0.06, rg: rg, lv: ["Midnight Open", "PDH", "PDL"] };
     MAINDR = null; DCV = cv; CELLMODE = true; SIGLV = null; PLK = null; snap = true; hover = -1; hy = -1;
     var g2 = null;
