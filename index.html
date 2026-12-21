@@ -4559,7 +4559,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.126";
+  var VER = "2026-12-18.127";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5226,6 +5226,7 @@ var FP = (function () {
         .then(function () { HM.dpBusy = false; draw(); setTimeout(function () { if (LAY.dw) hmLoad(); }, 15000); });
     }
   }
+  function hmStep(p, f) { var r = Math.max(p * f, 1e-9), e = Math.pow(10, Math.floor(Math.log10(r))), m = r / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; }
   function hmCalc() {
     var k = S.sym + "|" + S.tf + "|" + C.length + "|" + (C[0] && C[0].t) + "|" + (HM.oi ? HM.oi.length : 0);
     if (HM.calc && HM.ck === k) return HM.calc;
@@ -5426,44 +5427,47 @@ var FP = (function () {
       var hmMsg = "";
       if (LAY.hm) {
         if (HM.oi && HM.oi.length) {
-          var hco = hmCalc(), hmx = 0, hj, nb = 90, hs = (mx - mn) / nb, rem = new Array(nb).fill(0), rs = new Array(nb).fill(0);
+          var hco = hmCalc(), hmx = 0, hj, hs = hmStep(C[n - 1].c, .0015), gm = {}, gs = {}, gk, rmx = 0;
           for (hj = 0; hj < hco.length; hj++) if (hco[hj].w > hmx) hmx = hco[hj].w;
           for (hj = 0; hj < hco.length; hj++) {
             var hc = hco[hj], ea = hc.e === null ? n : hc.e;
-            if (hc.p < mn || hc.p > mx || ea < V.start || hc.i0 > V.start + V.bars) { continue; }
-            var hk = Math.min(nb - 1, Math.max(0, Math.floor((hc.p - mn) / hs)));
-            if (hc.e === null) { rem[hk] += hc.w; rs[hk] += hc.w * hc.s; }
+            if (hc.e === null) { var hk = Math.floor(hc.p / hs); gm[hk] = (gm[hk] || 0) + hc.w; gs[hk] = (gs[hk] || 0) + hc.w * hc.s; }
+            if (hc.p < mn || hc.p > mx || ea < V.start || hc.i0 > V.start + V.bars) continue;
             var ha = Math.min(.55, .06 + Math.sqrt(hc.w / hmx) * .5) * (hc.e === null ? 1 : .35);
             x.fillStyle = "rgba(255," + (hc.e === null ? 170 : 200) + ",40," + ha.toFixed(3) + ")";
             var hx0 = Math.max(0, X(hc.i0)), hx1 = Math.min(pw, hc.e === null ? pw : X(hc.e));
             if (hx1 > hx0) x.fillRect(hx0, Math.round(Y(hc.p)) - 1, hx1 - hx0, 2);
           }
-          var rmx = 0; for (hj = 0; hj < nb; hj++) if (rem[hj] > rmx) rmx = rem[hj];
+          for (gk in gm) if (gm[gk] > rmx) rmx = gm[gk];
           if (rmx > 0) {
-            for (hj = 0; hj < nb; hj++) if (rem[hj] > 0) {
-              var hy1 = Y(mn + (hj + 1) * hs), hy2 = Y(mn + hj * hs), hw = rem[hj] / rmx * pw * .16;
-              x.fillStyle = "rgba(255,170,40," + (.18 + .5 * rem[hj] / rmx).toFixed(2) + ")"; x.fillRect(pw - hw, hy1, hw, Math.max(1, hy2 - hy1 - 1));
-            }
-            var top = [], tk; for (hj = 0; hj < nb; hj++) top.push(hj);
-            top.sort(function (a, b) { return rem[b] - rem[a]; }); var used = [];
-            for (tk = 0; tk < top.length && used.length < 3; tk++) { hj = top[tk]; if (rem[hj] < rmx * .35) break; if (used.some(function (u) { return Math.abs(u - hj) < 6; })) continue; used.push(hj);
-              var pp = mn + (hj + .5) * hs, yy = Y(pp); x.fillStyle = "#ffb52a"; x.textAlign = "right";
-              x.fillText((rs[hj] > 0 ? "Long liq ~" : rs[hj] < 0 ? "Short liq ~" : "Liq ~") + fmtD(pp) + " · ~" + (rem[hj] >= 1e9 ? (rem[hj] / 1e9).toFixed(2) + "B" : (rem[hj] / 1e6).toFixed(1) + "M") + "$", pw - pw * .16 - 4, yy + 3); x.textAlign = "left"; }
+            for (gk in gm) { var hlo = gk * hs, hhi = hlo + hs; if (hhi < mn || hlo > mx) continue;
+              var hy1 = Y(hhi), hy2 = Y(hlo), hw = gm[gk] / rmx * pw * .16;
+              x.fillStyle = "rgba(255,170,40," + (.18 + .5 * gm[gk] / rmx).toFixed(2) + ")"; x.fillRect(pw - hw, hy1, hw, Math.max(1, hy2 - hy1 - 1)); }
+            var top = Object.keys(gm).sort(function (a, b) { return gm[b] - gm[a]; }), used = [], tk;
+            for (tk = 0; tk < top.length && used.length < 3; tk++) { var tg = +top[tk]; if (gm[tg] < rmx * .35) break; if (used.some(function (u) { return Math.abs(u - tg) < 6; })) continue; used.push(tg);
+              var pp = (tg + .5) * hs, yy = Y(pp); if (pp < mn || pp > mx) continue; x.fillStyle = "#ffb52a"; x.textAlign = "right";
+              x.fillText((gs[tg] > 0 ? "Long liq ~" : gs[tg] < 0 ? "Short liq ~" : "Liq ~") + fmtD(pp) + " · ~" + (gm[tg] >= 1e9 ? (gm[tg] / 1e9).toFixed(2) + "B" : (gm[tg] / 1e6).toFixed(1) + "M") + "$", pw - pw * .16 - 4, yy + 3); x.textAlign = "left"; }
           }
           hmMsg = "Heatmap thanh lý: ƯỚC TÍNH từ OI";
         } else hmMsg = HM.err || (HM.busy ? "Đang tải OI…" : "Heatmap: chờ dữ liệu OI");
       }
       if (LAY.dw) {
         if (HM.dp && HM.dp.sym === S.sym) {
-          var dbk = 70, ds = (mx - mn) / dbk, db = new Array(dbk).fill(0), da = new Array(dbk).fill(0), dq, dk;
-          HM.dp.b.forEach(function (q2) { if (q2[0] >= mn && q2[0] <= mx) db[Math.min(dbk - 1, Math.floor((q2[0] - mn) / ds))] += q2[0] * q2[1]; });
-          HM.dp.a.forEach(function (q2) { if (q2[0] >= mn && q2[0] <= mx) da[Math.min(dbk - 1, Math.floor((q2[0] - mn) / ds))] += q2[0] * q2[1]; });
-          var dmx = 0; for (dk = 0; dk < dbk; dk++) dmx = Math.max(dmx, db[dk], da[dk]);
-          if (dmx > 0) for (dk = 0; dk < dbk; dk++) {
-            var dv2 = Math.max(db[dk], da[dk]); if (!dv2) continue; var dy1 = Y(mn + (dk + 1) * ds), dy2 = Y(mn + dk * ds), dw = dv2 / dmx * pw * .12;
-            x.fillStyle = db[dk] > da[dk] ? "rgba(46,189,133,.5)" : "rgba(240,82,82,.5)"; x.fillRect(0, dy1, dw, Math.max(1, dy2 - dy1 - 1));
-            if (dv2 === dmx) { x.fillStyle = db[dk] > da[dk] ? "#2ebd85" : "#f05252"; x.fillText("Tường " + (db[dk] > da[dk] ? "mua" : "bán") + " ~" + (dv2 >= 1e6 ? (dv2 / 1e6).toFixed(1) + "M" : (dv2 / 1e3).toFixed(0) + "K") + "$", dw + 4, (dy1 + dy2) / 2 + 3); }
-          }
+          var dstep = hmStep(C[n - 1].c, .0004), dbm = {}, dam = {}, dmx = 0, dkk;
+          HM.dp.b.forEach(function (q2) { var kk = Math.floor(q2[0] / dstep); dbm[kk] = (dbm[kk] || 0) + q2[0] * q2[1]; });
+          HM.dp.a.forEach(function (q2) { var kk = Math.floor(q2[0] / dstep); dam[kk] = (dam[kk] || 0) + q2[0] * q2[1]; });
+          var bestB = null, bestA = null;
+          for (dkk in dbm) { if (dbm[dkk] > dmx) dmx = dbm[dkk]; if (!bestB || dbm[dkk] > dbm[bestB]) bestB = dkk; }
+          for (dkk in dam) { if (dam[dkk] > dmx) dmx = dam[dkk]; if (!bestA || dam[dkk] > dam[bestA]) bestA = dkk; }
+          var dtxt = function (v) { return v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : (v / 1e3).toFixed(0) + "K"; };
+          [[dbm, "rgba(46,189,133,.5)"], [dam, "rgba(240,82,82,.5)"]].forEach(function (pr) {
+            for (var kk in pr[0]) { var lo = kk * dstep, hi = lo + dstep; if (hi < mn || lo > mx) continue;
+              var dy1 = Y(hi), dy2 = Y(lo), dw = pr[0][kk] / dmx * pw * .12; x.fillStyle = pr[1]; x.fillRect(0, dy1, dw, Math.max(1, dy2 - dy1 - 1)); }
+          });
+          [[bestB, dbm, "mua", "#2ebd85"], [bestA, dam, "bán", "#f05252"]].forEach(function (q3) {
+            if (q3[0] === null) return; var lo = q3[0] * dstep, yy = (Y(lo) + Y(lo + dstep)) / 2; if (yy < 12 || yy > ph - 10) return;
+            x.fillStyle = q3[3]; x.fillText("Tường " + q3[2] + " ~" + dtxt(q3[1][q3[0]]) + "$ @" + fmtD(lo + dstep / 2), pw * .12 + 6, yy + 3);
+          });
           if (!hmMsg) hmMsg = "Tường thanh khoản: sổ lệnh thật · 15s";
         } else if (!hmMsg) hmMsg = HM.dpErr || "Đang tải sổ lệnh…";
       }
