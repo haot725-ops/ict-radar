@@ -165,3 +165,24 @@ Nguồn ý tưởng: bài viết của một trader ẩn danh về momentum xuy�
 - Chưa có hash từng file dữ liệu cặp (provenance `unknown_legacy_cache`); phải có trước khi chạy bất kỳ cửa sổ niêm phong nào.
 - Chưa chốt công thức Deflated Sharpe; tạm dùng Bonferroni.
 - Trễ khớp lệnh 1 nến (độ trễ thật) không có trong chế độ khắt khe vì nằm trong lõi; nếu muốn phải đăng ký phiên bản lõi mới.
+
+## Phiên bản 1.3 — BẢN NHÁP (soạn 2026-12-22; chỉ là tài liệu, chưa kiểm gì)
+
+### 6. Giả thuyết EXT-1: kèo vào muộn trong sóng có kỳ vọng thấp hơn kèo vào sớm (app, chiến lược A/B/C)
+
+- **Động cơ:** chủ repo thấy kèo của app thường xuất hiện giữa sóng nên rủi ro. Đây là quan sát chủ quan, chưa phải bằng chứng.
+- **Định nghĩa cố định** (app v.139, nằm ngoài lõi, không đổi mã băm lõi): `ext = |close(nến tín hiệu) − EMA20| / ATR14` tại nến tín hiệu. Ba nhóm cố định: Sớm `ext ≤ 1`, Giữa sóng `1 < ext ≤ 2`, Muộn `ext > 2`. Không đổi mốc 1 và 2 sau khi xem kết quả.
+- **Giả thuyết (một chiều):** kỳ vọng R mỗi lệnh (đã trừ phí) của nhóm Sớm > nhóm Muộn.
+- **Dữ liệu được phép dùng để KIỂM:** chỉ lệnh có thời điểm tín hiệu từ 2026-12-22 trở đi (nhật ký theo dõi tiến tới). Backtest lịch sử trong app chỉ để quan sát; dữ liệu đó đã bị xem nên không tính là kiểm.
+- **Điều kiện đủ mẫu:** mỗi nhóm ít nhất 30 lệnh; thiếu thì chờ, không hạ ngưỡng, không gộp nhóm.
+- **Chưa dùng làm bộ lọc.** Chỉ khi EXT-1 qua kiểm mới được đề xuất bật lọc, và việc bật là một thay đổi riêng phải ghi vào sổ đếm số lần thử.
+- Mỗi biến thể khác (mốc ATR khác, EMA khác, đo theo fib/swing) là một lần thử mới, tăng N_trials.
+
+### 7. Chiến lược D "Quét thanh khoản & đảo chiều" (app v.143; quy tắc khóa trước khi chạy, chưa kiểm)
+
+- **Động cơ:** A/B/C đều dùng EMA/phá vỡ nên vào muộn giữa sóng; backtest M15 Top 30 (22/12/2026) cho kỳ vọng nửa sau A −0,19R, B −0,00R, C −0,43R. D đổi bản chất điều kiện: vào ở điểm đảo chiều sau khi quét thanh khoản, không dùng EMA.
+- **Quy tắc cố định** (nến tín hiệu i, ATR14, lấy 20 nến liền trước i): LONG nếu `low[i] < min(low 20 nến trước) − 0,1·ATR` và `close[i] > min(low 20 nến trước)` và nến tăng; SHORT đối xứng với đỉnh. Bỏ nếu biên độ nến i > 3·ATR. Vào ở giá mở nến kế tiếp. Không chỉnh 20, 0,1, 3 sau khi xem kết quả.
+- **SL/TP:** dùng nguyên bộ 9 cấu hình của app (chọn trên nửa đầu, chấm nửa sau), không thêm cấu hình.
+- **Dữ liệu:** lần chạy lịch sử trong app chỉ để quan sát. Chỉ kiểm giả thuyết bằng kèo tiến tới từ 2026-12-22 (nhật ký theo dõi), cần ≥100 lệnh độc lập tính trên ≥10 mã; thiếu thì chờ.
+- **Tiêu chí:** nhãn "Tốt" theo luật hiện hành của app (n≥100, lãi cả hai nửa, bỏ top-2 vẫn lãi, ≥60% mã dương, từ 10 mã). Một giả thuyết, α = 0,05, tính vào N_trials.
+- **Biến thể để dành, mỗi cái là một lần thử mới:** D + funding cực đoan (funding lịch sử có thể backtest), D + OI giảm mạnh (OI lịch sử Binance chỉ ~30 ngày nên chủ yếu kiểm tiến tới), D + vùng heatmap thanh lý.
