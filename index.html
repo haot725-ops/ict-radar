@@ -4817,7 +4817,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.142";
+  var VER = "2026-12-18.143";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -6734,7 +6734,7 @@ var FP = (function () {
         TS.msg = "Đang chạy 3 chiến lược…"; renderCal(); await new Promise(function (res) { setTimeout(res, 20); });
         var P = stratPrep(arr), mid = (210 + arr.length) / 2, out = { fx: fx ? 1 : 0, when: Date.now(), bars: arr.length, days: Math.round(arr.length * tf0 / 864e5), cf: {}, tr: {} };
         SKEY.forEach(function (k) {
-          var cf = stCfg(k), sg = stratSignals(arr, P, k, 0); out.cf[k] = cf;
+          var cf = stCfg(k), sg = stratSig(arr, P, k, 0); out.cf[k] = cf;
           out.tr[k] = stratTrades(arr, P, sg, cf.sl, BT_MODES[cf.mode], mid).map(function (t) { return { dir: t.dir, tEnd: t.tEnd, R: t.R, tp: t.tp, h: t.h }; });
         });
         lsSet("ictTs:" + key, out);
@@ -7047,7 +7047,25 @@ var FP = (function () {
     SC_BY[tfk] = d; return d;
   }
   function sigLoad() { var ky = skey(S.tf); if (SC.tf === ky) return; var c = SC_BY[ky] || scLoad(ky); SC.tf = ky; if (c) { SC.fresh = c.fresh; SC.recent = c.recent; SC.when = c.when; SC.nsym = c.nsym; SC.kinds = c.kinds || {}; } else { SC.fresh = []; SC.recent = []; SC.when = 0; SC.nsym = 0; SC.kinds = {}; } }
-  var SKEY = ["A", "B", "C"], SCOL = { A: "#6188ff", B: "#f5b73b", C: "#9b7bff" };
+  var SKEY = ["A", "B", "C", "D"], SCOL = { A: "#6188ff", B: "#f5b73b", C: "#9b7bff", D: "#2ec4b6" };
+  /* Chiến lược D (v.143, nằm ngoài lõi): quét thanh khoản rồi đảo chiều, không dùng EMA. Quy tắc cố định trong docs/PREREG.md mục 7, không chỉnh theo kết quả. */
+  STRAT.D = "Quét & đảo chiều";
+  STRAT_D.D = "Giá quét thủng đáy (hoặc đỉnh) 20 nến gần nhất bằng râu ≥0,1 ATR rồi đóng nến ngược lại trong vùng cũ. Vào sớm ở điểm đảo, không đợi EMA";
+  function stratDAt(c, P, i) {
+    if (i < 210) return 0;
+    var x = c[i], a = P.atr[i], k, lo = Infinity, hi = -Infinity;
+    if (!a || x.h - x.l > 3 * a) return 0;
+    for (k = i - 20; k < i; k++) { if (c[k].l < lo) lo = c[k].l; if (c[k].h > hi) hi = c[k].h; }
+    if (x.l < lo - 0.1 * a && x.c > lo && x.c > x.o) return 1;
+    if (x.h > hi + 0.1 * a && x.c < hi && x.c < x.o) return -1;
+    return 0;
+  }
+  function stratSig(c, P, kind, from, live) {
+    if (kind !== "D") return stratSignals(c, P, kind, from, live);
+    var out = [], i;
+    for (i = Math.max(210, from || 0); i < c.length - (live ? 0 : 1); i++) { var d = stratDAt(c, P, i); if (d) out.push({ i: i, dir: d }); }
+    return out;
+  }
   function stKey() { return "ictStrat3:" + S.tf; }   /* v2: có phí + chọn trên nửa đầu / chấm nửa sau; kết quả bản cũ không dùng lại */
   function stRestore() {
     if (SR.run || (SR.res && SR.tf === S.tf)) return;
@@ -7088,7 +7106,7 @@ var FP = (function () {
           used++; bars += arr.length;
           var P = stratPrep(arr), mid = (210 + arr.length) / 2;
           SKEY.forEach(function (kk) {
-            var sg = stratSignals(arr, P, kk, 0), vi = 0;
+            var sg = stratSig(arr, P, kk, 0), vi = 0;
             STRAT_SL.forEach(function (sl) { BT_MODES.forEach(function (m) { stratTrades(arr, P, sg, sl, m, mid).forEach(function (t) { t.sy = si2; t.fee = STRAT_COST / 100 * arr[t.i + 1].o / (P.atr[t.i] * sl); t.ext = Math.abs(arr[t.i].c - P.e20[t.i]) / P.atr[t.i]; acc[kk][vi].push(t); }); vi++; }); });
           });
           await new Promise(function (res) { setTimeout(res, 0); });
@@ -7128,7 +7146,7 @@ var FP = (function () {
   function perDayOf(k) { var r = SR.res; if (!r || !r.trades[k]) return 0; return r.trades[k].length / Math.max(1, r.meta.days); }
   function renderStrat() {
     var el = $("stc"); if (!el) return; stRestore();
-    var h = "<h2>So sánh 3 chiến lược <span>" + S.tf + (SR.res ? " · chạy " + ago(SR.res.when) : "") + "</span></h2>";
+    var h = "<h2>So sánh các chiến lược <span>" + S.tf + (SR.res ? " · chạy " + ago(SR.res.when) : "") + "</span></h2>";
     if (SR.run) {
       var pb0 = $("stpb"); if (pb0 && el.contains(pb0)) { pb0.style.width = SR.pct + "%"; var pt0 = $("stpt"); if (pt0) pt0.textContent = SR.msg + " · " + SR.pct + "%"; return; }
       h += "<div class=\"conf pgb\"><i id=\"stpb\" style=\"width:" + SR.pct + "%\"></i></div><div class=\"note\" id=\"stpt\">" + SR.msg + " · " + SR.pct + "%</div><button class=\"go ghost\" id=\"stopst\" style=\"min-height:46px\">DỪNG</button>";
@@ -7202,7 +7220,7 @@ var FP = (function () {
             ok++;
             var P = stratPrep(arr), n = arr.length;
             kinds.forEach(function (k) {
-              var cf = stCfg(k), tps = BT_MODES[cf.mode], sgs = stratSignals(arr, P, k, n - bars24 - 3, true), pos = 0, busy = 0;
+              var cf = stCfg(k), tps = BT_MODES[cf.mode], sgs = stratSig(arr, P, k, n - bars24 - 3, true), pos = 0, busy = 0;
               sgs = sgs.filter(function (sg) {
                 if (sg.i < busy) return false;
                 var i1 = sg.i + 1; if (i1 >= n) return true;
@@ -7423,7 +7441,7 @@ var FP = (function () {
       var arr = await histKlines(o0.sym, 3000, o0.tf); if (arr.length < 400) throw new Error("ít dữ liệu");
       var P = stratPrep(arr), days = Math.round(arr.length * o0.tfm / 864e5);
       need.forEach(function (o) {
-        var sg = stratSignals(arr, P, o.k, 0), tr = stratTrades(arr, P, sg, o.cf.sl, o.tps, (210 + arr.length) / 2);
+        var sg = stratSig(arr, P, o.k, 0), tr = stratTrades(arr, P, sg, o.cf.sl, o.tps, (210 + arr.length) / 2);
         o.chk = { v: stVerdict(tr), n: tr.length, days: days };
         CKC[key0 + "|" + o.k + "|" + o.cf.sl + "|" + o.cf.mode] = { when: Date.now(), v: o.chk };
       });
