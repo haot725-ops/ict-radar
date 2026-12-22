@@ -2559,6 +2559,17 @@ html body #v-mkt .card.mkxw { background: none !important; border: 0 !important;
 .wlcard .wlr .pc .p { font-size: 12px; font-weight: 500; color: var(--dim); }
 .wlcard .wlr .pc .c, .wlcard .wlr .pc .c.u, .wlcard .wlr .pc .c.d { padding: 0; background: none; border-radius: 0; font-size: 13px; font-weight: 700; }
 .mkx-row b { flex-basis: 122px; }
+
+/* Thanh tiến độ mượt: không chạy lại hiệu ứng vào, đổi độ rộng bằng transition, có ánh chạy */
+.conf.pgb { position: relative; height: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+.conf.pgb i { position: relative; overflow: hidden; animation: none !important; transform: none !important; transition: width .7s cubic-bezier(.22,.8,.24,1); background: linear-gradient(90deg, #b98a2f, #e2b865 60%, #f4dc9c); box-shadow: 0 0 10px rgba(226,184,101,.45); }
+.conf.pgb i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.55) 50%, transparent 80%); transform: translateX(-100%); animation: pgsh 1.5s ease-in-out infinite; }
+.conf.pgb.st i::after { animation: none; display: none; }
+.conf.pgb.full i { background: linear-gradient(90deg, #12a06c, #16c784); box-shadow: 0 0 10px rgba(22,199,132,.4); }
+.conf.pgb.ind i { position: absolute; left: -40%; width: 40% !important; transition: none; animation: pgind 1.4s ease-in-out infinite !important; }
+@keyframes pgsh { to { transform: translateX(100%); } }
+@keyframes pgind { from { left: -40%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .conf.pgb i::after, .conf.pgb.ind i { animation: none !important; } .conf.pgb i { transition: none; } }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4806,7 +4817,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.141";
+  var VER = "2026-12-18.142";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -6783,7 +6794,7 @@ var FP = (function () {
       if (TS.list.length) h += "<div class=\"chs\">" + TS.list.slice().reverse().map(function (k) { var q = tsParse(k); return "<button data-ts=\"" + k + "\" class=\"" + (k === TS.cur ? "on" : "") + "\">" + dispSym(q[0]) + " · " + q[1] + "</button>"; }).join("") + "</div>";
       h += "<div class=\"tsrow\"><div class=\"ac\"><input id=\"tsin\" placeholder=\"Chọn hoặc gõ mã (SOL, EUR/USD, XAU…)\" value=\"" + (TS.in || "").replace(/[^A-Za-z0-9/]/g, "") + "\" autocomplete=\"off\" autocapitalize=\"characters\"><div class=\"acl\" id=\"acl\" hidden></div></div><button class=\"go\" id=\"tsgo\"" + (TS.run ? " disabled" : "") + ">" + (TS.run ? "…" : "TEST") + "</button></div>";
       h += "<div class=\"acts\">" + [[1000, "1000"], [3000, "3000"], [6000, "6000"]].map(function (x) { return "<button class=\"mini" + (TS.depth === x[0] ? " on" : "") + "\" data-td=\"" + x[0] + "\">" + x[1] + " nến</button>"; }).join("") + (isFx() ? "" : "<button class=\"mini\" id=\"tscur\">Mã đang xem</button>") + (TS.cur ? "<button class=\"mini\" id=\"tsdel\">Xóa mã</button>" : "") + "</div>";
-      if (TS.run) h += "<div class=\"conf\"><i style=\"width:60%\"></i></div><div class=\"note\">" + TS.msg + "</div>";
+      if (TS.run) h += "<div class=\"conf pgb ind\"><i style=\"width:60%\"></i></div><div class=\"note\">" + TS.msg + "</div>";
       var rs = tsRes(TS.cur);
       if (rs) h += "<div class=\"stl\"><span><b>" + dispSym(tsParse(TS.cur)[0]) + " · " + tsParse(TS.cur)[1] + "</b> · " + rs.bars + " nến ≈ " + rs.days + " ngày · " + ago(rs.when) + "</span></div>";
       h += info("Chạy A/B/C trên lịch sử của một mã bất kỳ, dùng SL/TP đang chọn cho từng chiến lược" + (rs ? " (" + SKEY.map(function (k) { return k + ": SL " + rs.cf[k].sl + " ATR, TP " + TPN[rs.cf[k].mode]; }).join("; ") + ")" : " (mặc định SL 1.5 ATR, TP xa)") + ". Một mã đơn lẻ dễ trùng hợp, nên test vài mã." + (rs && rs.fx ? " Forex không có khối lượng thật nên chiến lược B (Phá vỡ) gần như không ra kèo." : ""));
@@ -6935,12 +6946,13 @@ var FP = (function () {
   function renderBT() {
     btRestore();
     var er = $("btr"), el = $("btc"); if (!er || !el) return;
+    if (BT.run) { var pb1 = $("btpb"); if (pb1 && er.contains(pb1)) { pb1.style.width = BT.pct + "%"; var pt1 = $("btpt"); if (pt1) pt1.textContent = BT.msg + " · " + BT.pct + "%"; return; } }
     /* ---- mục Tối ưu ---- */
     var wasOpen = !!(er.querySelector("details") && er.querySelector("details").open);
     var h = "<h2>Tự động tối ưu <span>" + S.tf + (BT.when ? " · chạy " + ago(BT.when) : "") + "</span></h2>";
     var est = btEstimate(), o = BT.sug && BT.sug.opt, curC = curCfg();
     if (BT.run) {
-      h += "<div class=\"conf\"><i style=\"width:" + BT.pct + "%\"></i></div><div class=\"note\">" + BT.msg + " · " + BT.pct + "%</div><button class=\"go ghost\" id=\"btstop\" style=\"min-height:46px\">DỪNG</button>";
+      h += "<div class=\"conf pgb\"><i id=\"btpb\" style=\"width:" + BT.pct + "%\"></i></div><div class=\"note\" id=\"btpt\">" + BT.msg + " · " + BT.pct + "%</div><button class=\"go ghost\" id=\"btstop\" style=\"min-height:46px\">DỪNG</button>";
     } else {
       var sameC = function (c, d) { return c.min === d.min && c.hard === d.hard && c.mode === d.mode && c.sl === d.sl && c.f.join() === d.f.join(); };
       var curA = BT.trades ? btAggregate(BT.trades, curC.min, curC.hard, curC.mode * 2 + curC.sl, curC.f) : null, dec = null;
@@ -7105,7 +7117,7 @@ var FP = (function () {
   }
   function stExtra(k, r, b) {
     var fee = b.fee || 0, small = tfms <= 15 * 6e4, ns = SR.res && SR.res.meta ? SR.res.meta.syms : 1, n = b.n || 0, pc = Math.min(100, n);
-    var h = "<div class=\"note stx\">Mẫu: <b>" + n + "/100</b> lệnh<div class=\"conf\" style=\"margin:5px 0 4px\"><i style=\"width:" + pc + "%\"></i></div>";
+    var h = "<div class=\"note stx\">Mẫu: <b>" + n + "</b> lệnh" + (n >= 100 ? " (đủ 100)" : " / 100") + "<div class=\"conf pgb st" + (n >= 100 ? " full" : "") + "\" style=\"margin:5px 0 4px\"><i style=\"width:" + pc + "%\"></i></div>";
     if (n < 100 || ns < 10) h += (ns < 10 ? "Mới chạy " + ns + " mã" + (ns < 2 ? ", nhãn chỉ để tham khảo" : ", chưa thể gọi \"Tốt\"") + ". Chạy Top 10 hoặc Top 30 để đủ mẫu." : "Cần thêm " + (100 - n) + " lệnh (thêm mã hoặc dữ liệu dài hơn).") + "<br>";
     if (r.ind && ns > 1) h += "Lệnh cùng chiều trong cùng ngày trên nhiều mã thường chung một con sóng, nên " + n + " lệnh chỉ tương đương khoảng <b>" + r.ind + " cụm độc lập</b>" + (r.ind < 100 ? " (độ tin cậy thấp hơn con số lệnh)" : "") + ".<br>";
     h += "Phí + trượt giá ≈ <b>" + fee.toFixed(2) + "R</b> mỗi lệnh";
@@ -7118,7 +7130,8 @@ var FP = (function () {
     var el = $("stc"); if (!el) return; stRestore();
     var h = "<h2>So sánh 3 chiến lược <span>" + S.tf + (SR.res ? " · chạy " + ago(SR.res.when) : "") + "</span></h2>";
     if (SR.run) {
-      h += "<div class=\"conf\"><i style=\"width:" + SR.pct + "%\"></i></div><div class=\"note\">" + SR.msg + " · " + SR.pct + "%</div><button class=\"go ghost\" id=\"stopst\" style=\"min-height:46px\">DỪNG</button>";
+      var pb0 = $("stpb"); if (pb0 && el.contains(pb0)) { pb0.style.width = SR.pct + "%"; var pt0 = $("stpt"); if (pt0) pt0.textContent = SR.msg + " · " + SR.pct + "%"; return; }
+      h += "<div class=\"conf pgb\"><i id=\"stpb\" style=\"width:" + SR.pct + "%\"></i></div><div class=\"note\" id=\"stpt\">" + SR.msg + " · " + SR.pct + "%</div><button class=\"go ghost\" id=\"stopst\" style=\"min-height:46px\">DỪNG</button>";
       el.innerHTML = h; var sp0 = $("stopst"); if (sp0) sp0.addEventListener("click", function () { SR.cancel = true; SR.msg = "Đang dừng…"; }); return;
     }
     h += "<div class=\"note\">Mỗi chiến lược chỉ dùng vài chỉ báo, vào lệnh ở nến kế tiếp, SL theo ATR, TP1 tối thiểu 2R, chốt 1/3 mỗi TP rồi dời SL về Entry. App thử 9 cách đặt SL và TP cho từng chiến lược, CHỌN trên nửa dữ liệu đầu rồi CHẤM trên nửa sau (nửa chưa dùng để chọn). Kết quả đã trừ phí + trượt giá ≈"+STRAT_COST+"% mỗi lệnh, chưa tính funding.</div>";
@@ -7546,7 +7559,7 @@ var FP = (function () {
     stRestore();
     var h = "<div class=\"herot\"><div><small>QUÉT TÍN HIỆU · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét</em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "</button>"; }).join("") + "</span></span></span></small><b>" + (SC.run ? "<span id=\"sctxt\">Đang quét… " + SC.pct + "%</span>" : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (SC.run ? "…" : "QUÉT") + "</button></div>";
     h += "<div class=\"tk-sum\"><span><b>" + fr.length + "</b> kèo mới</span><span><b>" + (fr.length + rc.length) + "</b> trong 24h</span><span><b>" + SC.nsym + "</b> mã</span><span>" + (SC.when ? fmtAge((Date.now() - SC.when) / 6e4) : "chưa quét") + "</span></div>";
-    if (SC.run) h += "<div class=\"conf\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
+    if (SC.run) h += "<div class=\"conf pgb\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
     var nEn = SKEY.filter(function (k) { return SR.en[k]; }).length;
     h += "<details class=\"sset scopt\" id=\"scopt\"" + (SC.optOpen ? " open" : "") + "><summary>Tùy chọn quét <small>" + (SCS === "vol" ? "Top vol" : "Tăng/giảm") + " · " + SCN + " mã · " + nEn + " chiến lược</small></summary><div class=\"sb\">";
     h += "<h4>NGUỒN MÃ</h4><div class=\"seg3\" id=\"scsrc\"><button data-src=\"vol\" class=\"" + (SCS === "vol" ? "on" : "") + "\">Top vol</button><button data-src=\"mv\" class=\"" + (SCS === "mv" ? "on" : "") + "\">Top tăng/giảm</button></div>";
@@ -8676,9 +8689,11 @@ var FP = (function () {
     MT.btRun = false; mtbRender();
   }
   function mtbRender() {
-    var el = $("mtbc"); if (!el) return; var B = MT.bt, h = "<h2>Backtest đa khung <span>" + dispSym(S.sym) + (B && B.when ? " · " + ago(B.when) : "") + "</span></h2>";
+    var el = $("mtbc"); if (!el) return;
+    if (MT.btRun && MT.bt) { var pb2 = $("mtbpb"); if (pb2 && el.contains(pb2)) { pb2.style.width = MT.bt.pct + "%"; var pt2 = $("mtbpt"); if (pt2) pt2.textContent = mtEsc(MT.bt.msg) + " · " + MT.bt.pct + "%"; return; } }
+    var B = MT.bt, h = "<h2>Backtest đa khung <span>" + dispSym(S.sym) + (B && B.when ? " · " + ago(B.when) : "") + "</span></h2>";
     h += "<div class=\"note\">Chạy đúng bộ gộp D1 → H4 → M15 → M5 trên nến lịch sử của cặp đang chọn: khớp limit phải xuyên entry 1 tick, cùng nến chạm SL và TP tính SL trước, có phí. Chia mẫu trong/ngoài (walk-forward). Chỉ tin hạng khi có từ 100 lệnh.</div>";
-    if (MT.btRun && B) h += "<div class=\"conf\"><i style=\"width:" + B.pct + "%\"></i></div><div class=\"note\">" + mtEsc(B.msg) + " · " + B.pct + "%</div>";
+    if (MT.btRun && B) h += "<div class=\"conf pgb\"><i id=\"mtbpb\" style=\"width:" + B.pct + "%\"></i></div><div class=\"note\" id=\"mtbpt\">" + mtEsc(B.msg) + " · " + B.pct + "%</div>";
     else h += "<button class=\"go\" id=\"mtbgo\" style=\"margin-top:10px\">" + (B && B.txt ? "Chạy lại" : "Chạy backtest") + "</button>";
     if (B && B.msg && !MT.btRun) h += "<div class=\"state bear\" style=\"margin-top:10px\"><i></i><div>" + mtEsc(B.msg) + "</div></div>";
     if (B && B.txt && !MT.btRun) h += "<div class=\"note\" style=\"margin-top:10px\">" + mtEsc(B.info || "") + " · funding lịch sử chưa có trong app nên tính 0, bot dùng funding thật khi có.</div><pre style=\"margin:8px 0 0;white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#cdd9e6\">" + mtEsc(B.txt) + "</pre>";
