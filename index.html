@@ -2538,6 +2538,27 @@ html body #v-mkt .card.mkxw { background: none !important; border: 0 !important;
 .wlin { animation: mkxrow .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
 .wlrow .wlr:active { transform: scale(.985); transition: transform .12s; }
 @media (prefers-reduced-motion: reduce) { .wlin { animation: none; } }
+
+/* Watchlist đồng bộ với danh sách Market */
+.wlcard .wlh h2 { font-size: 15px; letter-spacing: 0; text-transform: none; }
+.wlcard .wlt { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; margin: 10px 0 6px; border-radius: 13px; background: rgba(255,255,255,.05); overflow-x: auto; scrollbar-width: none; }
+.wlcard .wlt::-webkit-scrollbar { display: none; }
+.wlcard .wltb { flex: 0 0 auto; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--dim); background: none; border: 0; box-shadow: none; transition: background .25s, color .25s, transform .15s; }
+.wlcard .wltb:active { transform: scale(.94); }
+.wlcard .wltb.on { color: var(--onacc, #1a1406); background: var(--acc); box-shadow: 0 4px 14px rgba(var(--accrgb), .3); }
+.wlcard .wltb i { font-style: normal; opacity: .7; margin-left: 5px; font-weight: 600; }
+.wlcard .wlrow { border-top: 0; border-bottom: 1px solid var(--line); }
+.wlcard .wlrow:last-of-type { border-bottom: 0; }
+.wlcard .wlr { padding: 10px 6px; gap: 10px; grid-template-columns: minmax(0, 1fr) 64px minmax(70px, auto); }
+.wlcard .wlr .av { width: 30px; height: 30px; font-size: 9px; }
+.wlcard .wlr .s { gap: 10px; }
+.wlcard .wlr .nm b { font-size: 14px; font-weight: 700; }
+.wlcard .wlr .nm small { font-size: 11px; font-weight: 500; }
+.wlcard .wlr .sp svg { width: 64px; height: 28px; }
+.wlcard .wlr .pc { gap: 1px; }
+.wlcard .wlr .pc .p { font-size: 12px; font-weight: 500; color: var(--dim); }
+.wlcard .wlr .pc .c, .wlcard .wlr .pc .c.u, .wlcard .wlr .pc .c.d { padding: 0; background: none; border-radius: 0; font-size: 13px; font-weight: 700; }
+.mkx-row b { flex-basis: 122px; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4785,7 +4806,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.137";
+  var VER = "2026-12-18.138";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -8392,7 +8413,7 @@ var FP = (function () {
   function mkList(kind) {
     var bin = MKO.bin, hl = MKO.hl, gate = MKO.gate, src = bin || gate || hl, rows = [], mx = 1;
     if (!src && kind !== "fund") return "<div class=\"wlempty\">Chưa có dữ liệu</div>";
-    if (kind === "up") rows = src.topG.slice(0, 6); else if (kind === "dn") rows = src.topL.slice(0, 6); else if (kind === "vol") rows = (bin ? bin.topV : src.rows || []).slice(0, 6);
+    if (kind === "up") rows = src.topG.slice(0, 6); else if (kind === "dn") rows = src.topL.slice(0, 6); else if (kind === "vol") rows = (bin ? bin.topV : src.rows || []).filter(function (r) { return !STABLE_RE.test(r.b); }).slice(0, 6);
     if (kind === "fund") {
       var fl = hl && hl.fundTop ? hl.fundTop.slice(0, 6) : [];
       if (!fl.length) return "<div class=\"wlempty\">Không lấy được funding Hyperliquid</div>";
@@ -8462,7 +8483,7 @@ var FP = (function () {
     h += "<div class=\"mkx-card\" id=\"mkses\" style=\"--i:1\">" + mkSession() + "</div>";
     /* 3. Biến động nổi bật */
     var tabs = [["vol", "Volume"], ["fund", "Funding"]];
-    h += "<div class=\"mkx-card\" style=\"--i:2\"><div class=\"mkx-th\"><b>Dòng tiền &amp; funding</b><small>top 6 · tăng/giảm ở tab Coin</small></div><div class=\"mkx-seg\" role=\"tablist\">" + tabs.map(function (t) { return "<button type=\"button\" role=\"tab\" data-mt=\"" + t[0] + "\" class=\"" + (MKX.tab === t[0] ? "on" : "") + "\">" + t[1] + "</button>"; }).join("") + "</div><div class=\"mkx-list\" id=\"mklist\">" + mkList(MKX.tab) + "</div></div>";
+    h += "<div class=\"mkx-card\" style=\"--i:2\"><div class=\"mkx-th\"><b>Volume &amp; funding</b><small>top 6 · 24h</small></div><div class=\"mkx-seg mkx-seg2\" role=\"tablist\">" + tabs.map(function (t) { return "<button type=\"button\" role=\"tab\" data-mt=\"" + t[0] + "\" class=\"" + (MKX.tab === t[0] ? "on" : "") + "\">" + t[1] + "</button>"; }).join("") + "</div><div class=\"mkx-list\" id=\"mklist\">" + mkList(MKX.tab) + "</div></div>";
     if (MKO.err.length) h += "<div class=\"note\">Nguồn lỗi: " + MKO.err.map(function (e) { return e.replace(/</g, "&lt;"); }).join(" · ") + "</div>";
     h += "</div>";
     o.innerHTML = h;
