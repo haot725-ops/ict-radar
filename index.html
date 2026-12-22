@@ -4806,7 +4806,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.140";
+  var VER = "2026-12-18.141";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -7091,7 +7091,8 @@ var FP = (function () {
           }); });
           var pk = stPick(vars, used); var ex = null;
           if (pk.best) { ex = [[0, 1], [1, 2], [2, 99]].map(function (g) { var q = acc[kk][pk.best.vi].filter(function (t) { return t.ext >= g[0] && t.ext < g[1]; }), st2 = sumStats(q); return { n: st2.n, e: st2.exp }; }); }
-          rows[kk] = { label: pk.label, best: pk.best, vars: vars.length, ext: ex };
+          var ind = 0; if (pk.best) { var sn = {}; acc[kk][pk.best.vi].forEach(function (t) { sn[t.dir + "|" + Math.floor(t.tAct / 864e5)] = 1; }); ind = Object.keys(sn).length; }
+          rows[kk] = { label: pk.label, best: pk.best, vars: vars.length, ext: ex, ind: ind };
           trades[kk] = pk.best ? acc[kk][pk.best.vi].map(function (t) { return { sy: t.sy, tEnd: t.tEnd, R: t.R, tp: t.tp, dir: t.dir }; }) : [];
         });
         SR.res = { when: Date.now(), meta: { syms: used, bars: bars, days: days }, rows: rows, trades: trades };
@@ -7106,6 +7107,7 @@ var FP = (function () {
     var fee = b.fee || 0, small = tfms <= 15 * 6e4, ns = SR.res && SR.res.meta ? SR.res.meta.syms : 1, n = b.n || 0, pc = Math.min(100, n);
     var h = "<div class=\"note stx\">Mẫu: <b>" + n + "/100</b> lệnh<div class=\"conf\" style=\"margin:5px 0 4px\"><i style=\"width:" + pc + "%\"></i></div>";
     if (n < 100 || ns < 10) h += (ns < 10 ? "Mới chạy " + ns + " mã" + (ns < 2 ? ", nhãn chỉ để tham khảo" : ", chưa thể gọi \"Tốt\"") + ". Chạy Top 10 hoặc Top 30 để đủ mẫu." : "Cần thêm " + (100 - n) + " lệnh (thêm mã hoặc dữ liệu dài hơn).") + "<br>";
+    if (r.ind && ns > 1) h += "Lệnh cùng chiều trong cùng ngày trên nhiều mã thường chung một con sóng, nên " + n + " lệnh chỉ tương đương khoảng <b>" + r.ind + " cụm độc lập</b>" + (r.ind < 100 ? " (độ tin cậy thấp hơn con số lệnh)" : "") + ".<br>";
     h += "Phí + trượt giá ≈ <b>" + fee.toFixed(2) + "R</b> mỗi lệnh";
     if (small && fee >= 0.1) h += "<br><span class=\"bear\">⚠ Khung " + S.tf + ": phí ăn khoảng " + fee.toFixed(2) + "R mỗi lệnh, lãi gộp phải vượt mức này mới có lời. Nên đặt lệnh chờ (phí maker) hoặc dùng khung lớn hơn.</span>";
     if (r.ext) { var nm = ["Sớm (≤1 ATR từ EMA20)", "Giữa sóng (1–2 ATR)", "Muộn (>2 ATR)"]; h += "<br>Theo độ trễ của kèo: " + r.ext.map(function (x, i) { return nm[i] + ": " + (x.n < 30 ? "chưa đủ mẫu (" + x.n + ")" : x.n + " lệnh, E " + (x.e >= 0 ? "+" : "") + x.e.toFixed(2) + "R"); }).join(" · ") + ". Chỉ để quan sát, chưa dùng để lọc."; }
@@ -7142,7 +7144,7 @@ var FP = (function () {
     } else h += "<div class=\"note\">Chưa có kết quả. Bấm nút bên dưới để chạy.</div>";
     var depthDays = function (d) { var x = d * tfms / 864e5; return x >= 1 ? Math.round(x) + " ngày" : "< 1 ngày"; };
     h += "<button class=\"go\" id=\"stgo\" style=\"min-height:50px\">" + (SR.res ? "CHẠY LẠI SO SÁNH" : "SO SÁNH 3 CHIẾN LƯỢC") + "</button>";
-    if (!isFx()) { var est = btEstimate(); h += "<details class=\"opt\"><summary>Tùy chọn dữ liệu</summary>" + chipRow("Số mã", "sn", [[1, dispSym(S.sym)], [5, "Top 5"], [10, "Top 10"], [30, "Top 30"]], BT.set.n) + chipRow("Độ sâu (số nến mỗi mã)", "sd", [[1000, "1000 · " + depthDays(1000)], [3000, "3000 · " + depthDays(3000)], [6000, "6000 · " + depthDays(6000)]], BT.set.depth) + "<div class=\"note\">Nhiều mã và nhiều nến thì kết luận đáng tin hơn. Danh sách mã cố định giữa các lần chạy.</div></details>"; }
+    if (!isFx()) { var est = btEstimate(); h += "<details class=\"opt\"><summary>Tùy chọn dữ liệu</summary>" + chipRow("Số mã", "sn", [[1, dispSym(S.sym)], [5, "Top 5"], [10, "Top 10"], [30, "Top 30"]], BT.set.n) + chipRow("Độ sâu (số nến mỗi mã)", "sd", [[1000, "1000 · " + depthDays(1000)], [3000, "3000 · " + depthDays(3000)], [6000, "6000 · " + depthDays(6000)], [12000, "12000 · " + depthDays(12000)]], BT.set.depth) + "<div class=\"note\">Nhiều mã và nhiều nến thì kết luận đáng tin hơn. Danh sách mã cố định giữa các lần chạy.</div></details>"; }
     h += "<div class=\"note\">Quá khứ không đảm bảo tương lai, chưa tính phí và trượt giá. Thị trường đổi thì chiến lược tốt cũng có thể ngừng hiệu quả.</div>";
     var wasOpen = !!(el.querySelector("details") && el.querySelector("details").open);
     el.innerHTML = h; if (wasOpen && el.querySelector("details")) el.querySelector("details").open = true;
