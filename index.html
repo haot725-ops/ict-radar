@@ -4806,7 +4806,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.138";
+  var VER = "2026-12-18.140";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -6373,7 +6373,7 @@ var FP = (function () {
     var stable = STABLE_RE, l = ALL.filter(function (x) { return x.q === "USDT" && !stable.test(x.b); }).map(function (x) { return x.s; });
     if (l.length < n) l = FALLBACK;
     var st = lsGet("ictBTuni", null);
-    if (!st || st.length < n) { st = l.slice(0, 10); lsSet("ictBTuni", st); }
+    if (!st || st.length < n) { st = l.slice(0, Math.max(10, n)); lsSet("ictBTuni", st); }
     return st.slice(0, n);
   }
   async function histKlines(sym, depth, tf) {
@@ -6746,7 +6746,7 @@ var FP = (function () {
     var k0 = allK ? "all" : (BT.calK || "all"), out = [];
     if (BT.calSrc === "fw") { fwView().forEach(function (q) { if (q.done && q.st !== "lost" && (k0 === "all" || q.k === k0)) out.push({ tEnd: q.tEnd, R: q.R, tp: q.tp, dir: q.dir, sym: q.sym, k: q.k }); }); return out; }
     if (BT.calSrc === "sym") { var rs = tsRes(TS.cur); if (rs) SKEY.forEach(function (k) { if (k0 === "all" || k === k0) (rs.tr[k] || []).forEach(function (t) { out.push({ tEnd: t.tEnd, R: t.R, tp: t.tp, dir: t.dir, sym: tsParse(TS.cur)[0], k: k, h: t.h }); }); }); return out; }
-    if (BT.calSrc === "st") { if (SR.res) SKEY.forEach(function (k) { if (SR.en[k] && SR.res.rows[k].label !== "none") out = out.concat(SR.res.trades[k] || []); }); return out; }
+    if (BT.calSrc === "st") { if (SR.res) SKEY.forEach(function (k) { if (SR.en[k] && stOk(SR.res.rows[k].label)) out = out.concat(SR.res.trades[k] || []); }); return out; }
     if (BT.calSrc === "live") return lsGet("ictHist", []).filter(function (x) { return x.act && typeof x.R === "number"; }).map(function (x) { return { tEnd: x.endT || x.act, R: x.R, tp: x.R > 0 ? 1 : 0, dir: x.dir, sym: x.sym, tf: x.tf, note: x.end === "tp3" ? "TP3" : x.end === "sl" ? "SL" : x.tp ? "TP" + x.tp + " rồi về Entry" : "" }; });
     if (!BT.trades) return [];
     var cf = curCfg(); return btAggregate(BT.trades, cf.min, cf.hard, cf.mode * 2 + cf.sl, cf.f).list;
@@ -7036,19 +7036,23 @@ var FP = (function () {
   }
   function sigLoad() { var ky = skey(S.tf); if (SC.tf === ky) return; var c = SC_BY[ky] || scLoad(ky); SC.tf = ky; if (c) { SC.fresh = c.fresh; SC.recent = c.recent; SC.when = c.when; SC.nsym = c.nsym; SC.kinds = c.kinds || {}; } else { SC.fresh = []; SC.recent = []; SC.when = 0; SC.nsym = 0; SC.kinds = {}; } }
   var SKEY = ["A", "B", "C"], SCOL = { A: "#6188ff", B: "#f5b73b", C: "#9b7bff" };
-  function stKey() { return "ictStrat2:" + S.tf; }   /* v2: có phí + chọn trên nửa đầu / chấm nửa sau; kết quả bản cũ không dùng lại */
+  function stKey() { return "ictStrat3:" + S.tf; }   /* v2: có phí + chọn trên nửa đầu / chấm nửa sau; kết quả bản cũ không dùng lại */
   function stRestore() {
     if (SR.run || (SR.res && SR.tf === S.tf)) return;
     var d = lsGet(stKey(), null); SR.res = d; SR.tf = S.tf;
   }
   function stCfg(k) { var b = SR.res && SR.res.rows && SR.res.rows[k] && SR.res.rows[k].best; return b ? { sl: b.sl, mode: b.mode } : { sl: 1.5, mode: 1 }; }
-  function stLabelTxt(l) { return l === "good" ? ["Tốt", "bull"] : l === "ok" ? ["Tạm được", "neu"] : ["Chưa đáng tin", "bear"]; }
-  function stPick(vars) {
+  function stLabelTxt(l) { return l === "good" ? ["Tốt", "bull"] : l === "ok" ? ["Tạm được", "neu"] : l === "few" ? ["Chưa đủ mẫu", "neu"] : l === "ref" ? ["Tham khảo (1 mã)", "neu"] : ["Chưa đáng tin", "bear"]; }
+  function stOk(l) { return l === "good" || l === "ok"; }
+  function stPick(vars, nSym) {
     /* CHỌN cách đặt SL/TP chỉ trên NỬA ĐẦU dữ liệu; nhãn chỉ dựa trên NỬA SAU (chưa dùng để chọn) nên không bị đẹp giả do chọn trên chính mẫu chấm */
     var cand = vars.filter(function (v) { return v.n0 >= 10 && v.e0 > 0; }).sort(function (a, b) { return b.e0 - a.e0 || b.n0 - a.n0; });
     if (cand.length) {
       var b = cand[0], even = b.tot < 2 || b.pos / b.tot >= 0.6;
-      var label = b.n1 >= 20 && b.e1 >= 0.1 && even ? "good" : b.n1 >= 10 && b.e1 > 0 ? "ok" : "none";
+      /* nhãn khắt khe: "Tốt" cần ≥100 lệnh, lãi ở CẢ HAI nửa, vẫn lãi khi bỏ 2 lệnh thắng lớn nhất, và ≥60% mã dương */
+      var label = b.n >= 100 && b.n1 >= 20 && b.e0 > 0 && b.e1 >= 0.1 && b.x2 > 0 && even ? "good" : b.n >= 50 && b.e0 > 0 && b.e1 > 0 && b.x2 > 0 ? "ok" : b.e1 > 0 ? "few" : "none";
+      /* phạm vi: 1 mã chỉ để tham khảo; dưới 10 mã không được gọi "Tốt" */
+      if (nSym < 2 && (label === "good" || label === "ok")) label = "ref"; else if (nSym < 10 && label === "good") label = "ok";
       return { best: b, label: label };
     }
     var any = vars.filter(function (v) { return v.n >= 20; }).sort(function (a, b) { return b.exp - a.exp; })[0];
@@ -7073,7 +7077,7 @@ var FP = (function () {
           var P = stratPrep(arr), mid = (210 + arr.length) / 2;
           SKEY.forEach(function (kk) {
             var sg = stratSignals(arr, P, kk, 0), vi = 0;
-            STRAT_SL.forEach(function (sl) { BT_MODES.forEach(function (m) { stratTrades(arr, P, sg, sl, m, mid).forEach(function (t) { t.sy = si2; acc[kk][vi].push(t); }); vi++; }); });
+            STRAT_SL.forEach(function (sl) { BT_MODES.forEach(function (m) { stratTrades(arr, P, sg, sl, m, mid).forEach(function (t) { t.sy = si2; t.fee = STRAT_COST / 100 * arr[t.i + 1].o / (P.atr[t.i] * sl); t.ext = Math.abs(arr[t.i].c - P.e20[t.i]) / P.atr[t.i]; acc[kk][vi].push(t); }); vi++; }); });
           });
           await new Promise(function (res) { setTimeout(res, 0); });
         }
@@ -7082,9 +7086,12 @@ var FP = (function () {
           var vars = [], vi = 0;
           STRAT_SL.forEach(function (sl, a) { BT_MODES.forEach(function (m, b) {
             var l = acc[kk][vi], s0 = sumStats(l), l0 = l.filter(function (t) { return t.h === 0; }), l1 = l.filter(function (t) { return t.h === 1; }), a0 = sumStats(l0), a1 = sumStats(l1);
-            vars.push({ sl: sl, mode: b, n: s0.n, win: s0.win, exp: s0.exp, sum: s0.sum, pos: s0.pos, tot: s0.tot, n0: a0.n, e0: a0.exp, n1: a1.n, e1: a1.exp, w1: a1.win, vi: vi }); vi++;
+            var rs2 = l.map(function (t) { return t.R; }).sort(function (x, y) { return y - x; }).slice(2), x2 = rs2.length ? rs2.reduce(function (u, v) { return u + v; }, 0) / rs2.length : -1, fee = l.length ? l.reduce(function (u, t) { return u + (t.fee || 0); }, 0) / l.length : 0;
+            vars.push({ x2: x2, fee: fee, sl: sl, mode: b, n: s0.n, win: s0.win, exp: s0.exp, sum: s0.sum, pos: s0.pos, tot: s0.tot, n0: a0.n, e0: a0.exp, n1: a1.n, e1: a1.exp, w1: a1.win, vi: vi }); vi++;
           }); });
-          var pk = stPick(vars); rows[kk] = { label: pk.label, best: pk.best, vars: vars.length };
+          var pk = stPick(vars, used); var ex = null;
+          if (pk.best) { ex = [[0, 1], [1, 2], [2, 99]].map(function (g) { var q = acc[kk][pk.best.vi].filter(function (t) { return t.ext >= g[0] && t.ext < g[1]; }), st2 = sumStats(q); return { n: st2.n, e: st2.exp }; }); }
+          rows[kk] = { label: pk.label, best: pk.best, vars: vars.length, ext: ex };
           trades[kk] = pk.best ? acc[kk][pk.best.vi].map(function (t) { return { sy: t.sy, tEnd: t.tEnd, R: t.R, tp: t.tp, dir: t.dir }; }) : [];
         });
         SR.res = { when: Date.now(), meta: { syms: used, bars: bars, days: days }, rows: rows, trades: trades };
@@ -7094,6 +7101,15 @@ var FP = (function () {
         renderStrat(); renderCal();
       } catch (e) { SR.run = false; toast("Lỗi: " + (e.message || e)); renderStrat(); }
     })();
+  }
+  function stExtra(k, r, b) {
+    var fee = b.fee || 0, small = tfms <= 15 * 6e4, ns = SR.res && SR.res.meta ? SR.res.meta.syms : 1, n = b.n || 0, pc = Math.min(100, n);
+    var h = "<div class=\"note stx\">Mẫu: <b>" + n + "/100</b> lệnh<div class=\"conf\" style=\"margin:5px 0 4px\"><i style=\"width:" + pc + "%\"></i></div>";
+    if (n < 100 || ns < 10) h += (ns < 10 ? "Mới chạy " + ns + " mã" + (ns < 2 ? ", nhãn chỉ để tham khảo" : ", chưa thể gọi \"Tốt\"") + ". Chạy Top 10 hoặc Top 30 để đủ mẫu." : "Cần thêm " + (100 - n) + " lệnh (thêm mã hoặc dữ liệu dài hơn).") + "<br>";
+    h += "Phí + trượt giá ≈ <b>" + fee.toFixed(2) + "R</b> mỗi lệnh";
+    if (small && fee >= 0.1) h += "<br><span class=\"bear\">⚠ Khung " + S.tf + ": phí ăn khoảng " + fee.toFixed(2) + "R mỗi lệnh, lãi gộp phải vượt mức này mới có lời. Nên đặt lệnh chờ (phí maker) hoặc dùng khung lớn hơn.</span>";
+    if (r.ext) { var nm = ["Sớm (≤1 ATR từ EMA20)", "Giữa sóng (1–2 ATR)", "Muộn (>2 ATR)"]; h += "<br>Theo độ trễ của kèo: " + r.ext.map(function (x, i) { return nm[i] + ": " + (x.n < 30 ? "chưa đủ mẫu (" + x.n + ")" : x.n + " lệnh, E " + (x.e >= 0 ? "+" : "") + x.e.toFixed(2) + "R"); }).join(" · ") + ". Chỉ để quan sát, chưa dùng để lọc."; }
+    return h + "</div>";
   }
   function perDayOf(k) { var r = SR.res; if (!r || !r.trades[k]) return 0; return r.trades[k].length / Math.max(1, r.meta.days); }
   function renderStrat() {
@@ -7109,14 +7125,15 @@ var FP = (function () {
       h += "<div class=\"strows\">";
       SKEY.forEach(function (k) {
         var r = SR.res.rows[k], b = r.best, lb = stLabelTxt(r.label), pd = perDayOf(k), on = SR.en[k];
-        if (on && r.label !== "none") tot += pd;
+        if (on && stOk(r.label)) tot += pd;
         h += "<div class=\"strow" + (on ? " on" : "") + "\" style=\"--c:" + SCOL[k] + "\"><div class=\"sth\"><b>" + k + " · " + STRAT[k] + "</b><span class=\"pill " + lb[1] + "\">" + lb[0] + "</span></div><small>" + STRAT_D[k] + "</small>";
         if (b) h += "<div class=\"stat4\"><div><small>Lệnh (nửa sau)</small><b>" + b.n1 + "</b></div><div><small>Win</small><b class=\"" + ((b.w1 || 0) >= 0.5 ? "bull" : "bear") + "\">" + ((b.w1 || 0) * 100).toFixed(0) + "%</b></div><div><small>E / lệnh</small><b class=\"" + (b.e1 > 0 ? "bull" : "bear") + "\">" + (b.e1 >= 0 ? "+" : "") + b.e1.toFixed(2) + "R</b></div><div><small>Kèo/ngày</small><b>" + pd.toFixed(1) + "</b></div></div><div class=\"note\">SL " + b.sl + " ATR · TP " + TPN[b.mode] + " · nửa đầu " + (b.e0 >= 0 ? "+" : "") + b.e0.toFixed(2) + "R, nửa sau " + (b.e1 >= 0 ? "+" : "") + b.e1.toFixed(2) + "R" + (b.tot > 1 ? " · lãi " + b.pos + "/" + b.tot + " mã" : "") + "</div>";
         else h += "<div class=\"note\">Chưa đủ lệnh để đánh giá chiến lược này.</div>";
+        if (b) h += stExtra(k, r, b);
         h += "<button class=\"stg\" data-k=\"" + k + "\">" + (on ? "Đang bật khi quét" : "Đang tắt") + "</button></div>";
       });
       h += "</div>";
-      var okc = SKEY.filter(function (k) { return SR.res.rows[k].label !== "none"; });
+      var okc = SKEY.filter(function (k) { return stOk(SR.res.rows[k].label); });
       if (!okc.length) h += "<div class=\"verdict bear\"><small>KẾT LUẬN</small><b>CHƯA ĐÁNG TIN</b><span>Không chiến lược nào lãi ổn định ở cả hai nửa dữ liệu. Nên đứng ngoài hoặc chỉ theo dõi, đừng vào lệnh thật chỉ vì có tín hiệu.</span></div>";
       else {
         var best = okc.slice().sort(function (a, b) { return SR.res.rows[b].best.e1 - SR.res.rows[a].best.e1; })[0];
@@ -7125,7 +7142,7 @@ var FP = (function () {
     } else h += "<div class=\"note\">Chưa có kết quả. Bấm nút bên dưới để chạy.</div>";
     var depthDays = function (d) { var x = d * tfms / 864e5; return x >= 1 ? Math.round(x) + " ngày" : "< 1 ngày"; };
     h += "<button class=\"go\" id=\"stgo\" style=\"min-height:50px\">" + (SR.res ? "CHẠY LẠI SO SÁNH" : "SO SÁNH 3 CHIẾN LƯỢC") + "</button>";
-    if (!isFx()) { var est = btEstimate(); h += "<details class=\"opt\"><summary>Tùy chọn dữ liệu</summary>" + chipRow("Số mã", "sn", [[1, dispSym(S.sym)], [5, "Top 5"], [10, "Top 10"]], BT.set.n) + chipRow("Độ sâu (số nến mỗi mã)", "sd", [[1000, "1000 · " + depthDays(1000)], [3000, "3000 · " + depthDays(3000)], [6000, "6000 · " + depthDays(6000)]], BT.set.depth) + "<div class=\"note\">Nhiều mã và nhiều nến thì kết luận đáng tin hơn. Danh sách mã cố định giữa các lần chạy.</div></details>"; }
+    if (!isFx()) { var est = btEstimate(); h += "<details class=\"opt\"><summary>Tùy chọn dữ liệu</summary>" + chipRow("Số mã", "sn", [[1, dispSym(S.sym)], [5, "Top 5"], [10, "Top 10"], [30, "Top 30"]], BT.set.n) + chipRow("Độ sâu (số nến mỗi mã)", "sd", [[1000, "1000 · " + depthDays(1000)], [3000, "3000 · " + depthDays(3000)], [6000, "6000 · " + depthDays(6000)]], BT.set.depth) + "<div class=\"note\">Nhiều mã và nhiều nến thì kết luận đáng tin hơn. Danh sách mã cố định giữa các lần chạy.</div></details>"; }
     h += "<div class=\"note\">Quá khứ không đảm bảo tương lai, chưa tính phí và trượt giá. Thị trường đổi thì chiến lược tốt cũng có thể ngừng hiệu quả.</div>";
     var wasOpen = !!(el.querySelector("details") && el.querySelector("details").open);
     el.innerHTML = h; if (wasOpen && el.querySelector("details")) el.querySelector("details").open = true;
@@ -7180,7 +7197,7 @@ var FP = (function () {
               sgs.forEach(function (sg) {
                 if (sg.dir === -1 && arr[sg.i].c - tps[2] * P.atr[sg.i] * cf.sl <= 0) return;
                 var age = n - 1 - sg.i, oc = stratOutcome(arr, P, sg, cf.sl, tps), lab = SR.res && SR.res.rows[k] ? SR.res.rows[k].label : null, bst = SR.res && SR.res.rows[k] ? SR.res.rows[k].best : null;
-                var o = { id: ++SC_ID, sym: sym, k: k, tf: tfk, tfm: tf0, src: SCS, dir: sg.dir, t: arr[sg.i].t, age: age, cf: cf, tps: tps, atr: P.atr[sg.i], px: arr[n - 1].c, sigClose: arr[sg.i].c, oc: oc, lab: lab, bst: bst };
+                var o = { id: ++SC_ID, sym: sym, k: k, tf: tfk, tfm: tf0, src: SCS, dir: sg.dir, t: arr[sg.i].t, age: age, cf: cf, tps: tps, atr: P.atr[sg.i], px: arr[n - 1].c, sigClose: arr[sg.i].c, oc: oc, lab: lab, bst: bst, ext: P.atr[sg.i] ? Math.abs(arr[sg.i].c - P.e20[sg.i]) / P.atr[sg.i] : null, e20: P.e20[sg.i] };
                 var live = age <= 2 && (oc.st === "new" || oc.st === "run");
                 if (live) { var cur = arr[n - 1].c, e = arr[sg.i].c, R = P.atr[sg.i] * cf.sl, moved = (cur - e) * sg.dir / R; if (moved < 0.6 && moved > -0.9) fresh.push(o); else recent.push(o); }
                 else recent.push(o);
@@ -7217,6 +7234,13 @@ var FP = (function () {
   function qBadge(o) {
     if (!o.lab) return "<span class=\"pill neu\">Chưa kiểm chứng</span>";
     var l = stLabelTxt(o.lab); return "<span class=\"pill " + l[1] + "\">" + l[0] + "</span>";
+  }
+  /* vị trí trong sóng: khoảng cách đóng nến tín hiệu so với EMA20, tính bằng ATR (mốc cố định 1 / 2, ghi trong PREREG v1.3) */
+  function wvBadge(o) {
+    if (o.ext == null || !isFinite(o.ext)) return "";
+    var t = o.ext <= 1 ? ["Sớm", "bull"] : o.ext <= 2 ? ["Giữa sóng", "neu"] : ["Muộn · nên chờ hồi", "bear"];
+    var tip = "Giá cách EMA20 " + o.ext.toFixed(1) + " ATR" + (o.ext > 1 && o.e20 ? " · vùng hồi gợi ý quanh EMA20 " + fmtPx(o.e20) : "");
+    return "<span class=\"pill " + t[1] + "\" title=\"" + tip + "\">" + t[0] + "</span>";
   }
   function sigStat(o) {
     var d = o.dir, R = o.atr * o.cf.sl, e = o.sigClose, px = o.px, mv = (px - e) * d / R;
@@ -7465,14 +7489,14 @@ var FP = (function () {
     var h = "<div class=\"sgw\"><div class=\"sgc " + cls + "\" data-sg=\"" + o.id + "\" style=\"--c:" + cell + "\">";
     /* mặt thẻ vuông */
     h += "<div class=\"sgtile\"><div class=\"sgt1\"><span class=\"av\" data-ic=\"" + B + "\"></span><div class=\"sgt2\"><b>" + B + "</b>" + mk(o.sym) + "</div><span class=\"dirp " + (d === 1 ? "up" : "dn") + "\">" + (d === 1 ? "MUA ▲" : "BÁN ▼") + "</span></div>";
-    h += "<div class=\"sgt3\"><i class=\"dotc\"></i>" + STRAT[o.k] + " · " + fmtAge(o.age * tfms / 6e4) + "</div>";
+    h += "<div class=\"sgt3\"><i class=\"dotc\"></i>" + STRAT[o.k] + " · " + (o.tf || S.tf) + " · " + fmtAge(o.age * tfms / 6e4) + "</div>";
     h += "<div class=\"sgt4\"><small>Entry</small><b>" + fmtPx(e) + "</b></div>";
     h += "<div class=\"sgt5\"><span class=\"pill " + st.c + "\" data-state=\"" + o.id + "\">" + st.t + "</span></div>";
-    h += "<div class=\"sgt6\">" + qBadge(o) + "<span class=\"note\">" + bt + "</span></div></div>";
+    h += "<div class=\"sgt6\">" + qBadge(o) + wvBadge(o) + "<span class=\"note\">" + bt + "</span></div></div>";
     /* bản lớn */
     h += "<div class=\"sgfull\"><button class=\"sgx\" type=\"button\" aria-label=\"Đóng\">✕</button><div class=\"sg1\"><span class=\"av\" data-ic=\"" + B + "\"></span><div class=\"sgn\"><b>" + B + "<small>/USDT · " + S.tf + "</small>" + mk(o.sym) + "</b><span><i class=\"dotc\"></i>" + STRAT[o.k] + (o.src === "mv" ? " · tăng/giảm" : "") + " · " + fmtAge(o.age * tfms / 6e4) + "</span></div><span class=\"dirp " + (d === 1 ? "up" : "dn") + "\">" + (d === 1 ? "MUA ▲" : "BÁN ▼") + "</span></div>";
     h += "<div class=\"sgpeek\"><div><small>Entry</small><b>" + fmtPx(e) + "</b></div><div><small>TP1</small><b>" + fmtPx(tp[0]) + "</b></div><div><small>Trạng thái</small><span class=\"pill " + st.c + "\" data-state=\"" + o.id + "\">" + st.t + "</span></div></div>";
-    h += "<div class=\"sgtrust\">" + qBadge(o) + btcPill(o) + "<span class=\"note\">" + trust + "</span></div>";
+    h += "<div class=\"sgtrust\">" + qBadge(o) + wvBadge(o) + btcPill(o) + "<span class=\"note\">" + trust + "</span></div>";
     h += "<div class=\"sgdetail\"><div class=\"lv\"><div><small>Entry</small><b>" + fmtPx(e) + "</b></div><div class=\"sl\"><small>SL · -" + pct.toFixed(2) + "%</small><b>" + fmtPx(sl) + "</b></div></div>";
     h += "<div class=\"lv tp\">" + tp.map(function (p, i) { return "<div><small>TP" + (i + 1) + " · " + o.tps[i] + "R</small><b>" + fmtPx(p) + "</b></div>"; }).join("") + "</div>";
     h += pcHtml(o, e, pct);
