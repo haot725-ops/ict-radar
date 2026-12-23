@@ -219,3 +219,35 @@ V3 ĐẠT khi đồng thời: ≥100 cụm độc lập (cụm = chiều + ngày
 ### 8.6 Quy tắc chạy
 - Chạy **một lần** bằng `node tools/e_backtest.js` (cần mạng; Manus chạy) trên bản `index.html` có mã băm lõi `e42e70636c45`; kết quả JSON ghi mã băm. Chạy lại vì lỗi kỹ thuật phải ghi lý do vào sổ; chạy lại vì kết quả không đẹp là vi phạm.
 - Lần chạy này dùng dữ liệu lịch sử **chưa từng được xem** cho các biến thể này, nhưng cùng loại tín hiệu D đã xem trên dữ liệu nhỏ ở app; ghi nhận.
+
+## Phiên bản 1.4 — Mục 9: Kết quả E1/E2 và giả thuyết HTF (soạn 2026-12-23; quy tắc KHÓA trước khi chạy HTF)
+
+### 9.0 Ghi nhận kết quả mục 8 (đã chạy một lần, 2026-12-23, GitHub Actions)
+- Múi giờ metrics khớp (tương quan 0,9998, lệch 0 giờ). 10 mã, ~177 nghìn nến 15m mỗi mã.
+- **V3 (E1) KHÔNG ĐẠT** cả ba điều kiện còn lại: E(R) −0,37R, CI95 [−0,41; −0,32], hai nửa −0,36 và −0,37, 0/10 mã dương (2.543 cụm). V0 −0,32R (28.042 lệnh, 0/10 mã dương); mọi biến thể V0–V6 âm, mọi năm 2021–2026 âm. V7/V8 chỉ ~22 lệnh, không kết luận được.
+- Kết luận: chiến lược D và E1/E2 theo định nghĩa mục 7–8 **không có edge sau phí**. Không chỉnh tham số và không chạy lại để tìm kết quả khác. Chiến lược D giữ tắt mặc định trong app.
+- Lần chạy lại chỉ để xuất file lệnh chi tiết và vẽ biểu đồ (`tools/e_report.js`) cho cùng mã nguồn, cùng dữ liệu: kết quả bắt buộc giống hệt; **không tính là lần thử mới**. Nếu khác thì ghi nhận lỗi, không dùng số mới.
+- Sổ đếm N_trials: +9 (mục 8).
+
+### 9.1 Giả thuyết HTF (H0, H1 = 2 lần thử mới, N_trials +2)
+Giả thuyết: quét đỉnh/đáy **ngày hôm trước** trên khung 1h là thanh khoản có ý nghĩa hơn quét 20 nến 15m, và phí 0,15% chiếm tỉ lệ nhỏ hơn so với khoảng SL. Đây là thay đổi bản chất điều kiện chứ không chỉnh tham số mục 8. Xác suất đạt được ước lượng thấp; chấp nhận kết quả âm.
+
+### 9.2 Quy tắc cố định (không đổi sau khi xem kết quả)
+- Dữ liệu: klines 1h futures USD-M, data.binance.vision; cùng rổ 10 mã; tín hiệu tính từ 2021-12-01 đến 2026-12-21 (UTC); nạp thêm 275 ngày trước đó chỉ để khởi động ATR/EMA, không tính lệnh.
+- Ngày = ngày UTC. PDH/PDL = cao nhất/thấp nhất của ngày UTC liền trước (đã đóng).
+- Tín hiệu (xét lúc nến 1h đóng): với mỗi mức PDL/PDH, chỉ **nến đầu tiên trong ngày** có giá vượt qua mức đó được xét. LONG nếu nến đó có `low < PDL`, `PDL − low ≥ 0,25·ATR14(1h)` và `close > PDL`. SHORT đối xứng với PDH. Nếu nến đầu tiên vượt mức mà đóng cửa bên kia mức thì mức đó coi như đã bị phá, không tạo tín hiệu cả ngày. Nếu một nến tạo cả hai tín hiệu thì bỏ.
+- Vào lệnh ở giá mở nến kế tiếp. SL = cực trị của nến quét (low với LONG, high với SHORT), không đệm. Rủi ro R = |vào − SL| phải nằm trong [0,5; 3]·ATR14, ngoài khoảng thì bỏ tín hiệu.
+- TP = vào ± 1,5R, thoát toàn bộ khối lượng. Nếu cùng nến chạm cả SL và TP thì tính SL. Hết 48 nến mà chưa chạm thì thoát ở giá đóng nến thứ 48.
+- Mỗi mã chỉ giữ một lệnh tại một thời điểm (bỏ tín hiệu trong lúc đang có lệnh).
+- Phí + trượt giá: 0,15% khứ hồi tính trên giá vào, quy ra R bằng 0,0015·vào/rủi ro.
+- **H0 (CHÍNH):** quy tắc trên. **H1:** H0 + chỉ LONG nếu đóng cửa ngày hôm trước > EMA200 ngày, chỉ SHORT nếu < EMA200 ngày (EMA200 khởi tạo bằng SMA 200 ngày đầu; chưa đủ 200 ngày thì bỏ).
+- Không có biến thể tuần (PWH/PWL), không có session, không có bộ lọc khác trong lần chạy này; mỗi cái là lần thử mới.
+
+### 9.3 Tiêu chí (áp cho cả H0 và H1, mỗi biến thể xét riêng; vì có 2 lần thử nên dùng CI 97,5% = Bonferroni 0,05/2)
+ĐẠT khi đồng thời: ≥100 cụm độc lập (cụm = chiều + ngày UTC, gộp mọi mã); cận dưới CI97,5% bootstrap theo cụm (2000 lần, hạt giống cố định) của E(R) sau phí > 0; cả hai nửa thời gian (cắt tại giữa khoảng) có E(R) > 0; ≥10 mã được xét và ≥60% số mã có tổng R dương. Thiếu một điều kiện là KHÔNG ĐẠT.
+- ĐẠT mới chỉ là "đáng kiểm tiếp trên kèo tiến tới", không phải bằng chứng đủ để dùng tiền thật.
+- KHÔNG ĐẠT thì chốt: bot chỉ là công cụ báo kèo và lọc coin; ngừng tìm thêm biến thể 15m–1h cùng loại tín hiệu kỹ thuật.
+
+### 9.4 Quy tắc chạy
+- Chạy **một lần** bằng `node tools/htf_backtest.js` (workflow `htf-backtest.yml`, GitHub Actions) trên bản `index.html` có mã băm lõi `e42e70636c45`. Lỗi mạng trước khi có kết quả thì được chạy lại và không tính lần thử.
+- Không sửa `tools/htf_backtest.js` sau khi chạy. Kết quả JSON, file lệnh và báo cáo HTML được lưu cùng lần chạy.
