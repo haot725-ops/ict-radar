@@ -164,7 +164,8 @@ const VARS = [
   ["V8", "E1 + heatmap + OI giảm", f => f.c1 && f.c2 && f.hm === true && f.oi && f.oi.spike && f.oi.d < 0]
 ];
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function stats(trs) { /* trs: [{R,tp,t,sy,dir,h}] */
+function stats(trs, al) { /* trs: [{R,tp,t,sy,dir,h}]; al = mức đuôi mỗi phía của CI (mặc định 0.025 = CI95) */
+  al = al || 0.025;
   const n = trs.length; if (!n) return { n: 0 };
   let sum = 0, w = 0; trs.forEach(t => { sum += t.R; if (t.tp > 0) w++; });
   const cl = {}; trs.forEach(t => { const k = t.dir + "|" + Math.floor(t.t / 864e5); (cl[k] = cl[k] || { s: 0, n: 0 }); cl[k].s += t.R; cl[k].n++; });
@@ -175,7 +176,7 @@ function stats(trs) { /* trs: [{R,tp,t,sy,dir,h}] */
   const yr = {}; Object.keys(by).forEach(y => yr[y] = { n: by[y].length, e: by[y].reduce((a, b) => a + b, 0) / by[y].length });
   const h = [0, 1].map(q => { const l = trs.filter(t => t.h === q); return { n: l.length, e: l.length ? l.reduce((a, b) => a + b.R, 0) / l.length : NaN }; });
   const sy = {}; trs.forEach(t => sy[t.sy] = (sy[t.sy] || 0) + t.R); const sk = Object.keys(sy), pos = sk.filter(k => sy[k] > 0).length;
-  return { n: n, clusters: cs.length, win: w / n, e: sum / n, lo: ms[Math.floor(0.025 * B)], hi: ms[Math.floor(0.975 * B)], years: yr, halves: h, coinsPos: pos, coins: sk.length };
+  return { n: n, clusters: cs.length, win: w / n, e: sum / n, lo: ms[Math.floor(al * B)], hi: ms[Math.floor((1 - al) * B)], years: yr, halves: h, coinsPos: pos, coins: sk.length };
 }
 function fmt(x, d) { return isFinite(x) ? (x >= 0 ? "+" : "") + x.toFixed(d === undefined ? 2 : d) : "n/a"; }
 function runVariants(data, mid) {
@@ -261,4 +262,5 @@ async function main() {
   const txt = report(res); console.log("\n" + txt);
   fs.writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), core: lib.__HASH, cfg: CFG, meta: meta, res: res }, null, 1)); console.log("\nĐã ghi " + out + " (mã băm lõi " + lib.__HASH + ")");
 }
-main().catch(e => { console.error(e); process.exit(1); });
+module.exports = { lib, loadKlines, stats, fmt, pool, days, pad, rng, httpGet, arg };
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
