@@ -4817,7 +4817,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.144";
+  var VER = "2026-12-18.145";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5359,7 +5359,9 @@ var FP = (function () {
     setTimeout(function () { try { hideSplash(true); } catch (e) {} }, 8000);
     S.sym = $("sym").value.trim().toUpperCase() || "BTCUSDT";
     if (splitSym(S.sym).q === "") S.sym += "USDT";
-    var sp = splitSym(S.sym);
+    var sp = splitSym(S.sym), lsym = S.sym;
+    /* đổi mã: ngắt kết nối trực tiếp của mã cũ ngay, để nến mã cũ không ghi đè lên biểu đồ mã mới */
+    wsGen++; clearTimeout(wsRt); if (ws) { try { ws.onclose = null; ws.onmessage = null; ws.close(); } catch (e) {} ws = null; }
     $("sym").value = S.sym; $("symTxt").textContent = sp.b + "/" + sp.q; setAvatar(); try { wlStarSync(); } catch (e) {}
     var fx = isFx(); PDEC = fx ? fxDec(S.sym) : null;
     if (fx) $("symSub").textContent = (FXI[S.sym.slice(3)] || "Forex") + " · Twelve Data ▾"; else setSymSub();
@@ -5369,7 +5371,7 @@ var FP = (function () {
     try {
       var CN = fx ? await tdget(S.sym, S.tf, Math.min(S.lim, 1000)) : mapK(await bget("/api/v3/klines?symbol=" + S.sym + "&interval=" + S.tf + "&limit=" + S.lim));
       if (myLoad !== LOADSEQ) return;
-      C = CN;
+      C = CN; CSYM = lsym;
       if (!C.length) throw new Error("Không có dữ liệu");
       C.forEach(function (x) { x.ny = ny(x.t); });
     } catch (e) {
@@ -5404,11 +5406,14 @@ var FP = (function () {
 
   /* kết nối trực tiếp: tự nối lại khi rớt, khi thoát app rồi quay lại thì bù nến thiếu; có đồng hồ canh và lấy giá bằng REST dự phòng */
   var WSH = ["wss://stream.binance.com:9443/ws/", "wss://stream.binance.com/ws/", "wss://data-stream.binance.vision/ws/"], wsHi = 0, wsGen = 0, wsLast = 0, wsRt = 0, wsFail = 0;
-  function applyK(rows) {
+  var CSYM = "";
+  function applyK(rows, sym) {
     if (!rows.length || !C.length) return false;
+    if (sym && CSYM && sym !== CSYM) return false;   /* nến của mã khác: bỏ */
     var ch = false;
     rows.forEach(function (nk) {
       nk.ny = ny(nk.t); var last = C[C.length - 1];
+      if (last && last.c > 0 && (nk.c > last.c * 3 || nk.c < last.c / 3)) return;   /* giá lệch quá 3 lần so với nến cuối: chắc chắn là dữ liệu lạc mã */
       if (nk.t === last.t) { C[C.length - 1] = nk; ch = true; }
       else if (nk.t > last.t) { C.push(nk); if (C.length > 1200) C.shift(); ch = true; }
       else { for (var i = C.length - 2; i >= 0 && i > C.length - 40; i--) if (C[i].t === nk.t) { C[i] = nk; ch = true; break; } }
@@ -5423,7 +5428,7 @@ var FP = (function () {
     try {
       var last = C[C.length - 1], n = Math.min(1000, Math.max(3, Math.ceil((Date.now() - last.t) / tfms) + 2));
       var rows = mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=" + n));
-      if (sym === S.sym && tf === S.tf && applyK(rows)) afterLive();
+      if (sym === S.sym && tf === S.tf && applyK(rows, sym)) afterLive();
     } catch (e) {}
     CUB = false;
   }
@@ -5445,7 +5450,8 @@ var FP = (function () {
       if (bgm) { if (!d.data || !d.data.length) return; var k0 = d.data[d.data.length - 1]; nk = { t: +k0[0], o: +k0[1], h: +k0[2], l: +k0[3], c: +k0[4], v: +k0[5] }; }
       else { if (!d.k) return; var k = d.k; nk = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, tb: +k.V }; }
       if (!(nk.t > 0) || !(nk.c > 0)) return;
-      if (applyK([nk])) afterLive();
+      if (!bgm && d.k.s && d.k.s !== sym) return;
+      if (applyK([nk], sym)) afterLive();
     };
     w.onclose = function () { clearInterval(w.pg); if (gen !== wsGen) return; ws = null; wsFail++; if (wsFail > 1) wsHi++; wsRt = setTimeout(function () { if (gen === wsGen) connectWS(); }, Math.min(8000, 800 * wsFail)); };
     w.onerror = function () { try { w.close(); } catch (e) {} };
