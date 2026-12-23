@@ -25,8 +25,17 @@ function unzipFirst(buf) {
 }
 /* ===== tải có cache ===== */
 const CACHE = arg("cache", "./e_cache");
+function curlGet(url) {   /* dự phòng: curl tôn trọng proxy/CA của máy (Node https thì không) */
+  const cp = require("child_process"), tmp = path.join(require("os").tmpdir(), "ebt_" + process.pid + "_" + Math.random().toString(36).slice(2));
+  try {
+    const code = cp.execFileSync("curl", ["-sS", "-L", "--retry", "4", "--retry-delay", "2", "-o", tmp, "-w", "%{http_code}", url], { encoding: "utf8" }).trim();
+    if (code === "404") return null;
+    if (code !== "200") throw new Error("HTTP " + code + " " + url);
+    return fs.readFileSync(tmp);
+  } finally { try { fs.unlinkSync(tmp); } catch (e) {} }
+}
 function httpGet(url, tries) {
-  return new Promise((res, rej) => {
+  const viaNode = new Promise((res, rej) => {
     const go = n => https.get(url, r => {
       if (r.statusCode === 404) { r.resume(); return res(null); }
       if (r.statusCode !== 200) { r.resume(); return n > 0 ? setTimeout(() => go(n - 1), 800) : rej(new Error("HTTP " + r.statusCode + " " + url)); }
@@ -34,6 +43,7 @@ function httpGet(url, tries) {
     }).on("error", er => n > 0 ? setTimeout(() => go(n - 1), 800) : rej(er));
     go(tries === undefined ? 3 : tries);
   });
+  return viaNode.catch(er => { if (process.env.EBT_NO_CURL) throw er; return curlGet(url); });
 }
 async function getText(rel) {
   const f = path.join(CACHE, rel.replace(/\//g, "_") + ".csv");
@@ -246,6 +256,8 @@ async function main() {
       lib.stratTrades(d.c, d.P, sg, CFG.sl, lib.BT_MODES[CFG.mode], md).forEach(t => trs.push({ R: t.R, tp: t.tp, t: d.c[t.i].t, sy: sy, dir: t.dir, h: t.h })); });
     res.push({ id: v[0], name: v[1], st: stats(trs) });
   });
+  /* ghi từng lệnh (chỉ để vẽ biểu đồ; không ảnh hưởng thống kê) */
+  try { const cs = Object.keys(data), tr = { coins: cs, v: {} }; VARS.forEach(v => { const o = []; cs.forEach((sy, si) => { const d = data[sy], sg = d.sigs.filter(f => v[2](f)).map(f => ({ i: f.i, dir: f.dir })), md = d.mid !== undefined ? d.mid : mid; lib.stratTrades(d.c, d.P, sg, CFG.sl, lib.BT_MODES[CFG.mode], md).forEach(t => o.push([d.c[t.i].t, si, t.dir, +t.R.toFixed(4)])); }); o.sort((x, y) => x[0] - y[0]); tr.v[v[0]] = o; }); fs.writeFileSync(out.replace(/\.json$/, "") + "_trades.json", JSON.stringify(tr)); } catch (e) { console.error("không ghi được file lệnh:", e.message); }
   const txt = report(res); console.log("\n" + txt);
   fs.writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), core: lib.__HASH, cfg: CFG, meta: meta, res: res }, null, 1)); console.log("\nĐã ghi " + out + " (mã băm lõi " + lib.__HASH + ")");
 }
