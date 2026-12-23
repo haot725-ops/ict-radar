@@ -186,3 +186,36 @@ Nguồn ý tưởng: bài viết của một trader ẩn danh về momentum xuy�
 - **Dữ liệu:** lần chạy lịch sử trong app chỉ để quan sát. Chỉ kiểm giả thuyết bằng kèo tiến tới từ 2026-12-22 (nhật ký theo dõi), cần ≥100 lệnh độc lập tính trên ≥10 mã; thiếu thì chờ.
 - **Tiêu chí:** nhãn "Tốt" theo luật hiện hành của app (n≥100, lãi cả hai nửa, bỏ top-2 vẫn lãi, ≥60% mã dương, từ 10 mã). Một giả thuyết, α = 0,05, tính vào N_trials.
 - **Biến thể để dành, mỗi cái là một lần thử mới:** D + funding cực đoan (funding lịch sử có thể backtest), D + OI giảm mạnh (OI lịch sử Binance chỉ ~30 ngày nên chủ yếu kiểm tiến tới), D + vùng heatmap thanh lý.
+
+## Phiên bản 1.3 (tiếp) — Mục 8: Chiến lược E "Quét & dòng tiền" (soạn 2026-12-23; quy tắc KHÓA trước khi chạy, chưa chạy gì)
+
+**Trạng thái:** nháp chờ chủ repo chấp nhận. Script `tools/e_backtest.js` đã có và chỉ được kiểm bằng dữ liệu giả (`--selftest`, `--synthetic`); chưa có kết quả thật nào.
+
+### 8.1 Dữ liệu và phạm vi
+- Nguồn: data.binance.vision, futures USD-M. Klines 15m (có taker-buy volume) và `metrics` (OI theo 5 phút, cột `sum_open_interest_value`). Điều khoản nguồn: chỉ nghiên cứu/backtest cá nhân phi thương mại; không phát tán lại dữ liệu.
+- Khoảng thời gian: 2021-12-01 → 2026-12-21 (UTC). Rổ mã: BTC, ETH, SOL, BNB, XRP, DOGE, ADA, AVAX, LINK, LTC (10 mã Manus đã xác minh có đủ metrics từ 2021-12, không thiếu ngày). Đây là rổ còn sống nên có thiên lệch sống sót; ghi nhận, không sửa.
+- Kiểm múi giờ bắt buộc trước khi chạy: tương quan giữa `sum_taker_long_short_vol_ratio` và tỉ lệ taker mua/bán từ klines 5m trên 3 ngày cuối phải cao nhất ở độ lệch 0 giờ và ≥0,3; nếu không thì dừng.
+- OI ghép vào nến 15m: lấy mốc metrics mới nhất ≤ (mở nến + 10 phút), tức sớm hơn lúc đóng nến ít nhất 5 phút để chắc chắn không nhìn trước.
+- Chia thời gian cho "hai nửa": mốc giữa khoảng thời gian (xấp xỉ 2024-06-11).
+
+### 8.2 Điều kiện bắt buộc (tín hiệu cơ sở, nến 15m, ATR14 của lõi app `atrArr`)
+- Quét: LONG nếu `low < min(low 20 nến trước) − 0,1·ATR`, `close > min(low 20 nến trước)`, nến tăng, và **close nằm ở 30% trên** của biên độ nến; SHORT đối xứng (close ở 30% dưới). Bỏ nếu biên độ nến > 3·ATR.
+- Vào ở giá mở nến kế tiếp; SL 1,5 ATR; TP theo `BT_MODES[1]`; phí+trượt giá theo `STRAT_COST` của app (0,15%). Cấu hình cố định, **không chọn trong 9 cách** như so sánh A/B/C.
+
+### 8.3 Điều kiện cộng thêm (định nghĩa cố định)
+- **C1 CVD:** delta nến = 2·taker_buy − volume; CVD là tổng tích lũy. Trong 5 nến liền trước, tìm nến có đáy thấp nhất (LONG) hoặc đỉnh cao nhất (SHORT); C1 đúng nếu CVD tại nến tín hiệu **cao hơn** (LONG) hoặc **thấp hơn** (SHORT) CVD tại nến đó.
+- **C2 HVN:** VPVR từ 192 nến liền trước (48 giờ), 70 bin giữa đáy và đỉnh của cửa sổ, khối lượng mỗi nến chia đều theo các bin nến phủ; HVN là bin có volume > median + 1·độ lệch chuẩn của 70 bin; C2 đúng nếu mức bị quét (đáy/đỉnh 20 nến) nằm trong một bin HVN hoặc kề bin đó (±1 bin).
+- **C3 OI đột biến:** Δ = OI(i)/OI(i−3) − 1; đột biến nếu |Δ| ≥ phân vị 90 của |Δ| trong 200 kỳ liền trước. Ghi cả dấu: "tăng" (Δ>0) và "giảm" (Δ<0), **kiểm cả hai chiều, không chọn trước**.
+- **C4 Heatmap thanh lý ước tính:** cùng mô hình với app (đòn bẩy 10/25/50/100x tỉ trọng 30/30/25/15%, mmr 0,5%, tạo mức khi OI tăng, tiêu thụ khi giá quét qua, giảm trọng số khi OI giảm), mỗi mức sống tối đa 500 nến. Tại nến tín hiệu (trạng thái trước nến này), C4 đúng nếu tổng trọng số các mức cùng phía trong ±0,5 ATR quanh mức bị quét ≥ phân vị 75 của 21 cửa sổ rộng ±0,5 ATR có tâm cách nhau 0,5 ATR quanh mức đó.
+- Chưa kiểm trong lần chạy này: C1 theo phương pháp percentile của delta, bộ lọc phiên NY/London, thoát lệnh trailing M5, biến thể maker. Mỗi cái là lần thử mới.
+
+### 8.4 Chín biến thể (= 9 lần thử, tính vào N_trials; ngưỡng Bonferroni cho các biến thể phụ: 0,05/9)
+V0 = cơ sở (mục 7, có thêm luật 30%) · V1 = +C1 · V2 = +C2 · **V3 = +C1+C2 (E1, biến thể CHÍNH)** · V4 = V3 + OI tăng · V5 = V3 + OI giảm · V6 = V3 + C4 · V7 = V3 + C4 + OI tăng · V8 = V3 + C4 + OI giảm.
+
+### 8.5 Tiêu chí (chỉ áp cho V3; các biến thể khác chỉ mô tả)
+V3 ĐẠT khi đồng thời: ≥100 cụm độc lập (cụm = chiều + ngày UTC, gộp mọi mã), cận dưới CI95 bootstrap theo cụm (2000 lần, hạt giống cố định) của E(R) sau phí > 0, E(R) > 0 ở cả hai nửa thời gian, và ≥60% số mã dương trên ≥10 mã. Không ĐẠT thì kết luận là không có bằng chứng; không đổi ngưỡng, không thêm biến thể để "cứu".
+- V4–V8: chỉ để mô tả. Muốn dùng làm lọc phải kiểm lại trên kèo tiến tới từ 2026-12-23 và đạt ngưỡng 0,05/9.
+
+### 8.6 Quy tắc chạy
+- Chạy **một lần** bằng `node tools/e_backtest.js` (cần mạng; Manus chạy) trên bản `index.html` có mã băm lõi `e42e70636c45`; kết quả JSON ghi mã băm. Chạy lại vì lỗi kỹ thuật phải ghi lý do vào sổ; chạy lại vì kết quả không đẹp là vi phạm.
+- Lần chạy này dùng dữ liệu lịch sử **chưa từng được xem** cho các biến thể này, nhưng cùng loại tín hiệu D đã xem trên dữ liệu nhỏ ở app; ghi nhận.
