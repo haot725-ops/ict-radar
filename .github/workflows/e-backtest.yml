@@ -16,6 +16,9 @@ jobs:
         run: node tools/e_backtest.js --selftest
       - name: Backtest E1/E2 (PREREG mục 8)
         run: node tools/e_backtest.js --coins BTC,ETH,SOL,BNB,XRP,DOGE,ADA,AVAX,LINK,LTC --start 2021-12-01 --end 2026-12-21 --out e_result.json 2>&1 | tee e_log.txt
+      - name: Tạo báo cáo biểu đồ
+        if: always()
+        run: node tools/e_report.js e_result.json e_report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -23,3 +26,5 @@ jobs:
           path: |
             e_result.json
             e_log.txt
+            e_report.html
+            e_result_trades.json
