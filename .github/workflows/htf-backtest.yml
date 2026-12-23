@@ -1,0 +1,30 @@
+name: HTF-backtest (chạy tay, một lần)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/htf_backtest.js --selftest
+      - name: Backtest H0/H1 (PREREG mục 9)
+        run: node tools/htf_backtest.js --out htf_result.json 2>&1 | tee htf_log.txt
+      - name: Tạo báo cáo biểu đồ
+        if: always()
+        run: node tools/e_report.js htf_result.json htf_report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: htf_result
+          path: |
+            htf_result.json
+            htf_log.txt
+            htf_report.html
+            htf_result_trades.json
