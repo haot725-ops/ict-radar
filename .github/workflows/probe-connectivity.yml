@@ -1,0 +1,31 @@
+name: Probe connectivity (kiểm kết nối dòng tiền)
+# Chỉ đọc dữ liệu công khai (REST + WebSocket thanh lý). Không cần Secret, không ghi vào repo. PREREG mục 10.1.
+on:
+  workflow_dispatch:
+    inputs:
+      secs:
+        description: "Số giây nghe mỗi luồng WebSocket"
+        required: false
+        default: "120"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Selftest
+        run: node tools/probe_connectivity.js --selftest
+      - name: Probe
+        run: node tools/probe_connectivity.js --secs "${{ inputs.secs }}" --out probe_result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe_result
+          path: |
+            probe_result.json
+            probe_result.md
