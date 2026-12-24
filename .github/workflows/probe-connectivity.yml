@@ -6,13 +6,13 @@ on:
       secs:
         description: "Số giây nghe mỗi luồng WebSocket"
         required: false
-        default: "120"
+        default: "300"
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
