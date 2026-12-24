@@ -14,6 +14,10 @@ function classify(status, bodyOk, err) {
   if (status === 200) return "LỖI DỮ LIỆU (200 nhưng nội dung lạ)";
   return "LỖI (HTTP " + status + ")";
 }
+function okxLiqDetail(j) { /* số sự kiện và khoảng thời gian REST thanh lý trả về */
+  try { const ev = []; (j.data || []).forEach(d => (d.details || []).forEach(x => ev.push(+x.ts))); if (!ev.length) return "0 sự kiện"; const mn = Math.min.apply(null, ev), mx = Math.max.apply(null, ev); return ev.length + " sự kiện, từ " + new Date(mn).toISOString() + " đến " + new Date(mx).toISOString() + " (" + ((mx - mn) / 36e5).toFixed(1) + " giờ); mẫu: " + JSON.stringify(j.data[0].details[0]).slice(0, 160); } catch (e) { return "không phân tích được: " + e.message; }
+}
+function rubikDetail(j) { try { const a = j.data, t = a.map(x => +x[0]); return a.length + " dòng, từ " + new Date(Math.min.apply(null, t)).toISOString() + " đến " + new Date(Math.max.apply(null, t)).toISOString(); } catch (e) { return "không phân tích được"; } }
 const REST = [
   ["Binance Futures ping", "https://fapi.binance.com/fapi/v1/ping", j => j && typeof j === "object"],
   ["Binance premiumIndex (mark/funding)", "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT", j => j && j.markPrice],
@@ -25,22 +29,30 @@ const REST = [
   ["Bybit tickers (OI, funding)", "https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT", j => j && j.retCode === 0],
   ["Bybit orderbook", "https://api.bybit.com/v5/market/orderbook?category=linear&symbol=BTCUSDT&limit=200", j => j && j.retCode === 0],
   ["OKX open interest", "https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP", j => j && j.code === "0"],
-  ["OKX liquidation (REST gần đây)", "https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&uly=BTC-USDT&state=filled", j => j && j.code === "0"],
+  ["OKX liquidation (REST gần đây, BTC-USDT)", "https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&uly=BTC-USDT&state=filled", j => j && j.code === "0", okxLiqDetail],
+  ["OKX liquidation (REST, ETH-USDT)", "https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&uly=ETH-USDT&state=filled", j => j && j.code === "0", okxLiqDetail],
+  ["OKX sổ lệnh 400 mức", "https://www.okx.com/api/v5/market/books?instId=BTC-USDT-SWAP&sz=400", j => j && j.code === "0" && j.data && j.data[0] && j.data[0].bids.length > 10],
+  ["OKX funding hiện tại", "https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP", j => j && j.code === "0"],
+  ["OKX long/short tài khoản 5m", "https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy=BTC&period=5m", j => j && j.code === "0" && j.data && j.data.length > 0, rubikDetail],
+  ["OKX OI và khối lượng 5m (lịch sử)", "https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=5m", j => j && j.code === "0" && j.data && j.data.length > 0, rubikDetail],
+  ["Bitget sổ lệnh", "https://api.bitget.com/api/v2/mix/market/merge-depth?symbol=BTCUSDT&productType=USDT-FUTURES&limit=50", j => j && j.code === "00000"],
+  ["Bitget funding hiện tại", "https://api.bitget.com/api/v2/mix/market/current-fund-rate?symbol=BTCUSDT&productType=USDT-FUTURES", j => j && j.code === "00000"],
   ["Bitget ticker (bot đang dùng)", "https://api.bitget.com/api/v2/mix/market/ticker?symbol=BTCUSDT&productType=USDT-FUTURES", j => j && j.code === "00000"]
 ];
 const WS = [
   { id: "Binance forceOrder (thanh lý, mọi mã)", url: "wss://fstream.binance.com/ws/!forceOrder@arr", sub: null, isData: m => /forceOrder/.test(m), liq: true },
   { id: "Binance aggTrade BTC (đối chứng: luồng có chảy không)", url: "wss://fstream.binance.com/ws/btcusdt@aggTrade", sub: null, isData: m => /aggTrade/.test(m), liq: false },
   { id: "Bybit allLiquidation BTC", url: "wss://stream.bybit.com/v5/public/linear", sub: { op: "subscribe", args: ["allLiquidation.BTCUSDT"] }, isData: m => /allLiquidation/.test(m) && /"data"/.test(m), liq: true },
+  { id: "Bybit liquidation BTC (kênh cũ)", url: "wss://stream.bybit.com/v5/public/linear", sub: { op: "subscribe", args: ["liquidation.BTCUSDT"] }, isData: m => /"topic":"liquidation/.test(m) && /"data"/.test(m), liq: true },
   { id: "Bybit trade BTC (đối chứng)", url: "wss://stream.bybit.com/v5/public/linear", sub: { op: "subscribe", args: ["publicTrade.BTCUSDT"] }, isData: m => /publicTrade/.test(m) && /"data"/.test(m), liq: false },
   { id: "OKX liquidation-orders (SWAP)", url: "wss://ws.okx.com:8443/ws/v5/public", sub: { op: "subscribe", args: [{ channel: "liquidation-orders", instType: "SWAP" }] }, isData: m => /liquidation-orders/.test(m) && /"data"/.test(m), liq: true },
   { id: "OKX trades BTC (đối chứng)", url: "wss://ws.okx.com:8443/ws/v5/public", sub: { op: "subscribe", args: [{ channel: "trades", instId: "BTC-USDT-SWAP" }] }, isData: m => /"trades"/.test(m) && /"data"/.test(m), liq: false }
 ];
 async function probeRest(r) {
-  const t0 = Date.now(); let st = 0, ok = false, err = null, ex = "";
-  try { const c = new AbortController(), to = setTimeout(() => c.abort(), 15000), res = await fetch(r[1], { signal: c.signal, headers: { "user-agent": "probe/1" } }); st = res.status; const tx = await res.text(); clearTimeout(to); ex = tx.slice(0, 110).replace(/\s+/g, " "); try { ok = !!r[2](JSON.parse(tx)); } catch (e) { ok = false; } }
+  const t0 = Date.now(); let st = 0, ok = false, err = null, ex = "", detail = "";
+  try { const c = new AbortController(), to = setTimeout(() => c.abort(), 15000), res = await fetch(r[1], { signal: c.signal, headers: { "user-agent": "probe/1" } }); st = res.status; const tx = await res.text(); clearTimeout(to); ex = tx.slice(0, 110).replace(/\s+/g, " "); try { const jj = JSON.parse(tx); ok = !!r[2](jj); if (ok && r[3]) detail = r[3](jj); } catch (e) { ok = false; } }
   catch (e) { err = (e.cause && e.cause.code) || e.message; }
-  return { id: r[0], url: r[1], status: st, ms: Date.now() - t0, verdict: classify(st, ok, err), sample: ex };
+  return { id: r[0], url: r[1], status: st, ms: Date.now() - t0, verdict: classify(st, ok, err), sample: ex, detail: detail };
 }
 function probeWs(w, secs) {
   return new Promise(res => {
@@ -71,8 +83,8 @@ async function main() {
   if (arg("selftest", false)) return selftest();
   console.log("Node " + process.version + " · kiểm REST (" + REST.length + ") và WebSocket (" + WS.length + ", mỗi cái nghe " + SECS + " giây)…");
   const [rest, ws] = await Promise.all([Promise.all(REST.map(probeRest)), Promise.all(WS.map(w => probeWs(w, SECS)))]);
-  const L = ["# Kết quả kiểm kết nối (" + new Date().toISOString() + ", " + process.version + ")", "", "## REST"]; rest.forEach(r => L.push("- " + r.id + ": **" + r.verdict + "** (" + r.ms + " ms)" + (r.verdict === "OK" ? "" : " · " + r.sample)));
-  L.push("", "## WebSocket"); ws.forEach(w => L.push("- " + w.id + ": **" + w.verdict + "**" + (w.firstDataMsg ? " · mẫu: " + w.firstDataMsg.slice(0, 120) : "")));
+  const L = ["# Kết quả kiểm kết nối (" + new Date().toISOString() + ", " + process.version + ")", "", "## REST"]; rest.forEach(r => L.push("- " + r.id + ": **" + r.verdict + "** (" + r.ms + " ms)" + (r.verdict === "OK" ? (r.detail ? " · " + r.detail : "") : " · " + r.sample)));
+  L.push("", "## WebSocket"); ws.forEach(w => L.push("- " + w.id + ": **" + w.verdict + "**" + (w.firstDataMsg ? " · mẫu: " + w.firstDataMsg.slice(0, 160) : (w.firstMsg ? " · tin đầu tiên (ack): " + w.firstMsg.slice(0, 160) : ""))));
   const bin = rest.filter(r => /^Binance/.test(r.id)), bl = bin.some(r => /BỊ CHẶN/.test(r.verdict));
   L.push("", "## Tóm tắt", "- Binance Futures REST: " + (bin.every(r => r.verdict === "OK") ? "thông hết" : bl ? "BỊ CHẶN theo vùng (dùng nguồn khác)" : "có mục lỗi, xem trên"),
     "- Thanh lý thời gian thực: " + (ws.filter(w => w.verdict.indexOf("OK") === 0 && /thanh lý|liquidation|allLiquidation/i.test(w.id)).map(w => w.id).join("; ") || "chưa có nguồn nào xác nhận (nếu chỉ thấy MỞ ĐƯỢC mà chưa có sự kiện thì chạy lại với số giây lớn hơn)"));
