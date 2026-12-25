@@ -2589,6 +2589,12 @@ html body #v-mkt .card.mkxw { background: none !important; border: 0 !important;
 .flc.up { color: var(--up); background: rgba(62,207,142,.12); } .flc.dn { color: var(--downt); background: rgba(240,90,100,.12); } .flc.neu { color: var(--amber); background: rgba(232,201,140,.1); }
 /* v.150: màu nền tuỳ chọn phải thắng các luật nền đen của tab biểu đồ (trước đây bị đè nên nền vẫn đen, chữ thì đổi sang màu tối) */
 html.custbg body[data-tab="chart"] #v-chart, html.custbg body[data-tab="chart"] #v-chart .cwrap, html.custbg body[data-tab="chart"] .cwrap, html.custbg[data-theme] #v-chart, html.custbg[data-theme] #v-chart .cwrap, html.custbg[data-theme] .cwrap, html.custbg #v-chart .cwrap, html.custbg .cwrap, html.custbg .mcc { background: var(--cbg) !important; }
+/* v.151: gọn thanh trên biểu đồ: bỏ % thay đổi (đã có ở ngoài), ngôi sao nằm kế tên mã, nút cài đặt sang trái khi trục giá ở bên trái */
+body[data-tab="chart"] .top .pill { display: none !important; }
+body[data-tab="chart"] .top .icon.wlstar, html.axl body[data-tab="chart"] .top .icon.wlstar { left: var(--stx, 124px) !important; right: auto !important; }
+body[data-tab="chart"] .top .row2 { right: 92px; }
+html.axl body[data-tab="chart"] .top .row2 { right: 8px; }
+html.axl body[data-tab="chart"] .top #gear { left: 8px !important; right: auto !important; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4836,7 +4842,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.150";
+  var VER = "2026-12-18.151";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5658,27 +5664,34 @@ var FP = (function () {
     return LUXC.d;
   }
   function luxDraw(x, X, Y, pw, ph, bw, i0, i1, mn, mx, px) {
-    var D2 = luxGet(); if (!D2) return; var dn = "247,124,128", up = "49,121,245"; x.font = "9px Inter, sans-serif";
+    var D2 = luxGet(); if (!D2) return; var cu = LB ? "#2a7d5f" : "#5cbf9f", cd = LB ? "#b04552" : "#e0707a", fvu = LB ? "45,130,95" : "70,170,130", fvd = LB ? "180,70,80" : "215,100,110", dn = LB ? "190,85,95" : "247,124,128", up = LB ? "60,100,190" : "49,121,245", pdc = LB ? "#5b7a8c" : "#8fb4c8"; x.font = "9px Inter, sans-serif";
     function tagLine(e, solid) {
-      if (e.i < i0 - 2 || e.from > i1) return; var col = e.dir === 1 ? COL.up : COL.down, y = Math.round(Y(e.p)) + .5; if (e.p < mn || e.p > mx) return;
+      if (e.i < i0 - 2 || e.from > i1) return; var col = e.dir === 1 ? cu : cd, y = Math.round(Y(e.p)) + .5; if (e.p < mn || e.p > mx) return;
       x.strokeStyle = col; x.lineWidth = solid ? 1 : .7; x.setLineDash(solid ? [] : [3, 3]); x.beginPath(); x.moveTo(X(e.from), y); x.lineTo(X(e.i), y); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
       x.fillStyle = col; lbPut(x, e.kind, Math.max(2, (X(e.from) + X(e.i)) / 2 - 12), e.dir === 1 ? y - 4 : y + 12, false, true);
     }
     D2.inn.ev.slice(-4).forEach(function (e) { tagLine(e, false); });
     D2.sw.ev.slice(-3).forEach(function (e) { tagLine(e, true); });
     zNear(D2.inn.obs.filter(function (o) { return o.m === null; }), 3, mn, mx, px).forEach(function (o) { zDraw(x, o, X, Y, pw, bw, o.dir === 1 ? up : dn, o.dir === 1 ? "OB+" : "OB-", .06); });
-    zNear(D2.fv.filter(function (g) { return g.m === null; }), 3, mn, mx, px).forEach(function (g) { zDraw(x, g, X, Y, pw, bw, g.dir === 1 ? "0,255,104" : "255,60,70", "FVG", -.04); });
+    zNear(D2.fv.filter(function (g) { return g.m === null; }), 3, mn, mx, px).forEach(function (g) { zDraw(x, g, X, Y, pw, bw, g.dir === 1 ? fvu : fvd, "FVG", -.02); });
     D2.eq.slice(-4).forEach(function (q) {
-      if (q.b < i0 - 2 || q.a > i1 || q.p < mn || q.p > mx) return; var col = q.type === "EQH" ? COL.down : COL.up, y = Math.round(Y(q.p)) + .5;
+      if (q.b < i0 - 2 || q.a > i1 || q.p < mn || q.p > mx) return; var col = q.type === "EQH" ? cd : cu, y = Math.round(Y(q.p)) + .5;
       x.strokeStyle = col; x.lineWidth = .8; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(q.a), y); x.lineTo(X(q.b), y); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
       x.fillStyle = col; lbPut(x, q.type, Math.max(2, (X(q.a) + X(q.b)) / 2 - 10), q.type === "EQH" ? y - 4 : y + 12, false, true);
     });
     D2.lv.forEach(function (m) {
       if (m.p < mn || m.p > mx) return; var y = Math.round(Y(m.p)) + .5;
-      x.strokeStyle = "#8fb4c8"; x.lineWidth = .8; x.globalAlpha = .8; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.lineWidth = 1;
-      x.fillStyle = "#8fb4c8"; lbPut(x, m.n + " " + fmtD(m.p), pw - 4, y - 3, true, true);
+      x.strokeStyle = pdc; x.lineWidth = .8; x.globalAlpha = .85; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.lineWidth = 1;
+      x.fillStyle = pdc; lbPut(x, m.n + " " + fmtD(m.p), pw - 4, y - 3, true, true);
     });
   }
+  (function () {
+    var sb = $("symBtn"), st = $("wlstar"); if (!sb || !st) return;
+    function place() { var r = sb.getBoundingClientRect(); if (r.width > 0) document.documentElement.style.setProperty("--stx", Math.round(r.right + 6) + "px"); }
+    place(); try { new ResizeObserver(place).observe(sb); } catch (e) {} window.addEventListener("resize", place);
+    try { new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+    setTimeout(place, 600);
+  })();
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(ts) {
     raf = 0;
