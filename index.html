@@ -2570,6 +2570,13 @@ html body #v-mkt .card.mkxw { background: none !important; border: 0 !important;
 @keyframes pgsh { to { transform: translateX(100%); } }
 @keyframes pgind { from { left: -40%; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .conf.pgb i::after, .conf.pgb.ind i { animation: none !important; } .conf.pgb i { transition: none; } }
+
+/* v.146 lọc dòng tiền */
+.flr { display: flex; flex-direction: column; gap: 9px; width: 100%; text-align: left; padding: 13px 14px; margin: 0 0 8px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--fg); transition: transform .18s ease, border-color .2s ease; } .flr:active { transform: scale(.99); border-color: rgba(var(--accrgb), .4); }
+.flr .flt { display: flex; align-items: baseline; gap: 10px; } .flr .flt b { font-size: 15px; color: var(--fg) !important; opacity: 1 !important; text-shadow: none; } .flr .flt small { color: var(--dim); font-size: 12px; } .flr .fld { margin-left: auto; display: inline-flex; gap: 3px; align-self: center; }
+.flr .fld u { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.12); text-decoration: none; } .flr .fld u.on { background: var(--acc); }
+.flr .fch { display: flex; flex-wrap: wrap; gap: 6px; } .flc { font-style: normal; font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--fg); }
+.flc.up { color: var(--up); background: rgba(62,207,142,.12); } .flc.dn { color: var(--downt); background: rgba(240,90,100,.12); } .flc.neu { color: var(--amber); background: rgba(232,201,140,.1); }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4817,7 +4824,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.145";
+  var VER = "2026-12-18.146";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -7434,7 +7441,7 @@ var FP = (function () {
   var CKC = (function () { var d = lsGet("ictCkc", {}), r = {}, k; for (k in d) if (d[k] && Date.now() - d[k].when < 864e5 && d[k].v && d[k].v.v) r[k] = d[k]; return r; })();
   function ckcSave() { var ks = Object.keys(CKC).sort(function (a, b) { return CKC[b].when - CKC[a].when; }).slice(0, 90), r = {}; ks.forEach(function (k) { r[k] = CKC[k]; }); try { lsSet("ictCkc", r); } catch (e) {} }
   function sigAutoChk() {
-    if (SC.run || !SC.when || (SC.pk && SC.pk.run)) return;
+    if (SCM === "flow" || SC.run || !SC.when || (SC.pk && SC.pk.run)) return;
     var fr = scF(SC.fresh); if (fr.some(function (o) { return !o.chk; })) pickRun(fr);
   }
   async function chkMany(list) {
@@ -7581,24 +7588,138 @@ var FP = (function () {
   })();
   function resTxt(oc) { return oc.st === "sl" ? ["SL −1R", "bear"] : oc.st === "be" ? ["Hòa vốn sau TP" + oc.tp + " +" + oc.R.toFixed(1) + "R", "neu"] : oc.st === "tp3" ? ["TP3 +" + oc.R.toFixed(1) + "R", "bull"] : oc.st === "tp" ? ["TP" + oc.tp + " đạt +" + oc.R.toFixed(1) + "R, đang chạy", "bull"] : ["Đang chạy", "neu"]; }
   function scF(a) { return a.filter(function (o) { return SR.en[o.k]; }); }
+
+  /* ===== Lọc dòng tiền (v.146): thay cho chiến lược trong nút QUÉT. KHÔNG phải tín hiệu vào lệnh và chưa được kiểm chứng:
+     backtest E1 (quét + CVD + HVN) 5 năm cho −0,37R mỗi lệnh sau phí. Đây chỉ là bộ lọc để đọc biểu đồ. Nằm ngoài lõi. ===== */
+  var SCM = lsGet("ictScanMode", "flow") === "strat" ? "strat" : "flow";
+  var FL = { run: false, pct: 0, when: 0, tf: "", rows: [], none: 0, n: 0, noOi: 0, noCvd: 0, err: "" };
+  var FLC = { look: 20, wick: 0.1, maxRange: 3, closeFrac: 0.7, cvdWin: 5, hvnWin: 192, hvnBins: 70, oiLag: 3, oiRank: 200, oiPct: 0.9, hmBin: 0.5, hmPct: 0.75, hmLife: 500, mix: [[10, .30], [25, .30], [50, .25], [100, .15]], mmr: .005 };
+  (function () { var d = lsGet("ictFlow", null); if (d && Array.isArray(d.rows)) { FL.rows = d.rows; FL.when = d.when || 0; FL.tf = d.tf || ""; FL.n = d.n || 0; FL.none = d.none || 0; FL.noOi = d.noOi || 0; FL.noCvd = d.noCvd || 0; } })();
+  function flSweep(c, atr, i) {   /* quét thanh khoản 20 nến, râu ≥0,1 ATR, đóng lại trong vùng cũ, nến đúng chiều, đóng ở 30% đúng phía (như PREREG mục 8.2) */
+    if (i < 210) return null; var x = c[i], a = atr[i]; if (!a || x.h - x.l > FLC.maxRange * a || x.h === x.l) return null;
+    var lo = Infinity, hi = -Infinity, k; for (k = i - FLC.look; k < i; k++) { if (c[k].l < lo) lo = c[k].l; if (c[k].h > hi) hi = c[k].h; }
+    var pos = (x.c - x.l) / (x.h - x.l);
+    if (x.l < lo - FLC.wick * a && x.c > lo && x.c > x.o && pos >= FLC.closeFrac) return { dir: 1, lvl: lo };
+    if (x.h > hi + FLC.wick * a && x.c < hi && x.c < x.o && pos <= 1 - FLC.closeFrac) return { dir: -1, lvl: hi };
+    return null;
+  }
+  function flCvdDiv(c, cum, i, dir) { var k0 = i - 1, k; for (k = i - FLC.cvdWin; k < i; k++) if (dir === 1 ? c[k].l <= c[k0].l : c[k].h >= c[k0].h) k0 = k; return dir === 1 ? cum[i] > cum[k0] : cum[i] < cum[k0]; }
+  function flCvdAny(c, cum, i) {   /* không có nến quét: giá tạo đáy/đỉnh mới trong 5 nến mà CVD không theo */
+    var k0 = i - 1, k; for (k = i - FLC.cvdWin; k < i; k++) if (c[k].l <= c[k0].l) k0 = k; if (c[i].l < c[k0].l && cum[i] > cum[k0]) return 1;
+    k0 = i - 1; for (k = i - FLC.cvdWin; k < i; k++) if (c[k].h >= c[k0].h) k0 = k; if (c[i].h > c[k0].h && cum[i] < cum[k0]) return -1; return 0;
+  }
+  function flHvn(c, i, lvl) {   /* VPVR 192 nến, 70 bin; HVN = bin > trung vị + 1 độ lệch chuẩn; mức nằm trong bin HVN ±1 */
+    var s0 = i - FLC.hvnWin, nb = FLC.hvnBins, mn = Infinity, mx = -Infinity, k, j; if (s0 < 0) return false;
+    for (k = s0; k < i; k++) { if (c[k].l < mn) mn = c[k].l; if (c[k].h > mx) mx = c[k].h; } if (!(mx > mn)) return false;
+    var w = (mx - mn) / nb, v = []; for (j = 0; j < nb; j++) v.push(0);
+    for (k = s0; k < i; k++) { var a = Math.max(0, Math.floor((c[k].l - mn) / w)), b = Math.min(nb - 1, Math.floor((c[k].h - mn) / w)), q = c[k].v / (b - a + 1); for (j = a; j <= b; j++) v[j] += q; }
+    var so = v.slice().sort(function (x, y) { return x - y; }), med = (so[nb / 2 - 1] + so[nb / 2]) / 2, m = 0, sd = 0; v.forEach(function (x) { m += x; }); m /= nb; v.forEach(function (x) { sd += (x - m) * (x - m); }); sd = Math.sqrt(sd / nb);
+    var li = Math.min(nb - 1, Math.max(0, Math.floor((lvl - mn) / w))); for (j = li - 1; j <= li + 1; j++) if (j >= 0 && j < nb && v[j] > med + sd) return true; return false;
+  }
+  function flOiFeat(oi, i) {   /* biến đổi OI 3 kỳ, đột biến nếu |Δ| ≥ phân vị 90 của 200 kỳ trước */
+    var d = function (k) { return (oi[k] > 0 && oi[k - FLC.oiLag] > 0) ? oi[k] / oi[k - FLC.oiLag] - 1 : NaN; }, cur = d(i), k, arr = []; if (isNaN(cur)) return 0;
+    for (k = i - FLC.oiRank; k < i; k++) { var x = d(k); if (!isNaN(x)) arr.push(Math.abs(x)); } if (arr.length < 100) return 0;
+    arr.sort(function (a, b) { return a - b; }); var th = arr[Math.floor(FLC.oiPct * arr.length)]; return Math.abs(cur) >= th && Math.abs(cur) > 0 ? (cur > 0 ? 1 : -1) : 0;
+  }
+  function flHmIns(arr, o, desc) { var lo = 0, hi = arr.length, m; while (lo < hi) { m = (lo + hi) >> 1; if (desc ? arr[m].p > o.p : arr[m].p < o.p) lo = m + 1; else hi = m; } arr.splice(lo, 0, o); }
+  function flHmStep(h, i, q, oiPrev, oiNow) {
+    while (h.L.length && h.L[0].p >= q.l) h.L.shift(); while (h.S.length && h.S[0].p <= q.h) h.S.shift();
+    var dv = oiNow - oiPrev;
+    if (dv > 0) { var px = (q.h + q.l + q.c) / 3; FLC.mix.forEach(function (m) { var w = dv * 0.5 * m[1] / h.scale; flHmIns(h.L, { p: px * (1 - 1 / m[0] + FLC.mmr), w: w, i0: i }, true); flHmIns(h.S, { p: px * (1 + 1 / m[0] - FLC.mmr), w: w, i0: i }, false); }); }
+    else if (dv < 0 && oiPrev > 0) { h.scale *= Math.max(0, 1 + dv / oiPrev); if (h.scale < 1e-9) { h.L.forEach(function (o) { o.w *= h.scale; }); h.S.forEach(function (o) { o.w *= h.scale; }); h.scale = 1; } }
+    if (i % 96 === 0) { h.L = h.L.filter(function (o) { return o.i0 >= i - FLC.hmLife; }); h.S = h.S.filter(function (o) { return o.i0 >= i - FLC.hmLife; }); }
+  }
+  function flHmNear(h, dir, lvl, atr) {   /* mức nằm trong ±0,5 ATR và tổng trọng số ≥ phân vị 75 của 21 cửa sổ quanh đó */
+    var arr = dir === 1 ? h.L : h.S, bw = FLC.hmBin * atr, sums = [], j, k; for (j = -10; j <= 10; j++) { var ctr = lvl + j * bw, t = 0; for (k = 0; k < arr.length; k++) if (Math.abs(arr[k].p - ctr) <= bw) t += arr[k].w; sums.push(t); }
+    var mine = sums[10]; if (!(mine > 0)) return false; var so = sums.slice().sort(function (a, b) { return a - b; }); return mine >= so[Math.floor(FLC.hmPct * so.length)];
+  }
+  async function flOne(sym, tfk, tf0, per) {
+    var arr = mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=" + tfk + "&limit=500"));
+    if (arr.length && arr[arr.length - 1].t + tf0 > Date.now()) arr.pop();
+    var n = arr.length; if (n < 260 || Date.now() - (arr[n - 1].t + tf0) > 3 * tf0) return { skip: 1 };
+    var P = stratPrep(arr), noCvd = arr[0].tb === undefined, cum = [], i, oiRaw = null;
+    for (i = 0; i < n; i++) cum.push((i ? cum[i - 1] : 0) + (noCvd ? 0 : 2 * arr[i].tb - arr[i].v));
+    if (per) { try { oiRaw = await jget("https://fapi.binance.com/futures/data/openInterestHist?symbol=" + sym + "&period=" + per + "&limit=500"); if (!Array.isArray(oiRaw) || !oiRaw.length) oiRaw = null; } catch (e) { oiRaw = null; } }
+    var oiv = null, hm = null, hmNow = 0, oiF = 0, iOi = -1;
+    if (oiRaw) {
+      var by = {}; oiRaw.forEach(function (r) { by[(+r.timestamp) - tf0] = +r.sumOpenInterestValue; }); oiv = []; for (i = 0; i < n; i++) oiv.push(by[arr[i].t] > 0 ? by[arr[i].t] : NaN);
+      for (i = n - 1; i >= n - 3; i--) if (oiv[i] > 0) { iOi = i; break; }
+      if (iOi < 0) oiv = null;
+    }
+    var sw = null, age, s0; for (age = 0; age <= 2 && !sw; age++) { s0 = flSweep(arr, P.atr, n - 1 - age); if (s0) sw = { dir: s0.dir, lvl: s0.lvl, age: age, i: n - 1 - age }; }
+    var ii = sw ? sw.i : n - 1, lvl = sw ? sw.lvl : arr[n - 1].c, dir = sw ? sw.dir : 0, atr = P.atr[ii] || P.atr[n - 1];
+    var cvd = noCvd ? 0 : (dir ? (flCvdDiv(arr, cum, ii, dir) ? dir : 0) : flCvdAny(arr, cum, ii)), hv = flHvn(arr, ii, lvl) ? 1 : 0, hmS = 0;
+    if (oiv) {
+      oiF = flOiFeat(oiv, iOi);
+      var h = { L: [], S: [], scale: 1 }; for (i = 1; i < n; i++) { if (i === ii && !(oiv[i - 1] > 0)) { hmS = 0; } if (i === ii && oiv[i - 1] > 0) hmS = dir ? (flHmNear(h, dir, lvl, atr) ? dir : 0) : (flHmNear(h, 1, lvl, atr) ? 1 : flHmNear(h, -1, lvl, atr) ? -1 : 0); if (oiv[i] > 0 && oiv[i - 1] > 0) flHmStep(h, i, arr[i], oiv[i - 1], oiv[i]); }
+    }
+    var f = { sw: sw ? sw.dir : 0, age: sw ? sw.age : 0, cvd: cvd, hvn: hv, oi: oiF, hm: hmS }, score = (f.sw ? 1 : 0) + (f.cvd ? 1 : 0) + f.hvn + (f.oi ? 1 : 0) + (f.hm ? 1 : 0);
+    return { sym: sym, px: arr[n - 1].c, f: f, score: score, noOi: oiv ? 0 : 1, noCvd: noCvd ? 1 : 0 };
+  }
+  function flProg() { var b = $("scbar"), t = $("sctxt"); if (b) b.style.width = FL.pct + "%"; if (t) t.textContent = "Đang quét… " + FL.pct + "%"; }
+  async function flStart() {
+    if (FL.run) return;
+    if (SCS === "mv" && Date.now() - MV.t > 60000) { FL.run = true; FL.pct = 0; renderSig(); try { await loadSymbols(); } catch (e) {} MV.t = Date.now(); FL.run = false; }
+    var syms = scanList(), tfk = S.tf, tf0 = tfms, per = HMP[tf0] || "", done = 0, rows = [], none = 0, fail = 0, noOi = 0, noCvd = 0, q = syms.slice();
+    FL.run = true; FL.pct = 0; FL.err = ""; renderSig();
+    async function worker() {
+      while (q.length) {
+        var sym = q.shift();
+        try { var r = await flOne(sym, tfk, tf0, per); if (r.skip) fail++; else { if (r.noOi) noOi++; if (r.noCvd) noCvd++; if (r.score >= 2) rows.push(r); else none++; } } catch (e) { fail++; }
+        done++; FL.pct = Math.round(done / syms.length * 100); flProg();
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    rows.sort(function (a, b) { return b.score - a.score || (b.f.sw ? 1 : 0) - (a.f.sw ? 1 : 0) || a.f.age - b.f.age; });
+    FL.rows = rows; FL.none = none; FL.n = syms.length - fail; FL.noOi = noOi; FL.noCvd = noCvd; FL.when = Date.now(); FL.tf = tfk; FL.run = false;
+    if (fail > syms.length * 0.6) FL.err = "Không tải được dữ liệu của " + fail + "/" + syms.length + " mã. Kiểm tra kết nối rồi quét lại.";
+    lsSet("ictFlow", { tf: tfk, when: FL.when, n: FL.n, none: none, noOi: noOi, noCvd: noCvd, rows: rows.slice(0, 80) });
+    renderSig();
+  }
+  function flRow(r) {
+    var f = r.f, ch = "", dots = "", k;
+    if (f.sw) ch += "<i class=\"flc " + (f.sw === 1 ? "up" : "dn") + "\">Quét " + (f.sw === 1 ? "đáy ↑" : "đỉnh ↓") + (f.age ? " · " + f.age + " nến trước" : " · nến vừa đóng") + "</i>";
+    if (f.cvd) ch += "<i class=\"flc " + (f.cvd === 1 ? "up" : "dn") + "\">CVD phân kỳ " + (f.cvd === 1 ? "↑" : "↓") + "</i>";
+    if (f.hvn) ch += "<i class=\"flc neu\">Vùng khối lượng dày</i>";
+    if (f.oi) ch += "<i class=\"flc neu\">OI " + (f.oi === 1 ? "tăng mạnh" : "giảm mạnh") + "</i>";
+    if (f.hm) ch += "<i class=\"flc " + (f.hm === 1 ? "up" : "dn") + "\">Gần vùng thanh lý " + (f.hm === 1 ? "long" : "short") + "</i>";
+    for (k = 0; k < 5; k++) dots += "<u class=\"" + (k < r.score ? "on" : "") + "\"></u>";
+    return "<button type=\"button\" class=\"flr opn\" data-s=\"" + r.sym + "\"><span class=\"flt\"><b>" + r.sym.replace(/USDT$/, "") + "</b><small>" + fmtPx(r.px) + "</small><span class=\"fld\">" + dots + "</span></span><span class=\"fch\">" + ch + "</span></button>";
+  }
+  function renderFlowList(el) {
+    var h = "", same = FL.tf === S.tf;
+    if (FL.run || (FL.when && same)) {
+      h += "<div class=\"sect\"><b>Mã có nhiều điều kiện</b><span>từ 2/5 điều kiện</span></div>";
+      h += "<div class=\"note\">Đây là bộ lọc để đọc biểu đồ, không phải tín hiệu vào lệnh. Backtest 5 năm của tổ hợp quét thanh khoản + CVD + vùng khối lượng dày lỗ −0,37R mỗi lệnh sau phí; số điều kiện không phải xác suất thắng.</div>";
+      if (FL.err) h += "<div class=\"sc\">" + FL.err + "</div>";
+      if (!FL.rows.length) h += "<div class=\"empty2\">" + (FL.run ? "Đang quét…" : "Không mã nào có từ 2 điều kiện trở lên ở khung này.") + "</div>";
+      else h += FL.rows.map(flRow).join("");
+      if (!FL.run) h += "<div class=\"note\">" + FL.n + " mã đã quét · " + FL.none + " mã dưới 2 điều kiện" + (FL.noOi ? " · " + FL.noOi + " mã không có dữ liệu OI/thanh lý" + (HMP[tfms] ? "" : " (khung " + S.tf + " chưa có OI, chọn ≥5m)") : "") + (FL.noCvd ? " · " + FL.noCvd + " mã không có CVD" : "") + ".</div>";
+    } else h += "<div class=\"empty2\">" + (FL.when && !same ? "Kết quả gần nhất là của khung " + FL.tf + ". Bấm QUÉT để lọc khung " + S.tf + "." : "Bấm QUÉT để lọc theo dòng tiền: quét thanh khoản, CVD phân kỳ, vùng khối lượng dày, OI đột biến, gần vùng thanh lý.") + "</div>";
+    el.innerHTML = h; el.style.opacity = FL.run && FL.rows.length ? ".55" : "1"; bindOpen(el);
+  }
   function renderSigHead() {
     var el = $("sigh"); if (!el) return;
-    var fr = scF(SC.fresh), rc = scF(SC.recent), missing = SKEY.some(function (k) { return SR.en[k] && SC.when && !SC.kinds[k]; });
+    var fr = scF(SC.fresh), rc = scF(SC.recent), missing = SCM === "strat" && SKEY.some(function (k) { return SR.en[k] && SC.when && !SC.kinds[k]; }), FM = SCM === "flow", RUN = FM ? FL.run : SC.run, PCT = FM ? FL.pct : SC.pct;
     stRestore();
-    var h = "<div class=\"herot\"><div><small>QUÉT TÍN HIỆU · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét</em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "</button>"; }).join("") + "</span></span></span></small><b>" + (SC.run ? "<span id=\"sctxt\">Đang quét… " + SC.pct + "%</span>" : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (SC.run ? "…" : "QUÉT") + "</button></div>";
-    h += "<div class=\"tk-sum\"><span><b>" + fr.length + "</b> kèo mới</span><span><b>" + (fr.length + rc.length) + "</b> trong 24h</span><span><b>" + SC.nsym + "</b> mã</span><span>" + (SC.when ? fmtAge((Date.now() - SC.when) / 6e4) : "chưa quét") + "</span></div>";
-    if (SC.run) h += "<div class=\"conf pgb\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
+    var h = "<div class=\"herot\"><div><small>" + (FM ? "LỌC DÒNG TIỀN" : "QUÉT TÍN HIỆU") + " · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét</em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "</button>"; }).join("") + "</span></span></span></small><b>" + (RUN ? "<span id=\"sctxt\">Đang quét… " + PCT + "%</span>" : FM ? (FL.when && FL.tf === S.tf ? FL.rows.length + " mã nổi bật" : "Chưa quét khung này") : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (RUN ? "…" : "QUÉT") + "</button></div>";
+    if (FM) h += "<div class=\"tk-sum\"><span><b>" + (FL.tf === S.tf ? FL.rows.length : 0) + "</b> mã từ 2 điều kiện</span><span><b>" + FL.n + "</b> mã đã quét</span><span>" + (FL.when ? fmtAge((Date.now() - FL.when) / 6e4) : "chưa quét") + "</span></div>";
+    else h += "<div class=\"tk-sum\"><span><b>" + fr.length + "</b> kèo mới</span><span><b>" + (fr.length + rc.length) + "</b> trong 24h</span><span><b>" + SC.nsym + "</b> mã</span><span>" + (SC.when ? fmtAge((Date.now() - SC.when) / 6e4) : "chưa quét") + "</span></div>";
+    if (RUN) h += "<div class=\"conf pgb\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
     var nEn = SKEY.filter(function (k) { return SR.en[k]; }).length;
-    h += "<details class=\"sset scopt\" id=\"scopt\"" + (SC.optOpen ? " open" : "") + "><summary>Tùy chọn quét <small>" + (SCS === "vol" ? "Top vol" : "Tăng/giảm") + " · " + SCN + " mã · " + nEn + " chiến lược</small></summary><div class=\"sb\">";
+    h += "<details class=\"sset scopt\" id=\"scopt\"" + (SC.optOpen ? " open" : "") + "><summary>Tùy chọn quét <small>" + (SCS === "vol" ? "Top vol" : "Tăng/giảm") + " · " + SCN + " mã · " + (FM ? "dòng tiền" : nEn + " chiến lược") + "</small></summary><div class=\"sb\">";
+    h += "<h4>CHẾ ĐỘ</h4><div class=\"seg3\" id=\"scmode\"><button data-m=\"flow\" class=\"" + (FM ? "on" : "") + "\">Lọc dòng tiền</button><button data-m=\"strat\" class=\"" + (FM ? "" : "on") + "\">Chiến lược</button></div>";
     h += "<h4>NGUỒN MÃ</h4><div class=\"seg3\" id=\"scsrc\"><button data-src=\"vol\" class=\"" + (SCS === "vol" ? "on" : "") + "\">Top vol</button><button data-src=\"mv\" class=\"" + (SCS === "mv" ? "on" : "") + "\">Top tăng/giảm</button></div>";
     h += "<h4>SỐ MÃ QUÉT</h4><div class=\"seg3\" id=\"scn\">" + [20, 50, 100].map(function (n) { return "<button data-n=\"" + n + "\" class=\"" + (SCN === n ? "on" : "") + "\">" + n + " mã</button>"; }).join("") + "</div>";
-    h += "<h4>CHIẾN LƯỢC</h4><div class=\"fchips\">" + SKEY.map(function (k) { return "<button data-k=\"" + k + "\" class=\"" + (SR.en[k] ? "on" : "") + "\" style=\"--c:" + SCOL[k] + "\">" + (SR.en[k] ? "✓ " : "") + STRAT[k] + "</button>"; }).join("") + "</div></div></details>";
+    if (FM) h += "<h4>ĐIỀU KIỆN LỌC</h4><div class=\"note\" style=\"margin:0\">Quét thanh khoản (20 nến) · CVD phân kỳ · vùng khối lượng dày (VPVR 192 nến) · OI đột biến · gần vùng thanh lý ước tính. Cần từ 2/5 điều kiện để hiện. OI và thanh lý cần khung từ 5m trở lên.</div></div></details>";
+    else h += "<h4>CHIẾN LƯỢC</h4><div class=\"fchips\">" + SKEY.map(function (k) { return "<button data-k=\"" + k + "\" class=\"" + (SR.en[k] ? "on" : "") + "\" style=\"--c:" + SCOL[k] + "\">" + (SR.en[k] ? "✓ " : "") + STRAT[k] + "</button>"; }).join("") + "</div></div></details>";
     if (missing) h += "<div class=\"note\">Chiến lược vừa bật chưa có dữ liệu quét. Bấm QUÉT để cập nhật.</div>";
-    else if (SC.when && Date.now() - SC.when > 9e5) h += "<div class=\"note\">Dữ liệu quét đã cũ (" + fmtAge((Date.now() - SC.when) / 6e4) + "). Bấm QUÉT để cập nhật trước khi vào lệnh.</div>";
-    if (!SR.res) h += "<div class=\"note\">Các chiến lược chưa được kiểm chứng trên dữ liệu thật. Vào tab Backtest → Chiến lược và bấm so sánh trước khi tin tín hiệu.</div>";
-    if (SC.err) h += "<div class=\"sc\">" + SC.err + "</div>";
+    else if (SCM === "strat" && SC.when && Date.now() - SC.when > 9e5) h += "<div class=\"note\">Dữ liệu quét đã cũ (" + fmtAge((Date.now() - SC.when) / 6e4) + "). Bấm QUÉT để cập nhật trước khi vào lệnh.</div>";
+    if (SCM === "strat" && !SR.res) h += "<div class=\"note\">Các chiến lược chưa được kiểm chứng trên dữ liệu thật. Vào tab Backtest → Chiến lược và bấm so sánh trước khi tin tín hiệu.</div>";
+    if (SC.err && !FM) h += "<div class=\"sc\">" + SC.err + "</div>";
     el.innerHTML = h;
-    var g = $("scgo"); if (g) g.addEventListener("click", startScan);
+    var g = $("scgo"); if (g) g.addEventListener("click", FM ? flStart : startScan);
+    Array.prototype.forEach.call(el.querySelectorAll("#scmode button"), function (b) { b.addEventListener("click", function () { if (SC.run || FL.run || SCM === b.dataset.m) return; SCM = b.dataset.m; lsSet("ictScanMode", SCM); renderSig(); }); });
     var tb = $("sctf"); if (tb) tb.addEventListener("click", function (e) { e.stopPropagation(); SC.tfOpen = !SC.tfOpen; tb.setAttribute("aria-expanded", SC.tfOpen ? "true" : "false"); var m = $("sctfm"); if (m) m.classList.toggle("open", SC.tfOpen); });
     if (!window.__tfOut) { window.__tfOut = 1; document.addEventListener("click", function (e) { if (SC.tfOpen && !(e.target.closest && e.target.closest(".tfw"))) { SC.tfOpen = false; var m = $("sctfm"), t = $("sctf"); if (m) m.classList.remove("open"); if (t) t.setAttribute("aria-expanded", "false"); } }); }
     Array.prototype.forEach.call(el.querySelectorAll("#sctfs button"), function (b) { b.addEventListener("click", function () { var k = b.dataset.tf; if (SC.run) { toast("Đang quét, chờ quét xong rồi đổi khung"); return; } SC.tfOpen = false; if (k !== S.tf) { S.tf = k; markTf(); saveState(); load(); SC.tf = ""; sigLoad(); } renderSig(); }); });
@@ -8138,6 +8259,7 @@ var FP = (function () {
   function renderSig() {
     renderSigHead();
     var el = $("sigl"); if (!el) return;
+    if (SCM === "flow") { renderFlowList(el); return; }
     var h = "", fr = scF(SC.fresh), rc = scF(SC.recent);
     if (SC.when || SC.run) {
       h += "<div class=\"sect\"><b>Kèo mới</b><span>nến vừa đóng, giá chưa chạy xa</span></div>";
