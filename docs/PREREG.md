@@ -251,3 +251,63 @@ Giả thuyết: quét đỉnh/đáy **ngày hôm trước** trên khung 1h là t
 ### 9.4 Quy tắc chạy
 - Chạy **một lần** bằng `node tools/htf_backtest.js` (workflow `htf-backtest.yml`, GitHub Actions) trên bản `index.html` có mã băm lõi `e42e70636c45`. Lỗi mạng trước khi có kết quả thì được chạy lại và không tính lần thử.
 - Không sửa `tools/htf_backtest.js` sau khi chạy. Kết quả JSON, file lệnh và báo cáo HTML được lưu cùng lần chạy.
+
+### 9.5 Kết quả HTF (chạy một lần, 2026-12-23, GitHub Actions; mã băm lõi e42e70636c45)
+- Dữ liệu: 10 mã, ~50.800 nến 1h mỗi mã; không có lỗi tải.
+- **H0 (chính): KHÔNG ĐẠT.** 4.127 lệnh, 1.898 cụm, thắng 40%, E(R) sau phí −0,19R, CI97,5% [−0,25; −0,14]; nửa đầu −0,13, nửa sau −0,27; 0/10 mã dương. Năm nào 2021–2026 cũng âm.
+- **H1 (thêm EMA200 ngày): KHÔNG ĐẠT.** 1.998 lệnh, 1.135 cụm, thắng 41%, E(R) −0,17R, CI97,5% [−0,25; −0,10]; nửa đầu −0,09, nửa sau −0,28; 0/10 mã dương.
+- Nhận xét: với TP 1,5R thì tỉ lệ thắng hòa vốn là 40% và tỉ lệ thắng thực tế 40–41%, nên tín hiệu gần như ngẫu nhiên trước phí; phí kéo xuống ~−0,2R mỗi lệnh (suy ra từ tỉ lệ thắng, chưa tách riêng từ dữ liệu).
+- Sổ đếm N_trials: +2 (tổng cộng với mục 8: +11).
+
+### 9.6 Kết luận chốt (theo 9.3)
+- Cả bốn nhóm chiến lược đã kiểm đều không có edge sau phí trên 10 mã crypto futures lớn: A/B/C (xu hướng, phá vỡ, hồi về), D và E1/E2 (quét 15m kèm dòng tiền), H0/H1 (quét PDH/PDL 1h).
+- Quyết định: không thêm chiến lược E vào app hay bot; không tìm thêm biến thể kỹ thuật 15m–1h cùng loại tín hiệu; chiến lược D giữ tắt mặc định.
+- Vai trò của bot/app: công cụ báo kèo và lọc coin để người dùng tự cân nhắc. Không có bằng chứng để dùng tiền thật hay tự động đặt lệnh.
+- Mọi hướng mới (ví dụ funding, sự kiện, chênh lệch giữa các sàn, hoặc kiểm lại A/B/C bằng kèo tiến tới) là giả thuyết mới: phải viết quy tắc khóa vào PREREG trước khi chạy.
+
+## Phiên bản 1.5 — Mục 10: Thu thập dữ liệu dòng tiền thật và kiểm tiến tới (BẢN NHÁP, soạn 2026-12-23; chưa thu thập gì, chưa chạy gì, chờ chủ repo chấp nhận)
+
+### 10.0 Hiệu chỉnh nhận định trước đó
+- Dữ liệu lịch sử MIỄN PHÍ chưa chạm trần như đã nói: file `metrics` trên data.binance.vision đã có OI theo số hợp đồng (`sum_open_interest`), tỉ lệ long/short của top trader (cột vị thế và cột tài khoản), tỉ lệ long/short toàn sàn; ngoài ra lịch sử funding cũng miễn phí. Mục 8 chỉ dùng OI tính bằng USD (`sum_open_interest_value`, chịu ảnh hưởng của giá). Những biến này có thể kiểm bằng lịch sử NGAY, không cần thu thập. Mỗi kiểm là một lần thử mới, phải có mục PREREG riêng.
+- Chỉ những thứ KHÔNG có lịch sử miễn phí mới cần thu thập tiến tới: thanh lý thật theo từng sự kiện, ảnh chụp sổ lệnh (độ sâu), và (nếu cần) bản sao OI/funding ở các sàn khác.
+
+### 10.1 Dữ liệu thu thập (không sửa `bot/scan.js`, không sửa lõi; collector là script và workflow riêng)
+- Rổ: 10 mã BTC, ETH, SOL, BNB, XRP, DOGE, ADA, AVAX, LINK, LTC (futures USDT-M). Mở rộng rổ là thay đổi cần ghi PREREG.
+- Mỗi 5 phút, mỗi mã: giá mark/index, funding hiện tại và dự báo, OI theo hợp đồng và theo USD, ảnh chụp sổ lệnh (tổng khối lượng USD mua/bán trong ±0,25%, ±0,5%, ±1%, ±2% quanh giá giữa; 5 mức giá lớn nhất mỗi phía kèm khối lượng).
+- Liên tục: mọi sự kiện thanh lý (luồng `!forceOrder@arr`): thời điểm, mã, phía, giá, số lượng, khối lượng USD.
+- Mỗi giờ: tỉ lệ long/short top trader và toàn sàn, tỉ lệ taker (REST lịch sử, để vá chỗ hổng).
+- Lưu: nhánh `data` của repo, tệp `data/YYYY-MM-DD/*.jsonl.gz`, không cần secret nào. Mỗi bản ghi ghi nguồn (sàn, endpoint) và thời điểm nhận.
+- Việc phải làm trước khi bắt đầu thu: kiểm đường kết nối từ runner GitHub Actions tới nguồn (REST và WebSocket Binance Futures; nếu bị chặn theo vùng thì dùng nguồn khác và ghi lại). Chưa biết kết quả; xem `bot/oitest.js` và workflow `oi-test.yml`.
+- Liên tục nghe WebSocket trên GitHub Actions bị giới hạn ~6 giờ mỗi lượt, nên cần chuỗi lượt chồng lên nhau; khoảng hổng là rủi ro thật.
+
+### 10.2 Độ phủ và ngày hợp lệ
+- Một ngày UTC chỉ "hợp lệ" nếu: đã nhận ≥95% số ảnh chụp 5 phút của mọi mã, và luồng thanh lý nghe liên tục ≥95% thời gian trong ngày (ghi nhật ký kết nối/ngắt). Ngày không hợp lệ bị loại khỏi mọi kiểm, không vá lại bằng dữ liệu khác.
+- Ngày bắt đầu S = ngày UTC hợp lệ đầu tiên của chuỗi có ≥7 ngày hợp lệ liền kề. Ghi S vào PREREG khi xác định.
+- Không có phân tích nào dùng để rút ra giả thuyết trên dữ liệu thu từ S trở đi trước mốc kiểm (10.4); xem dữ liệu để kiểm chất lượng thu (độ phủ, lỗi) thì được.
+
+### 10.3 Giả thuyết F1 (1 lần thử mới; N_trials +1; cộng dồn hiện tại sau mục 9: 13, nếu tính A/B/C và ICT gốc thì nhiều hơn)
+Giả thuyết: thanh lý dây chuyền một phía đẩy giá quá đà; sau khi cú thanh lý kết thúc, giá hồi lại một phần.
+- Sự kiện (xét lúc nến 15m đóng): tổng thanh lý "long bị thanh lý" của mã đó trong nến 15m này ≥ phân vị 99 của tổng thanh lý cùng loại trong 30 ngày trước đó (theo nến 15m, của chính mã đó) và ≥ 100.000 USD, và nến đó là nến giảm (close < open) → LONG. Đối xứng: "short bị thanh lý" tương tự và nến tăng → SHORT.
+- Vào ở giá mở nến 15m kế tiếp. SL = cực trị của nến sự kiện (low với LONG, high với SHORT). Rủi ro nằm trong [0,5; 3]·ATR14(15m) (ATR theo `atrArr` của lõi), ngoài khoảng thì bỏ.
+- TP = vào ± 1,5R toàn phần; nếu cùng nến chạm cả SL và TP thì tính SL; tối đa 32 nến (8 giờ) rồi thoát ở giá đóng cửa; mỗi mã một lệnh một lúc; phí+trượt giá 0,15% khứ hồi tính trên giá vào.
+- Chưa có 30 ngày dữ liệu thì chưa tính phân vị, không phát tín hiệu.
+- Dữ liệu sổ lệnh và các cột khác chỉ mô tả; mọi giả thuyết rút từ chúng là lần thử mới với mục PREREG riêng, khóa trước khi xem.
+
+### 10.4 Mốc kiểm và tiêu chí (chạy MỘT lần)
+- Kiểm khi có ≥120 ngày hợp lệ kể từ S (kèm 30 ngày khởi động phân vị, tức khoảng 150 ngày lịch tối thiểu); ghi ngày kiểm vào PREREG trước khi chạy.
+- Cụm = chiều + ngày UTC, gộp mọi mã. ĐẠT khi đồng thời: ≥100 cụm; cận dưới CI bootstrap theo cụm của E(R) sau phí > 0, với CI hai phía mức 1 − 0,05/13 (10.000 lần lấy mẫu, hạt giống cố định) để phản ánh sổ đếm thử cộng dồn; cả hai nửa thời gian (cắt ở ngày giữa) dương; ≥10 mã và ≥60% mã tổng R dương; 5 sự kiện lớn nhất không chiếm hơn 50% tổng R dương.
+- ĐẠT mới chỉ là "đáng giữ lại để kiểm tiếp", không phải cho phép dùng tiền thật. KHÔNG ĐẠT thì chốt, không tìm thêm biến thể.
+- Nếu không đủ 100 cụm trong cửa sổ thì kết luận "không đủ mẫu", không tự kéo dài cửa sổ nhiều lần để đạt.
+
+### 10.5 Điều khoản chấp nhận
+- Mục này chỉ có hiệu lực khi chủ repo chấp nhận bằng cách đặt "ĐÃ CHẤP NHẬN" kèm ngày. Collector chưa tồn tại; mã nguồn sẽ viết và kiểm bằng dữ liệu giả trước khi chạy thật.
+
+### 10.6 Sửa đổi 2026-12-25 (thay thế nguồn và định nghĩa trong 10.1–10.3; sửa TRƯỚC khi thu bất kỳ dữ liệu nào; chưa xem dữ liệu nào)
+Lý do: kiểm kết nối từ GitHub Actions (2026-12-24/25): Binance Futures REST bị chặn (HTTP 451), WebSocket Binance mở được nhưng không có dữ liệu; Bybit REST bị chặn (403); OKX và Bitget REST thông; REST thanh lý của OKX trả về 100 sự kiện gần nhất mỗi cặp (BTC: ~1,2 giờ, ETH: ~1,6 giờ lúc thị trường yên); WebSocket thanh lý của OKX và Bybit không cho sự kiện trong 300 giây (không dùng).
+- **Nguồn thanh lý:** REST `public/liquidation-orders` của OKX (`instType=SWAP`, `state=filled`, mỗi mã một lần hỏi), **không phải Binance**. Thanh lý OKX chỉ là một phần thị trường, dùng làm đại diện cho cú thanh lý dây chuyền; không tuyên bố nó bằng thanh lý của Binance. Quy ra USD bằng `sz × ctVal × bkPx` (ctVal lấy từ `public/instruments`, lưu kèm).
+- **Cách thu:** `tools/collect_flow.js`, mỗi lượt ~270 giây, mỗi 20 giây hỏi thanh lý của 10 mã; đầu và cuối lượt chụp sổ lệnh OKX (400 mức), funding, OI, mark, tỉ lệ long/short và OI/khối lượng 5 phút của OKX, ticker Bitget. Gọi mỗi 5 phút bằng cron-job.org. Dữ liệu vào nhánh `data`, tệp `data/YYYY-MM-DD/HHMM_<run>.jsonl`; loại trùng sự kiện theo (mã, ts, giá, số lượng, phía) khi phân tích.
+- **Bị cắt:** nếu một lần hỏi trả đủ 100 sự kiện mà cái cũ nhất vẫn mới hơn sự kiện mới nhất của lần trước thì ghi cờ `trunc` (có thể mất sự kiện); tổng thanh lý của nến chứa cờ đó là cận dưới. Nến bị cờ vẫn được xét (đạt ngưỡng theo số đo được) và vẫn nằm trong phân vị tham chiếu như đã đo; báo cáo kèm số nến bị cờ.
+- **Ngày hợp lệ (thay 10.2):** ≥95% số lần hỏi thanh lý theo lịch (mỗi mã, mỗi 20 giây) thành công và ≥95% ảnh chụp 5 phút của mọi mã có mặt. Lượt cron bị bỏ lỡ làm tăng khoảng hổng; ngày không hợp lệ bị loại.
+- **F1 (thay 10.3):** theo nến 15m UTC, theo mã, theo phía (`posSide`): tổng USD thanh lý của vị thế long (LONG bị thanh lý) hoặc short. Sự kiện LONG: tổng long-thanh-lý của nến ≥ phân vị 99 (theo mọi nến 15m có dữ liệu của chính mã đó trong 30 ngày liền trước, tính cả nến bằng 0) **và** ≥ 25.000 USD, và nến đó là nến giảm. Đối xứng cho SHORT. Giá, ATR và mô phỏng lệnh dùng nến futures 15m của Binance từ data.binance.vision, theo đúng luật vào/ra/phí của 10.3. Các phần còn lại của 10.3 và toàn bộ 10.4 giữ nguyên.
+- Ngưỡng 25.000 USD được khóa ngẫu nhiên vì chưa có phân phối thực của thanh lý OKX; không được đổi sau khi xem dữ liệu.
+- Cần 2–3 tháng thu thập trước khi kiểm; trong thời gian đó chỉ được kiểm chất lượng thu (độ phủ, lỗi, cờ bị cắt).
