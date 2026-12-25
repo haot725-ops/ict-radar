@@ -81,16 +81,24 @@ main { flex: 1 1 0; min-height: 0; position: relative; }
 .lqk.open .lqb svg { transform: rotate(180deg) scale(1.08); }
 .lqb i { position: absolute; right: 7px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--acc, #f5b73b); transform: scale(0); transition: transform .25s cubic-bezier(.2,.9,.3,1.5); }
 .lqk.open .lqb i { background: var(--onacc, #1a1406); } .lqb.act i { transform: scale(1); }
-.lqp { position: absolute; right: 0; bottom: calc(100% + 10px); width: 260px; padding: 8px; border-radius: 16px; background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.5); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 4px; opacity: 0; transform: translateY(10px) scale(.92); transform-origin: 100% 100%; pointer-events: none; transition: opacity .18s ease, transform .28s cubic-bezier(.2,.9,.3,1.25); }
+.lqp { position: absolute; right: 0; bottom: calc(100% + 10px); width: min(336px, calc(100vw - 20px)); max-height: min(62vh, 440px); overflow-y: auto; padding: 12px; border-radius: 20px; background: color-mix(in srgb, var(--card) 90%, transparent); border: 1px solid rgba(var(--accrgb), .22); box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); display: flex; flex-direction: column; gap: 10px; opacity: 0; transform: translateY(14px) scale(.9); transform-origin: 100% 100%; pointer-events: none; transition: opacity .2s ease, transform .34s cubic-bezier(.2,.9,.3,1.2); overscroll-behavior: contain; scrollbar-width: none; }
+.lqp::-webkit-scrollbar { display: none; }
 .lqk.open .lqp { opacity: 1; transform: none; pointer-events: auto; }
-.lqh { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding: 2px 6px 4px; font-weight: 700; }
-.lqe, .lqf { font-size: 11px; color: var(--dim); padding: 4px 6px; } .lqf { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 7px; opacity: .8; }
-.lqc { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--fg); text-align: left; opacity: 0; transform: translateX(10px); transition: opacity .2s ease var(--d, 0ms), transform .26s cubic-bezier(.2,.9,.3,1.2) var(--d, 0ms), background .2s; }
-.lqk.open .lqc { opacity: 1; transform: none; }
-.lqc:active { background: rgba(255,255,255,.06); }
-.lqd { width: 26px; height: 15px; border-radius: 10px; background: var(--line); position: relative; flex: none; transition: background .2s; }
-.lqd::after { content: ""; position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--dim); transition: transform .25s cubic-bezier(.2,.9,.3,1.3), background .2s; }
-.lqc.on .lqd { background: var(--acc, #f5b73b); } .lqc.on .lqd::after { transform: translateX(11px); background: #fff; }
+.lqh { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 800; color: var(--fg); padding: 0 2px; } .lqh span { font-size: 11px; font-weight: 600; color: var(--dim); }
+.lqg > em { display: block; font-style: normal; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); font-weight: 800; margin: 0 2px 6px; }
+.lqr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.lqc { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 4px; border-radius: 12px; font-size: 12px; font-weight: 700; color: var(--dim); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); transition: background .2s, color .2s, border-color .2s, box-shadow .25s, transform .15s; -webkit-tap-highlight-color: transparent; }
+.lqc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.2); flex: none; transition: background .2s, box-shadow .25s, transform .3s cubic-bezier(.2,.9,.3,1.5); }
+.lqc:active { transform: scale(.92); }
+.lqc.on { color: var(--fg); background: rgba(var(--accrgb), .16); border-color: rgba(var(--accrgb), .5); box-shadow: 0 0 14px rgba(var(--accrgb), .18); }
+.lqc.on::before { background: var(--acc, #f5b73b); box-shadow: 0 0 8px var(--acc, #f5b73b); transform: scale(1.25); }
+.lqk.pop .lqc { animation: lqin .38s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0ms); }
+@keyframes lqin { from { opacity: 0; transform: translateY(8px) scale(.82); } to { opacity: 1; transform: none; } }
+.lqa { display: flex; gap: 8px; padding-top: 2px; }
+.lqa button { flex: 1; min-height: 38px; border-radius: 12px; font-size: 12px; font-weight: 800; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); transition: transform .15s, background .2s; } .lqa button:active { transform: scale(.95); }
+.lqa button.pri { color: var(--onacc, #1a1406); background: var(--acc, #f5b73b); border-color: transparent; box-shadow: 0 6px 16px rgba(var(--accrgb), .28); }
+.lqb b { position: absolute; right: -5px; top: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--acc, #f5b73b); color: var(--onacc, #1a1406); font-size: 10px; font-weight: 800; display: grid; place-items: center; transform: scale(0); transition: transform .3s cubic-bezier(.2,.9,.3,1.6); box-shadow: 0 2px 8px rgba(0,0,0,.4); } .lqb.act b { transform: scale(1); }
+@media (prefers-reduced-motion: reduce) { .lqp, .lqc, .lqc::before, .lqb b { transition: none !important; } .lqk.pop .lqc { animation: none !important; } }
 .dock > .lqk { position: static; align-self: center; margin-right: 2px; }
 .dock > .lqk .lqp { right: 8px; }
 .swrow .pin { font-size: 17px; line-height: 1; padding: 4px 8px 4px 2px; color: var(--dim); } .swrow .pin.on { color: #f5b73b; } .swrow .lbl { flex: 1; }
@@ -1458,19 +1466,21 @@ body[data-tab="mkt"] .top { display: none; }
 
 .sctf { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--acc); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: 3px 10px; margin-left: 2px; cursor: pointer; min-height: 26px; }
 .sctf[aria-expanded="true"] { background: var(--acc); color: var(--onacc, #000); }
-.tfw { position: relative; display: inline-block; }
+.tfw { position: static; display: inline-block; } #sigh { position: relative; }
 .sctf .cv { display: inline-block; font-style: normal; transition: transform .25s cubic-bezier(.2,.9,.25,1); } .sctf[aria-expanded="true"] .cv { transform: rotate(180deg); }
 .sctf:active { transform: scale(.94); }
-.sctfm { position: absolute; left: 0; top: calc(100% + 8px); z-index: 40; width: 244px; padding: 10px; border-radius: 16px; background: var(--card); border: 1px solid rgba(var(--accrgb),.3); box-shadow: 0 16px 40px rgba(0,0,0,.55); transform-origin: 20px -8px; opacity: 0; transform: translateY(-8px) scale(.94); visibility: hidden; pointer-events: none; transition: opacity .2s ease, transform .28s cubic-bezier(.2,.9,.25,1.2), visibility 0s linear .28s; text-transform: none; letter-spacing: 0; }
+.sctfm { position: absolute; left: 10px; right: 10px; top: var(--tfy, 58px); z-index: 40; padding: 12px; border-radius: 20px; background: color-mix(in srgb, var(--card) 98%, #000); border: 1px solid rgba(var(--accrgb), .3); box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); transform-origin: var(--tfx, 40px) -8px; opacity: 0; transform: translateY(-10px) scale(.93); visibility: hidden; pointer-events: none; transition: opacity .2s ease, transform .34s cubic-bezier(.2,.9,.3,1.2), visibility 0s linear .3s; text-transform: none; letter-spacing: 0; }
 .sctfm.open { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition-delay: 0s; }
-.sctfm::before { content: ""; position: absolute; left: 18px; top: -6px; width: 10px; height: 10px; background: var(--card); border-left: 1px solid rgba(var(--accrgb),.3); border-top: 1px solid rgba(var(--accrgb),.3); transform: rotate(45deg); }
-.sctfm em { display: block; margin: 0 2px 8px; font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; }
-.sctfs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.sctfs button { min-height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: var(--fg); font-weight: 800; font-size: 13px; opacity: 0; transform: translateY(6px); transition: background .2s, transform .15s; }
-.sctfm.open .sctfs button { animation: tfin .3s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i) * 28ms + 40ms); }
-@keyframes tfin { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+.sctfm::before { content: ""; position: absolute; left: calc(var(--tfx, 40px) - 15px); top: -6px; width: 10px; height: 10px; background: color-mix(in srgb, var(--card) 98%, #000); border-left: 1px solid rgba(var(--accrgb), .3); border-top: 1px solid rgba(var(--accrgb), .3); transform: rotate(45deg); }
+.sctfm em { display: flex; justify-content: space-between; margin: 0 2px 10px; font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; } .sctfm em span { letter-spacing: 0; text-transform: none; font-weight: 600; }
+.sctfs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sctfs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: var(--fg); font-weight: 800; font-size: 15px; opacity: 0; transform: translateY(6px); transition: background .2s, transform .15s, box-shadow .25s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+.sctfs button small { font-size: 9.5px; font-weight: 600; color: var(--dim); letter-spacing: 0; }
+.sctfm.open .sctfs button { animation: tfin .36s cubic-bezier(.2,.9,.25,1.25) both; animation-delay: calc(var(--i) * 32ms + 50ms); }
+@keyframes tfin { from { opacity: 0; transform: translateY(10px) scale(.85); } to { opacity: 1; transform: none; } }
 .sctfs button:active { transform: scale(.92); }
-.sctfs button.on { background: var(--acc); color: var(--onacc, #000); border-color: transparent; box-shadow: 0 4px 14px rgba(var(--accrgb),.35); }
+.sctfs button.on { background: linear-gradient(160deg, var(--acc), color-mix(in srgb, var(--acc) 70%, #000)); color: var(--onacc, #000); border-color: transparent; box-shadow: 0 8px 22px rgba(var(--accrgb), .38); } .sctfs button.on small { color: inherit; opacity: .75; }
+.sctfh { margin: 10px 2px 0; font-size: 11px; line-height: 1.4; color: var(--dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .sctfm, .sctfm.open .sctfs button, .sctf .cv { animation: none !important; transition: none !important; } .sctfs button { opacity: 1; transform: none; } }
 
 /* ví mô phỏng: bảng trượt từ đáy (mở bằng nút ⇄ ở biểu đồ) */
@@ -4822,9 +4832,9 @@ var FP = (function () {
   var MAINDR = null;
   var C = [], A = null, S = { sym: "BTCUSDT", tf: "15m", lim: 500, sw: 5 }, tfms = 9e5;
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var LAY = { vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
+  var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.146";
+  var VER = "2026-12-18.148";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -4841,10 +4851,10 @@ var FP = (function () {
   if (ST.tab === "bias" || ST.tab === "plan" || ST.tab === "time") { SUB.keo = ST.tab; ST.tab = "keo"; }
   /* luôn mở trang Theo dõi khi vào app; biểu đồ chỉ hiện sau khi bấm vào một mã */
   function saveState() { lsSet("ictState", { sym: $("sym").value || S.sym, tf: S.tf, lim: $("lim").value, sw: $("swl").value, rr: $("rrmin").value, tab: tab, sub: SUB, lay: LAY, pk: pkQuote, pkMk: pkMk }); }
-  if (window.innerWidth < 640) { LAY.vp = 0; LAY.liq = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; } /* điện thoại: mặc định gọn, bật thêm trong Cài đặt */
+  if (window.innerWidth < 640 && !ST.lay) { LAY.vp = 0; LAY.liq = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; } /* điện thoại: mặc định gọn, bật thêm trong Cài đặt */
   if (ST.lay) Object.keys(ST.lay).forEach(function (k) { if (k in LAY) LAY[k] = ST.lay[k]; });
   if (window.innerWidth < 640 && !lsGet("ictChartFocusV2", 0)) { LAY.inv = 0; LAY.vp = 0; LAY.liq = 0; LAY.kz = 0; LAY.sess = 0; LAY.opens = 0; LAY.cyc = 0; LAY.m90 = 0; lsSet("ictChartFocusV2", 1); saveState(); }
-  var LABELS = { vol: "Khối lượng (cột volume ở đáy)", struct: "BOS / CHoCH", ob: "Order Block", fvg: "FVG", inv: "Đảo ngược (Breaker, IFVG)", mdl: "Mô hình (Unicorn, Turtle Soup)", tested: "Hiện cả vùng đã test", plan: "Đường Entry / SL / TP", vp: "Volume Profile (POC, VAH, VAL)", weak: "Hiện cả vùng yếu (★)", liq: "Thanh khoản (EQH/EQL)", hm: "Heatmap thanh lý (ước tính từ OI)", dw: "Tường thanh khoản sổ lệnh (thật)", pd: "Premium / Discount, OTE", kz: "Killzone", sess: "Phiên Á / Âu", opens: "Open & PDH/PDL", cyc: "Chu kỳ thời gian", m90: "Chu kỳ 90 phút", fp: "Footprint trong nến (tải lệnh khớp, khung ≤30m)" };
+  var LABELS = { lux: "Kiểu LuxAlgo (BOS/CHoCH, OB, FVG, EQH/EQL)", vol: "Khối lượng (cột volume ở đáy)", struct: "BOS / CHoCH", ob: "Order Block", fvg: "FVG", inv: "Đảo ngược (Breaker, IFVG)", mdl: "Mô hình (Unicorn, Turtle Soup)", tested: "Hiện cả vùng đã test", plan: "Đường Entry / SL / TP", vp: "Volume Profile (POC, VAH, VAL)", weak: "Hiện cả vùng yếu (★)", liq: "Thanh khoản (EQH/EQL)", hm: "Heatmap thanh lý (ước tính từ OI)", dw: "Tường thanh khoản sổ lệnh (thật)", pd: "Premium / Discount, OTE", kz: "Killzone", sess: "Phiên Á / Âu", opens: "Open & PDH/PDL", cyc: "Chu kỳ thời gian", m90: "Chu kỳ 90 phút", fp: "Footprint trong nến (tải lệnh khớp, khung ≤30m)" };
   var STABLE_RE = /^(USD.{0,2}|.*USD|EUR.?|AEUR|DAI|BUSD|TRY|PAXG|XAUT|PYUSD|FRAX|GUSD|LUSD|UST)$/, AXD = 2;
   function fmtD(p) { return p.toFixed(AXD); }
   var COL = { up: "#16c784", down: "#ea3943", amber: "#f5b73b", cyan: "#6188ff", violet: "#9b7bff", dim: "#9aa3b5", line: "rgba(255,255,255,.06)", fg: "#f2f4f8" };
@@ -5018,22 +5028,39 @@ var FP = (function () {
     LAY[k] = LAY[k] ? 0 : 1; saveState(); if (LROW[k]) LROW[k].className = "swrow" + (LAY[k] ? " on" : ""); lqkRender();
     if (k === "fp" && LAY.fp) fpChartLoad(); if (A && (k === "tested" || k === "inv" || k === "weak" || k === "mdl")) renderAll(); draw();
   }
+  var LGRP = [["Cấu trúc", ["lux", "struct", "ob", "fvg", "inv", "mdl", "pd"]], ["Thanh khoản", ["liq", "opens", "dw", "hm", "vp", "fp"]], ["Thời gian", ["kz", "sess", "m90", "cyc"]], ["Khác", ["vol", "plan", "tested", "weak"]]];
+  var LSN = { lux: "Lux", struct: "BOS", ob: "OB", fvg: "FVG", inv: "Breaker", mdl: "Mô hình", pd: "P/D", liq: "EQH/EQL", opens: "PDH/PDL", dw: "Sổ lệnh", hm: "Heat", vp: "VP", fp: "Footprint", kz: "Killzone", sess: "Phiên", m90: "90 phút", cyc: "Chu kỳ", vol: "Volume", plan: "Entry/SL", tested: "Đã test", weak: "Yếu ★" };
+  var LLITE = { lux: 0, struct: 1, ob: 1, fvg: 1, pd: 1, opens: 1, liq: 1, plan: 1, vol: 1, inv: 0, mdl: 0, tested: 0, weak: 0, kz: 0, sess: 0, m90: 0, cyc: 0, hm: 0, vp: 0, fp: 0 };
+  function lqkCount() { var n = 0; Object.keys(LAY).forEach(function (k) { if (LAY[k] && k !== "vol" && k !== "plan") n++; }); return n; }
   function lqkRender() {
     var bar = $("lqk"); if (!bar) return;
-    var open = bar.classList.contains("open"), n = 0, items = "";
-    PINS.forEach(function (k) { if (!(k in LAY)) return; n++; items += "<button class=\"lqc" + (LAY[k] ? " on" : "") + "\" data-k=\"" + k + "\" style=\"--d:" + (n * 28) + "ms\"><span class=\"lqd\"></span>" + (LABELS[k] || k) + "</button>"; });
-    var act = PINS.some(function (k) { return LAY[k]; });
-    bar.innerHTML = "<button class=\"lqb" + (act ? " act" : "") + "\" aria-label=\"Lớp biểu đồ\" aria-expanded=\"" + open + "\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 5-9 5-9-5 9-5z\"/><path d=\"M3 13l9 5 9-5\"/><path d=\"M3 17.5l9 5 9-5\" opacity=\".5\"/></svg><i></i></button>" +
-      "<div class=\"lqp\" role=\"menu\"><div class=\"lqh\">Lớp nhanh</div>" + (items || "<div class=\"lqe\">Chưa ghim lớp nào</div>") + "<div class=\"lqf\">Ghim thêm: Cài đặt → Lớp hiển thị (★)</div></div>";
+    var open = bar.classList.contains("open"), n = 0, body = "", cnt = lqkCount();
+    LGRP.forEach(function (g) {
+      var row = "";
+      g[1].forEach(function (k) { if (!(k in LAY)) return; n++; row += "<button class=\"lqc" + (LAY[k] ? " on" : "") + "\" data-k=\"" + k + "\" style=\"--d:" + (n * 22) + "ms\" aria-pressed=\"" + (LAY[k] ? "true" : "false") + "\">" + (LSN[k] || k) + "</button>"; });
+      if (row) body += "<div class=\"lqg\"><em>" + g[0] + "</em><div class=\"lqr\">" + row + "</div></div>";
+    });
+    bar.innerHTML = "<button class=\"lqb" + (cnt ? " act" : "") + "\" aria-label=\"Lớp biểu đồ\" aria-expanded=\"" + open + "\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5\"/></svg><b>" + cnt + "</b></button>" +
+      "<div class=\"lqp\" role=\"menu\"><div class=\"lqh\">Lớp biểu đồ<span>" + cnt + " đang bật</span></div>" + body + "<div class=\"lqa\"><button type=\"button\" class=\"pri\" data-a=\"lite\">Gọn</button><button type=\"button\" data-a=\"lux\">Lux</button><button type=\"button\" data-a=\"off\">Tắt hết</button></div></div>";
     bar.hidden = false;
+  }
+  function lqkPreset(kind) {
+    Object.keys(LAY).forEach(function (k) {
+      if (kind === "lite") { if (k in LLITE) LAY[k] = LLITE[k]; }
+      else if (kind === "lux") LAY[k] = (k === "lux" || k === "vol" || k === "plan" || k === "pd" || k === "opens" || k === "dw" && LAY.dw) ? 1 : 0;
+      else LAY[k] = (k === "vol" || k === "plan") ? 1 : 0;
+    });
+    saveState(); Object.keys(LROW).forEach(function (k) { LROW[k].className = "swrow" + (LAY[k] ? " on" : ""); });
+    if (LAY.fp) fpChartLoad(); if (A) renderAll(); draw(); lqkRender();
   }
   (function () {
     var bar = $("lqk"); if (!bar) return;
     bar.addEventListener("click", function (e) {
       e.stopPropagation();
-      var c = e.target.closest && e.target.closest(".lqc");
+      var c = e.target.closest && e.target.closest(".lqc"), ac = e.target.closest && e.target.closest("[data-a]");
+      if (ac) { lqkPreset(ac.dataset.a); return; }
       if (c) { layToggle(c.dataset.k); return; }
-      if (e.target.closest && e.target.closest(".lqb")) { bar.classList.toggle("open"); lqkRender(); }
+      if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } lqkRender(); }
     });
     document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); lqkRender(); } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); lqkRender(); } });
@@ -5532,6 +5559,125 @@ var FP = (function () {
     }
     HM.ck = k; HM.calc = co; return co;
   }
+  /* ===== Biểu đồ gọn (v.147): chỉ vẽ vài vùng gần giá, nhãn ngắn, nhãn không đè nhau. Chỉ đổi cách vẽ, không đổi phân tích ở lõi. ===== */
+  var LBR = [];
+  function lbPut(x, txt, xx, yy, right, nudge) {
+    var w = x.measureText(txt).width, x0 = right ? xx - w : xx, offs = nudge ? [0, 12, -12] : [0], o, k;
+    for (o = 0; o < offs.length; o++) {
+      var y1 = yy + offs[o], y0 = y1 - 9, ok = true;
+      for (k = 0; k < LBR.length; k++) { var r = LBR[k]; if (x0 < r[0] + r[2] + 2 && x0 + w + 2 > r[0] && y0 < r[1] + r[3] && y0 + 11 > r[1]) { ok = false; break; } }
+      if (ok) { LBR.push([x0, y0, w, 11]); x.fillText(txt, x0, y1); return true; }
+    }
+    return false;
+  }
+  function zMerge(arr) {
+    var o = arr.map(function (z) { return { i: (z.formed !== undefined && z.kind ? z.formed : z.i), top: z.top, bottom: z.bottom, dir: z.dir, sc: z.sc || 0, touched: z.touched, kind: z.kind }; }).sort(function (a, b) { return a.bottom - b.bottom; }), out = [];
+    o.forEach(function (z) {
+      var l = out[out.length - 1];
+      if (l && l.dir === z.dir && z.bottom <= l.top) { l.top = Math.max(l.top, z.top); l.i = Math.min(l.i, z.i); l.sc = Math.max(l.sc, z.sc); if (z.touched === null) l.touched = null; } else out.push(z);
+    });
+    return out;
+  }
+  function zNear(arr, n, mn, mx, px) {
+    return zMerge(arr).filter(function (z) { return z.top >= mn && z.bottom <= mx; })
+      .map(function (z) { var m = (z.top + z.bottom) / 2; return { z: z, d: Math.abs(m - px) - (z.sc || 0) * (mx - mn) * 0.004 }; })
+      .sort(function (a, b) { return a.d - b.d; }).slice(0, n).map(function (q) { return q.z; });
+  }
+  function zDraw(x, z, X, Y, pw, bw, col, tag, ac) {
+    var xa = Math.max(X(z.i) - bw / 2, -2), yt = Y(z.top), hh = Math.max(2, Y(z.bottom) - yt), a = (z.touched !== null ? .10 : .16) + Math.min(3, z.sc || 0) * .02 + (ac || 0);
+    x.fillStyle = "rgba(" + col + "," + a.toFixed(2) + ")"; x.fillRect(xa, yt, pw - xa, hh);
+    x.strokeStyle = "rgba(" + col + ",.55)"; x.lineWidth = 1; x.strokeRect(xa + .5, yt + .5, pw - xa - 1, hh - 1);
+    if (hh >= 9) { x.fillStyle = "rgba(" + col + ",1)"; lbPut(x, tag, pw - 4, yt + 9, true); }
+  }
+  /* ===== Lớp "Kiểu LuxAlgo" (v.148): viết lại theo mô tả công khai của chỉ báo Smart Money Concepts (LuxAlgo, mã nguồn mở, CC BY-NC-SA 4.0).
+     Chỉ để đọc biểu đồ, không nằm trong lõi, không dùng để báo kèo, chưa được backtest. Không đảm bảo khớp từng nến với TradingView. ===== */
+  var LUXC = { key: "", d: null };
+  function luxPivots(c, size) {
+    var n = c.length, leg = 0, out = [], i, k;
+    for (i = size; i < n; i++) {
+      var hs = c[i - size].h, ls = c[i - size].l, mxh = -Infinity, mnl = Infinity;
+      for (k = i - size + 1; k <= i; k++) { if (c[k].h > mxh) mxh = c[k].h; if (c[k].l < mnl) mnl = c[k].l; }
+      var prev = leg; if (hs > mxh) leg = 0; else if (ls < mnl) leg = 1;
+      if (leg !== prev) out.push(leg === 1 ? { t: "L", p: ls, i: i - size, at: i } : { t: "H", p: hs, i: i - size, at: i });
+    }
+    return out;
+  }
+  function luxStruct(c, size, pivs, ph, pl, swingLv) {
+    var n = c.length, ev = [], obs = [], tr = 0, H = null, L = null, ptr = 0, i, k;
+    for (i = 0; i < n; i++) {
+      while (ptr < pivs.length && pivs[ptr].at <= i) { var q = pivs[ptr++]; if (q.t === "H") H = { p: q.p, i: q.i, x: false }; else L = { p: q.p, i: q.i, x: false }; }
+      if (H && !H.x && c[i].c > H.p && (!swingLv || swingLv.H !== H.p)) {
+        H.x = true; ev.push({ kind: tr === -1 ? "CHoCH" : "BOS", dir: 1, from: H.i, i: i, p: H.p }); tr = 1;
+        var bi = -1, bv = Infinity; for (k = H.i; k < i; k++) if (pl[k] < bv) { bv = pl[k]; bi = k; } if (bi >= 0) obs.push({ i: bi, f: i, top: ph[bi], bottom: pl[bi], dir: 1 });
+      }
+      if (L && !L.x && c[i].c < L.p && (!swingLv || swingLv.L !== L.p)) {
+        L.x = true; ev.push({ kind: tr === 1 ? "CHoCH" : "BOS", dir: -1, from: L.i, i: i, p: L.p }); tr = -1;
+        var bj = -1, bw = -Infinity; for (k = L.i; k < i; k++) if (ph[k] > bw) { bw = ph[k]; bj = k; } if (bj >= 0) obs.push({ i: bj, f: i, top: ph[bj], bottom: pl[bj], dir: -1 });
+      }
+    }
+    obs.forEach(function (o) { o.m = null; for (var j = o.f + 1; j < n; j++) if (o.dir === 1 ? c[j].l < o.bottom : c[j].h > o.top) { o.m = j; break; } });
+    return { ev: ev, obs: obs, tr: tr };
+  }
+  function luxCalc(c) {
+    var n = c.length, i, atr = [], tr, ph = [], pl = [], sum = 0;
+    for (i = 0; i < n; i++) {
+      tr = i ? Math.max(c[i].h - c[i].l, Math.abs(c[i].h - c[i - 1].c), Math.abs(c[i].l - c[i - 1].c)) : c[i].h - c[i].l;
+      if (i < 200) { sum += tr; atr.push(sum / (i + 1)); } else atr.push((atr[i - 1] * 199 + tr) / 200);
+      var hv = (c[i].h - c[i].l) >= 2 * atr[i]; ph.push(hv ? c[i].l : c[i].h); pl.push(hv ? c[i].h : c[i].l);
+    }
+    var sp = luxPivots(c, 50), ip = luxPivots(c, 5), ep = luxPivots(c, 3);
+    var sw = luxStruct(c, 50, sp, ph, pl, null), lastH = null, lastL = null;
+    var swH = null, swL = null; sp.forEach(function (q) { if (q.t === "H") swH = q.p; else swL = q.p; });
+    var inn = luxStruct(c, 5, ip, ph, pl, { H: swH, L: swL });
+    var eq = [], pH = null, pL = null;
+    ep.forEach(function (q) {
+      var th = 0.1 * atr[Math.min(n - 1, q.at)];
+      if (q.t === "H") { if (pH && Math.abs(q.p - pH.p) < th) eq.push({ type: "EQH", a: pH.i, b: q.i, p: (q.p + pH.p) / 2 }); pH = q; }
+      else { if (pL && Math.abs(q.p - pL.p) < th) eq.push({ type: "EQL", a: pL.i, b: q.i, p: (q.p + pL.p) / 2 }); pL = q; }
+    });
+    var fv = [], cum = 0;
+    for (i = 1; i < n; i++) {
+      var dl = Math.abs((c[i - 1].c - c[i - 1].o) / (c[i - 1].o * 100)); cum += dl;
+      if (i < 2) continue; var thr = cum / i * 2, d1 = (c[i - 1].c - c[i - 1].o) / (c[i - 1].o * 100);
+      if (c[i].l > c[i - 2].h && c[i - 1].c > c[i - 2].h && d1 > thr) fv.push({ i: i - 1, f: i, top: c[i].l, bottom: c[i - 2].h, dir: 1 });
+      else if (c[i].h < c[i - 2].l && c[i - 1].c < c[i - 2].l && -d1 > thr) fv.push({ i: i - 1, f: i, top: c[i - 2].l, bottom: c[i].h, dir: -1 });
+    }
+    fv.forEach(function (g) { g.m = null; for (var j = g.f + 1; j < n; j++) if (g.dir === 1 ? c[j].c < g.bottom : c[j].c > g.top) { g.m = j; break; } });
+    var mo = { h: null, l: null };
+    if (n > 2) {
+      var dN = new Date(c[n - 1].t), ms = Date.UTC(dN.getUTCFullYear(), dN.getUTCMonth(), 1), ps = Date.UTC(dN.getUTCFullYear(), dN.getUTCMonth() - 1, 1);
+      if (c[0].t <= ps) { var hh = -Infinity, ll = Infinity; for (i = 0; i < n; i++) if (c[i].t >= ps && c[i].t < ms) { if (c[i].h > hh) hh = c[i].h; if (c[i].l < ll) ll = c[i].l; } if (hh > -Infinity) { mo.h = hh; mo.l = ll; mo.from = ps; } }
+    }
+    return { sw: sw, inn: inn, eq: eq, fv: fv, mo: mo, n: n };
+  }
+  function luxGet() {
+    var n = C.length; if (n < 60) return null;
+    var cl = C.slice(0, n - 1), key = S.sym + "|" + tfms + "|" + cl.length + "|" + cl[cl.length - 1].t + "|" + cl[0].t;
+    if (LUXC.key !== key) { LUXC.key = key; try { LUXC.d = luxCalc(cl); } catch (e) { LUXC.d = null; } }
+    return LUXC.d;
+  }
+  function luxDraw(x, X, Y, pw, ph, bw, i0, i1, mn, mx, px) {
+    var D2 = luxGet(); if (!D2) return; var dn = "247,124,128", up = "49,121,245";
+    function tagLine(e, solid) {
+      if (e.i < i0 - 2 || e.from > i1) return; var col = e.dir === 1 ? COL.up : COL.down, y = Math.round(Y(e.p)) + .5; if (e.p < mn || e.p > mx) return;
+      x.strokeStyle = col; x.lineWidth = solid ? 1.4 : 1; x.setLineDash(solid ? [] : [4, 3]); x.beginPath(); x.moveTo(X(e.from), y); x.lineTo(X(e.i), y); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
+      x.fillStyle = col; lbPut(x, e.kind, Math.max(2, (X(e.from) + X(e.i)) / 2 - 12), e.dir === 1 ? y - 4 : y + 12, false, true);
+    }
+    D2.inn.ev.slice(-4).forEach(function (e) { tagLine(e, false); });
+    D2.sw.ev.slice(-3).forEach(function (e) { tagLine(e, true); });
+    zNear(D2.inn.obs.filter(function (o) { return o.m === null; }), 3, mn, mx, px).forEach(function (o) { zDraw(x, o, X, Y, pw, bw, o.dir === 1 ? up : dn, o.dir === 1 ? "OB+" : "OB-", .06); });
+    zNear(D2.fv.filter(function (g) { return g.m === null; }), 3, mn, mx, px).forEach(function (g) { zDraw(x, g, X, Y, pw, bw, g.dir === 1 ? "0,255,104" : "255,60,70", "FVG", -.04); });
+    D2.eq.slice(-4).forEach(function (q) {
+      if (q.b < i0 - 2 || q.a > i1 || q.p < mn || q.p > mx) return; var col = q.type === "EQH" ? COL.down : COL.up, y = Math.round(Y(q.p)) + .5;
+      x.strokeStyle = col; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(q.a), y); x.lineTo(X(q.b), y); x.stroke(); x.setLineDash([]);
+      x.fillStyle = col; lbPut(x, q.type, Math.max(2, (X(q.a) + X(q.b)) / 2 - 10), q.type === "EQH" ? y - 4 : y + 12, false, true);
+    });
+    [[D2.mo.h, "PMH"], [D2.mo.l, "PML"]].forEach(function (m) {
+      if (m[0] === null || m[0] < mn || m[0] > mx) return; var y = Math.round(Y(m[0])) + .5;
+      x.strokeStyle = "#8fb4c8"; x.globalAlpha = .75; x.setLineDash([6, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+      x.fillStyle = "#8fb4c8"; lbPut(x, m[1] + " " + fmtD(m[0]), pw - 4, y - 3, true, true);
+    });
+  }
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(ts) {
     raf = 0;
@@ -5587,7 +5733,7 @@ var FP = (function () {
     function Y(p) { return 22 + (mx - p) / (mx - mn) * (ph - 30); }
     G = { bw: bw, pw: pw, ph: ph, mn: mn, mx: mx, X: X, Y: Y, ox: AXL ? AX : 0 };
     var stp = (mx - mn) / 6, d0 = (fmtP(mx).split(".")[1] || "").length, need = stp > 0 ? Math.ceil(-Math.log10(stp)) : d0; AXD = Math.min(8, Math.max(d0, need, PDEC !== null ? PDEC : 0));
-    var PLB = [];
+    var PLB = []; LBR = [];
     x.font = "10px Inter, sans-serif";
     x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip();
 
@@ -5613,16 +5759,22 @@ var FP = (function () {
       x.fillStyle = "rgba(22,199,132,.05)"; x.fillRect(p0, yE, pw - p0, yB - yE);
       x.fillStyle = "rgba(245,184,61,.13)"; x.fillRect(p0, Y(A.pd.ote.b), pw - p0, Y(A.pd.ote.a) - Y(A.pd.ote.b));
       x.strokeStyle = "rgba(214,228,237,.35)"; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(p0, yE); x.lineTo(pw, yE); x.stroke(); x.setLineDash([]);
-      x.fillStyle = "rgba(214,228,237,.6)"; x.fillText("EQ 50%", BSNM ? Math.max(p0 + 3, 3) : pw - 46, yE - 3);
-      x.fillStyle = "rgba(245,184,61,.9)"; x.fillText("OTE " + A.pd.ote.side, BSNM ? Math.max(p0 + 3, 3) : pw - 62, Y(A.pd.ote.b) - 3);
+      x.fillStyle = "rgba(214,228,237,.6)"; if (BSNM) x.fillText("EQ 50%", Math.max(p0 + 3, 3), yE - 3); else lbPut(x, "50%", pw - 4, yE - 3, true);
+      x.fillStyle = "rgba(245,184,61,.9)"; if (BSNM) x.fillText("OTE " + A.pd.ote.side, Math.max(p0 + 3, 3), Y(A.pd.ote.b) - 3); else lbPut(x, "OTE", pw - 4, Y(A.pd.ote.b) - 3, true);
     }
     if (LAY.fvg) {
-      bsnPickZ(A.fvgs.filter(function (g) { return g.filled === null && g.sc >= minSc() && (LAY.tested || g.ce === null) && g.i <= i1; }), 12, 3).forEach(function (g) {
-        var xa = X(g.i) - bw / 2, col = g.dir === 1 ? "22,199,132" : "234,57,67";
-        x.fillStyle = "rgba(" + col + (g.touched !== null ? ",.10)" : ",.2)"); x.fillRect(xa, Y(g.top), pw - xa, Y(g.bottom) - Y(g.top));
-        x.strokeStyle = "rgba(" + col + ",.55)"; x.setLineDash([3, 3]); x.strokeRect(xa, Y(g.top), pw - xa, Y(g.bottom) - Y(g.top)); x.setLineDash([]);
-        x.fillStyle = "rgba(" + col + ",.95)"; x.fillText("FVG " + stars(g.sc) + (g.fq === 2 ? " mạnh" : g.fq === 0 ? " yếu" : ""), Math.max(xa + 3, 3), Y(g.top) + 10);
-      });
+      if (BSNM) {
+        bsnPickZ(A.fvgs.filter(function (g) { return g.filled === null && g.sc >= minSc() && (LAY.tested || g.ce === null) && g.i <= i1; }), 12, 3).forEach(function (g) {
+          var xa = X(g.i) - bw / 2, col = g.dir === 1 ? "22,199,132" : "234,57,67";
+          x.fillStyle = "rgba(" + col + (g.touched !== null ? ",.10)" : ",.2)"); x.fillRect(xa, Y(g.top), pw - xa, Y(g.bottom) - Y(g.top));
+          x.strokeStyle = "rgba(" + col + ",.55)"; x.setLineDash([3, 3]); x.strokeRect(xa, Y(g.top), pw - xa, Y(g.bottom) - Y(g.top)); x.setLineDash([]);
+          x.fillStyle = "rgba(" + col + ",.95)"; x.fillText("FVG " + stars(g.sc) + (g.fq === 2 ? " mạnh" : g.fq === 0 ? " yếu" : ""), Math.max(xa + 3, 3), Y(g.top) + 10);
+        });
+      } else {
+        zNear(A.fvgs.filter(function (g) { return g.filled === null && g.sc >= minSc() && (LAY.tested || g.ce === null) && g.i <= i1; }), 4, mn, mx, C[n - 1].c).forEach(function (g) {
+          zDraw(x, g, X, Y, pw, bw, g.dir === 1 ? "22,199,132" : "234,57,67", "FVG", 0);
+        });
+      }
     }
     if (LAY.vp && A.vp) {
       var vpp = A.vp, vmx = 0, vk;
@@ -5647,39 +5799,39 @@ var FP = (function () {
       x.fillStyle = st.c === "bull" ? "#16c784" : st.c === "bear" ? "#ea3943" : "#f5b73b"; x.fillText(chipT, pw - cw + 2, 43); x.font = "10px Inter, sans-serif";
     }
     if (LAY.ob) {
-      bsnPickZ(A.obs.filter(function (o) { return o.broken === null && okZ(o) && o.i <= i1; }), 8, 2).forEach(function (o) {
-        var xa = X(o.i) - bw / 2, col = o.dir === 1 ? "22,199,132" : "234,57,67";
-        x.fillStyle = "rgba(" + col + (o.touched !== null ? ",.14)" : ",.26)"); x.fillRect(xa, Y(o.top), pw - xa, Y(o.bottom) - Y(o.top));
-        x.strokeStyle = "rgba(" + col + ",.9)"; x.lineWidth = 1; x.strokeRect(xa, Y(o.top), pw - xa, Y(o.bottom) - Y(o.top));
-        x.fillStyle = "rgba(" + col + ",1)"; x.fillText((o.dir === 1 ? "OB+ " : "OB- ") + stars(o.sc) + (o.touched !== null ? " (đã test)" : ""), Math.max(xa + 3, 3), Y(o.top) + 10);
-      });
+      if (BSNM) {
+        bsnPickZ(A.obs.filter(function (o) { return o.broken === null && okZ(o) && o.i <= i1; }), 8, 2).forEach(function (o) {
+          var xa = X(o.i) - bw / 2, col = o.dir === 1 ? "22,199,132" : "234,57,67";
+          x.fillStyle = "rgba(" + col + (o.touched !== null ? ",.14)" : ",.26)"); x.fillRect(xa, Y(o.top), pw - xa, Y(o.bottom) - Y(o.top));
+          x.strokeStyle = "rgba(" + col + ",.9)"; x.lineWidth = 1; x.strokeRect(xa, Y(o.top), pw - xa, Y(o.bottom) - Y(o.top));
+          x.fillStyle = "rgba(" + col + ",1)"; x.fillText((o.dir === 1 ? "OB+ " : "OB- ") + stars(o.sc) + (o.touched !== null ? " (đã test)" : ""), Math.max(xa + 3, 3), Y(o.top) + 10);
+        });
+      } else {
+        zNear(A.obs.filter(function (o) { return o.broken === null && okZ(o) && o.i <= i1; }), 3, mn, mx, C[n - 1].c).forEach(function (o) {
+          zDraw(x, o, X, Y, pw, bw, o.dir === 1 ? "22,199,132" : "234,57,67", o.dir === 1 ? "OB+" : "OB-", .08);
+        });
+      }
     }
     if (LAY.mdl) {
-      A.uni.filter(function (g) { return g.dead === null && g.formed <= i1; }).slice(-3).forEach(function (g) {
-        var xa = Math.max(X(g.i) - bw / 2, -2), col = g.dir === 1 ? "22,199,132" : "255,92,112", w = Math.max(pw - xa, 1), yt = Y(g.top), hh = Y(g.bottom) - yt;
-        x.fillStyle = "rgba(245,183,59," + (g.touched !== null ? ".10)" : ".22)"); x.fillRect(xa, yt, w, hh);
-        x.strokeStyle = "rgba(245,183,59,1)"; x.lineWidth = 1.4; x.strokeRect(xa, yt, w, hh); x.lineWidth = 1;
-        x.fillStyle = "rgba(245,183,59,1)"; x.fillText("Unicorn" + (g.dir === 1 ? " ▲ " : " ▼ ") + stars(g.sc) + (g.touched !== null ? " (đã test)" : ""), Math.max(xa + 3, 3), yt + 10);
+      zNear(A.uni.filter(function (g) { return g.dead === null && g.formed <= i1; }), 1, mn, mx, C[n - 1].c).forEach(function (g) {
+        zDraw(x, g, X, Y, pw, bw, "245,183,59", "Unicorn" + (g.dir === 1 ? "▲" : "▼"), .06);
       });
-      A.turtle.slice(-6).forEach(function (t) {
+      A.turtle.slice(-2).forEach(function (t) {
         if (t.i < i0 || t.i > i1) return;
-        var up2 = t.dir === 1, yy = up2 ? Y(C[t.i].l) + 24 : Y(C[t.i].h) - 18;
-        x.fillStyle = "rgba(56,208,232,1)"; x.textAlign = "center"; x.fillText(up2 ? "▲ Turtle" : "▼ Turtle", X(t.i), yy); x.textAlign = "left";
+        var up2 = t.dir === 1, yy = up2 ? Y(C[t.i].l) + 22 : Y(C[t.i].h) - 14;
+        x.fillStyle = "rgba(56,208,232,1)"; x.textAlign = "center"; x.fillText(up2 ? "▲ TS" : "▼ TS", X(t.i), yy); x.textAlign = "left";
       });
     }
     if (LAY.inv) {
-      A.inv.filter(function (g) { return g.dead === null && okZ(g) && g.formed <= i1; }).slice(-4).forEach(function (g) {
-        var xa = Math.max(X(g.formed) - bw / 2, -2), col = g.dir === 1 ? "22,199,132" : "255,92,112", w = Math.max(pw - xa, 1), yt = Y(g.top), hh = Y(g.bottom) - yt;
-        x.fillStyle = "rgba(" + col + (g.touched !== null ? ",.10)" : ",.2)"); x.fillRect(xa, yt, w, hh);
-        x.strokeStyle = "rgba(155,123,255,.95)"; x.lineWidth = 1.2; x.setLineDash([6, 3]); x.strokeRect(xa, yt, w, hh); x.setLineDash([]); x.lineWidth = 1;
-        x.fillStyle = "rgba(180,155,255,1)"; x.fillText((g.kind === "BRK" ? "Breaker" : "IFVG") + (g.dir === 1 ? " ▲ " : " ▼ ") + stars(g.sc) + (g.touched !== null ? " (đã test)" : ""), Math.max(xa + 3, 3), yt + 10);
+      zNear(A.inv.filter(function (g) { return g.dead === null && okZ(g) && g.formed <= i1; }), 2, mn, mx, C[n - 1].c).forEach(function (g) {
+        zDraw(x, g, X, Y, pw, bw, g.dir === 1 ? "22,199,132" : "255,92,112", (g.kind === "BRK" ? "BRK" : "IFVG") + (g.dir === 1 ? "▲" : "▼"), 0);
       });
     }
     function hline(p, i2, col, label, dash) {
       if (p < mn || p > mx) return;
       var xa = Math.max(0, X(i2) - bw / 2), y = Math.round(Y(p)) + .5;
-      x.strokeStyle = col; x.lineWidth = 1; x.setLineDash(dash || [6, 4]); x.beginPath(); x.moveTo(xa, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]);
-      x.fillStyle = col; x.fillText(label, Math.max(xa + 3, 3), y - 3);
+      x.strokeStyle = col; x.lineWidth = 1; x.globalAlpha = .75; x.setLineDash(dash || [6, 4]); x.beginPath(); x.moveTo(xa, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+      x.fillStyle = col; if (BSNM) x.fillText(label, Math.max(xa + 3, 3), y - 3); else lbPut(x, label, pw - 4, y - 3, true, true);
     }
     A.levels.forEach(function (l) {
       if (BSNM && BSNM.lv.indexOf(l.n) < 0) return;
@@ -5688,14 +5840,15 @@ var FP = (function () {
       hline(l.p, l.i, l.col, l.n + " " + fmtD(l.p), l.open ? [2, 3] : null);
     });
     if (LAY.liq) {
-      A.liq.eq.slice(-8).forEach(function (q) {
-        var col = q.type === "EQH" ? COL.down : COL.up, xa = X(q.i1) - bw / 2, xb = q.swept !== null ? X(q.swept) : pw;
+      A.liq.eq.filter(function (q) { return q.swept === null; }).slice(-3).forEach(function (q) {
+        var col = q.type === "EQH" ? COL.down : COL.up, xa = X(q.i1) - bw / 2;
         if (q.p < mn || q.p > mx) return;
         var y = Math.round(Y(q.p)) + .5;
-        x.strokeStyle = col; x.globalAlpha = q.swept !== null ? .35 : 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(xa, y); x.lineTo(xb, y); x.stroke(); x.setLineDash([]);
-        x.fillStyle = col; x.fillText(q.type + (q.swept !== null ? " ✓" : ""), Math.max(xa + 3, 3), y - 3); x.globalAlpha = 1;
+        x.strokeStyle = col; x.globalAlpha = .8; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(xa, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+        x.fillStyle = col; if (BSNM) x.fillText(q.type, Math.max(xa + 3, 3), y - 3); else lbPut(x, q.type, pw - 4, y - 3, true, true);
       });
     }
+    if (LAY.lux && !BSNM && !CELLMODE) luxDraw(x, X, Y, pw, ph, bw, i0, i1, mn, mx, C[n - 1].c);
     if ((LAY.hm || LAY.dw) && !CELLMODE) {
       hmLoad();
       x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip(); x.font = "600 10px Inter, sans-serif";
@@ -5823,14 +5976,14 @@ var FP = (function () {
     if (SIGLV && SIGLV.sym === S.sym) drawSigLv(x, pw, ph, X, Y);
     if (!CELLMODE && typeof drawMo === "function") drawMo(x, pw, ph, X, Y);
     if (LAY.struct) {
-      A.struct.ev.slice(-26).forEach(function (e) {
+      A.struct.ev.slice(BSNM ? -26 : -6).forEach(function (e) {
         if (e.i < i0 - 2 || e.from > i1) return;
         var col = e.q === 0 ? "rgba(150,160,180,.85)" : e.dir === 1 ? COL.up : COL.down, y = Math.round(Y(e.p)) + .5;
         x.strokeStyle = col; x.setLineDash(e.q === 0 ? [2, 3] : e.kind === "CHoCH" ? [] : [5, 3]); x.lineWidth = e.kind === "CHoCH" ? 1.4 : 1;
         x.beginPath(); x.moveTo(X(e.from), y); x.lineTo(X(e.i), y); x.stroke(); x.setLineDash([]);
-        x.fillStyle = col; x.textAlign = "center"; x.fillText(e.kind + (e.q === 0 ? "?" : ""), (X(e.from) + X(e.i)) / 2, e.dir === 1 ? y - 4 : y + 12); x.textAlign = "left";
+        x.fillStyle = col; if (BSNM) { x.textAlign = "center"; x.fillText(e.kind + (e.q === 0 ? "?" : ""), (X(e.from) + X(e.i)) / 2, e.dir === 1 ? y - 4 : y + 12); x.textAlign = "left"; } else lbPut(x, e.kind + (e.q === 0 ? "?" : ""), Math.max(2, Math.min(pw - 40, (X(e.from) + X(e.i)) / 2 - 12)), e.dir === 1 ? y - 4 : y + 12, false, true);
       });
-      A.sweeps.slice(-8).forEach(function (s) {
+      A.sweeps.slice(BSNM ? -8 : -3).forEach(function (s) {
         if (s.i < i0 || s.i > i1) return;
         var up2 = s.dir === 1, yy = up2 ? Y(C[s.i].l) + 12 : Y(C[s.i].h) - 6;
         x.fillStyle = COL.amber; x.textAlign = "center"; x.fillText(up2 ? "▲ sweep" : "▼ sweep", X(s.i), yy); x.textAlign = "left";
@@ -7698,11 +7851,17 @@ var FP = (function () {
     } else h += "<div class=\"empty2\">" + (FL.when && !same ? "Kết quả gần nhất là của khung " + FL.tf + ". Bấm QUÉT để lọc khung " + S.tf + "." : "Bấm QUÉT để lọc theo dòng tiền: quét thanh khoản, CVD phân kỳ, vùng khối lượng dày, OI đột biến, gần vùng thanh lý.") + "</div>";
     el.innerHTML = h; el.style.opacity = FL.run && FL.rows.length ? ".55" : "1"; bindOpen(el);
   }
+  var TFCAP = { "1m": "nhiễu", "3m": "nhiễu", "5m": "scalp", "15m": "scalp", "30m": "scalp", "1h": "trong ngày", "2h": "trong ngày", "4h": "swing", "1d": "swing", "1w": "tuần" };
+  function tfPlace() {
+    var b = $("sctf"), m = $("sctfm"), c = $("sigh"); if (!b || !m || !c) return;
+    var rb = b.getBoundingClientRect(), rc = c.getBoundingClientRect();
+    m.style.setProperty("--tfy", Math.round(rb.bottom - rc.top + 10) + "px"); m.style.setProperty("--tfx", Math.round(Math.max(24, Math.min(rc.width - 34, rb.left + rb.width / 2 - rc.left - 10))) + "px");
+  }
   function renderSigHead() {
     var el = $("sigh"); if (!el) return;
     var fr = scF(SC.fresh), rc = scF(SC.recent), missing = SCM === "strat" && SKEY.some(function (k) { return SR.en[k] && SC.when && !SC.kinds[k]; }), FM = SCM === "flow", RUN = FM ? FL.run : SC.run, PCT = FM ? FL.pct : SC.pct;
     stRestore();
-    var h = "<div class=\"herot\"><div><small>" + (FM ? "LỌC DÒNG TIỀN" : "QUÉT TÍN HIỆU") + " · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét</em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "</button>"; }).join("") + "</span></span></span></small><b>" + (RUN ? "<span id=\"sctxt\">Đang quét… " + PCT + "%</span>" : FM ? (FL.when && FL.tf === S.tf ? FL.rows.length + " mã nổi bật" : "Chưa quét khung này") : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (RUN ? "…" : "QUÉT") + "</button></div>";
+    var h = "<div class=\"herot\"><div><small>" + (FM ? "LỌC DÒNG TIỀN" : "QUÉT TÍN HIỆU") + " · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét<span>đang chọn " + S.tf + "</span></em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "<small>" + (TFCAP[k] || "") + "</small></button>"; }).join("") + "</span><span class=\"sctfh\" style=\"display:block\">" + (FM ? "Gợi ý 15m–1h. OI và vùng thanh lý cần khung từ 5m trở lên." : "Gợi ý 15m–1h, khung 1m nhiều nhiễu hơn.") + "</span></span></span></small><b>" + (RUN ? "<span id=\"sctxt\">Đang quét… " + PCT + "%</span>" : FM ? (FL.when && FL.tf === S.tf ? FL.rows.length + " mã nổi bật" : "Chưa quét khung này") : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (RUN ? "…" : "QUÉT") + "</button></div>";
     if (FM) h += "<div class=\"tk-sum\"><span><b>" + (FL.tf === S.tf ? FL.rows.length : 0) + "</b> mã từ 2 điều kiện</span><span><b>" + FL.n + "</b> mã đã quét</span><span>" + (FL.when ? fmtAge((Date.now() - FL.when) / 6e4) : "chưa quét") + "</span></div>";
     else h += "<div class=\"tk-sum\"><span><b>" + fr.length + "</b> kèo mới</span><span><b>" + (fr.length + rc.length) + "</b> trong 24h</span><span><b>" + SC.nsym + "</b> mã</span><span>" + (SC.when ? fmtAge((Date.now() - SC.when) / 6e4) : "chưa quét") + "</span></div>";
     if (RUN) h += "<div class=\"conf pgb\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
@@ -7720,7 +7879,7 @@ var FP = (function () {
     el.innerHTML = h;
     var g = $("scgo"); if (g) g.addEventListener("click", FM ? flStart : startScan);
     Array.prototype.forEach.call(el.querySelectorAll("#scmode button"), function (b) { b.addEventListener("click", function () { if (SC.run || FL.run || SCM === b.dataset.m) return; SCM = b.dataset.m; lsSet("ictScanMode", SCM); renderSig(); }); });
-    var tb = $("sctf"); if (tb) tb.addEventListener("click", function (e) { e.stopPropagation(); SC.tfOpen = !SC.tfOpen; tb.setAttribute("aria-expanded", SC.tfOpen ? "true" : "false"); var m = $("sctfm"); if (m) m.classList.toggle("open", SC.tfOpen); });
+    tfPlace(); var tb = $("sctf"); if (tb) tb.addEventListener("click", function (e) { e.stopPropagation(); SC.tfOpen = !SC.tfOpen; tfPlace(); tb.setAttribute("aria-expanded", SC.tfOpen ? "true" : "false"); var m = $("sctfm"); if (m) m.classList.toggle("open", SC.tfOpen); });
     if (!window.__tfOut) { window.__tfOut = 1; document.addEventListener("click", function (e) { if (SC.tfOpen && !(e.target.closest && e.target.closest(".tfw"))) { SC.tfOpen = false; var m = $("sctfm"), t = $("sctf"); if (m) m.classList.remove("open"); if (t) t.setAttribute("aria-expanded", "false"); } }); }
     Array.prototype.forEach.call(el.querySelectorAll("#sctfs button"), function (b) { b.addEventListener("click", function () { var k = b.dataset.tf; if (SC.run) { toast("Đang quét, chờ quét xong rồi đổi khung"); return; } SC.tfOpen = false; if (k !== S.tf) { S.tf = k; markTf(); saveState(); load(); SC.tf = ""; sigLoad(); } renderSig(); }); });
     var so = $("scopt"); if (so) so.addEventListener("toggle", function () { SC.optOpen = so.open; });
