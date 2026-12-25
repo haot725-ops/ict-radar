@@ -13,7 +13,7 @@ function depthStats(book, ctVal) { /* book: {bids:[[px,sz,..]], asks:[..]}; tr�
   const mid = (b[0][0] + a[0][0]) / 2, out = { mid: mid, bid: {}, ask: {}, topBid: [], topAsk: [] }, usd = r => r[0] * r[1] * ctVal;
   [0.25, 0.5, 1, 2].forEach(p => { out.bid[p] = Math.round(b.filter(r => r[0] >= mid * (1 - p / 100)).reduce((s, r) => s + usd(r), 0)); out.ask[p] = Math.round(a.filter(r => r[0] <= mid * (1 + p / 100)).reduce((s, r) => s + usd(r), 0)); });
   out.topBid = b.slice().sort((x, y) => usd(y) - usd(x)).slice(0, 5).map(r => [r[0], Math.round(usd(r))]); out.topAsk = a.slice().sort((x, y) => usd(y) - usd(x)).slice(0, 5).map(r => [r[0], Math.round(usd(r))]);
-  out.levels = [b.length, a.length]; return out;
+  out.levels = [b.length, a.length]; out.rng = [b[b.length - 1][0], a[a.length - 1][0]]; return out;   /* rng = giá bid thấp nhất, ask cao nhất có trong sổ: các mức ±% rộng hơn khoảng này bị cắt */
 }
 function makeCollector(deps) { /* deps: get(url) -> Promise<json|null>, now(), sleep(ms) */
   const lines = [], seen = {}, last = {}, ctv = {}; let polls = 0;
@@ -26,12 +26,13 @@ function makeCollector(deps) { /* deps: get(url) -> Promise<json|null>, now(), s
     let nNew = 0, minTs = Infinity; ev.forEach(x => { const ts = +x.ts; if (ts < minTs) minTs = ts; });
     const prevMax = last[c] || 0, trunc = ev.length >= 100 && prevMax > 0 && minTs > prevMax ? 1 : 0;   /* 100 sự kiện mà cũ nhất vẫn mới hơn lần trước: có thể mất sự kiện ở giữa */
     ev.forEach(x => { const key = c + "|" + x.ts + "|" + x.bkPx + "|" + x.sz + "|" + x.posSide + "|" + x.side; if (seen[key]) return; seen[key] = 1; nNew++; const px = num(x.bkPx), sz = num(x.sz); L({ k: "liq", t: t, s: c, ts: +x.ts, posSide: x.posSide, side: x.side, px: px, sz: sz, usd: cv && px && sz ? Math.round(px * sz * cv) : null, bkLoss: num(x.bkLoss) }); if (+x.ts > (last[c] || 0)) last[c] = +x.ts; });
-    L({ k: "poll", t: t, s: c, ok: 1, n: ev.length, nNew: nNew, trunc: trunc });
+    L({ k: "poll", t: t, s: c, ok: 1, n: ev.length, nNew: nNew, trunc: trunc, lo: isFinite(minTs) ? minTs : null, hi: ev.length ? Math.max.apply(null, ev.map(x => +x.ts)) : null });
   }
   async function snap(c) {
     const t = deps.now(), id = c + "-USDT-SWAP", o = { k: "snap", t: t, s: c }, cv = await ctVal(c); o.ctVal = cv;
-    const [bk, fr, oi, mk, ls, ov, bg] = await Promise.all([OKX + "/api/v5/market/books?instId=" + id + "&sz=400", OKX + "/api/v5/public/funding-rate?instId=" + id, OKX + "/api/v5/public/open-interest?instType=SWAP&instId=" + id, OKX + "/api/v5/public/mark-price?instType=SWAP&instId=" + id,
+    let [bk, fr, oi, mk, ls, ov, bg] = await Promise.all([OKX + "/api/v5/market/books-full?instId=" + id + "&sz=5000", OKX + "/api/v5/public/funding-rate?instId=" + id, OKX + "/api/v5/public/open-interest?instType=SWAP&instId=" + id, OKX + "/api/v5/public/mark-price?instType=SWAP&instId=" + id,
       OKX + "/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy=" + c + "&period=5m", OKX + "/api/v5/rubik/stat/contracts/open-interest-volume?ccy=" + c + "&period=5m", BG + "/api/v2/mix/market/ticker?symbol=" + c + "USDT&productType=USDT-FUTURES"].map(u => deps.get(u).catch(() => null)));
+    if (!(bk && bk.data && bk.data[0] && bk.data[0].bids && bk.data[0].bids.length)) bk = await deps.get(OKX + "/api/v5/market/books?instId=" + id + "&sz=400").catch(() => null);   /* dự phòng nếu books-full lỗi */
     const d0 = j => j && j.data && j.data[0] ? j.data[0] : null;
     if (d0(bk) && cv) o.depth = depthStats(d0(bk), cv); if (d0(fr)) o.fund = { r: num(d0(fr).fundingRate), next: num(d0(fr).nextFundingRate), at: +d0(fr).fundingTime }; if (d0(oi)) o.oi = { c: num(d0(oi).oi), ccy: num(d0(oi).oiCcy), usd: num(d0(oi).oiUsd) }; if (d0(mk)) o.mark = num(d0(mk).markPx);
     if (ls && ls.data && ls.data[0]) o.ls = { ts: +ls.data[0][0], r: num(ls.data[0][1]) }; if (ov && ov.data && ov.data[0]) o.ov = { ts: +ov.data[0][0], oi: num(ov.data[0][1]), vol: num(ov.data[0][2]) };
@@ -49,6 +50,7 @@ function writeLines(lines, out, t0, id) { const d = new Date(t0), day = d.toISOS
 function selftest() {
   let ok = 0; const as = (c, m) => { if (!c) throw new Error("FAIL " + m); ok++; console.log("PASS " + m); };
   const ds = depthStats({ bids: [[100, 10], [99.9, 5], [98, 20]], asks: [[100.2, 8], [100.4, 2], [103, 50]] }, 0.01);
+  as(ds.rng[0] === 98 && ds.rng[1] === 103, "ghi khoảng giá bao phủ của sổ lệnh");
   as(ds && ds.mid === 100.1 && ds.bid[0.25] === Math.round(100 * 10 * .01 + 99.9 * 5 * .01) && ds.ask[0.5] === Math.round(100.2 * 8 * .01 + 100.4 * 2 * .01), "gộp sổ lệnh theo ±% đúng");
   as(ds.topBid[0][0] === 98 && ds.topAsk[0][0] === 103, "5 mức lớn nhất theo USD");
   let T = 1798000000000; const ev = n => ({ code: "0", data: [{ details: Array.from({ length: n.len }, (_, i) => ({ ts: String(n.t0 + i * 1000), bkPx: "50000", sz: "10", posSide: "long", side: "sell", bkLoss: "0" })) }] });
@@ -61,6 +63,7 @@ function selftest() {
     as(snaps.length === 2 && snaps[0].depth && snaps[0].fund.r === 0.0001 && snaps[0].oi.usd === 500000 && snaps[0].bitget.mark === 50001 && snaps[0].ls.r === 1.2, "ảnh chụp có đủ sổ lệnh, funding, OI, long/short, Bitget");
     as(liq.length === 5 + 2 + 100 && new Set(liq.map(r => r.ts)).size === liq.length, "loại trùng sự kiện giữa các lần hỏi (" + liq.length + ")");
     as(liq[0].usd === Math.round(50000 * 10 * 0.01), "quy ra USD bằng kích thước hợp đồng");
+    as(polls[0].lo === t0 && polls[0].hi === t0 + 4000, "poll ghi mốc cũ/mới nhất để phát hiện hổng giữa các lượt");
     as(polls.length === 3 && polls[0].nNew === 5 && polls[1].nNew === 2 && polls[2].trunc === 1 && polls[1].trunc === 0, "cờ bị cắt chỉ bật khi 100 sự kiện không chạm lần trước");
     const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "cf_")), f = writeLines(lines, dir, 1798000000000, "x"); as(fs.readFileSync(f, "utf8").trim().split("\n").length === lines.length && /2026-.*_x\.jsonl$/.test(f), "ghi tệp theo ngày/giờ");
     console.log("\nselftest collect_flow: " + ok + " kiểm tra OK");
