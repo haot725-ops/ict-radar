@@ -2587,6 +2587,8 @@ html body #v-mkt .card.mkxw { background: none !important; border: 0 !important;
 .flr .fld u { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.12); text-decoration: none; } .flr .fld u.on { background: var(--acc); }
 .flr .fch { display: flex; flex-wrap: wrap; gap: 6px; } .flc { font-style: normal; font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--fg); }
 .flc.up { color: var(--up); background: rgba(62,207,142,.12); } .flc.dn { color: var(--downt); background: rgba(240,90,100,.12); } .flc.neu { color: var(--amber); background: rgba(232,201,140,.1); }
+/* v.150: màu nền tuỳ chọn phải thắng các luật nền đen của tab biểu đồ (trước đây bị đè nên nền vẫn đen, chữ thì đổi sang màu tối) */
+html.custbg body[data-tab="chart"] #v-chart, html.custbg body[data-tab="chart"] #v-chart .cwrap, html.custbg body[data-tab="chart"] .cwrap, html.custbg[data-theme] #v-chart, html.custbg[data-theme] #v-chart .cwrap, html.custbg[data-theme] .cwrap, html.custbg #v-chart .cwrap, html.custbg .cwrap, html.custbg .mcc { background: var(--cbg) !important; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4834,7 +4836,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.148";
+  var VER = "2026-12-18.150";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5047,7 +5049,7 @@ var FP = (function () {
   function lqkPreset(kind) {
     Object.keys(LAY).forEach(function (k) {
       if (kind === "lite") { if (k in LLITE) LAY[k] = LLITE[k]; }
-      else if (kind === "lux") LAY[k] = (k === "lux" || k === "vol" || k === "plan" || k === "pd" || k === "opens" || k === "dw" && LAY.dw) ? 1 : 0;
+      else if (kind === "lux") LAY[k] = (k === "lux" || k === "vol" || k === "plan" || k === "pd" || k === "dw" && LAY.dw) ? 1 : 0;
       else LAY[k] = (k === "vol" || k === "plan") ? 1 : 0;
     });
     saveState(); Object.keys(LROW).forEach(function (k) { LROW[k].className = "swrow" + (LAY[k] ? " on" : ""); });
@@ -5584,10 +5586,11 @@ var FP = (function () {
       .sort(function (a, b) { return a.d - b.d; }).slice(0, n).map(function (q) { return q.z; });
   }
   function zDraw(x, z, X, Y, pw, bw, col, tag, ac) {
-    var xa = Math.max(X(z.i) - bw / 2, -2), yt = Y(z.top), hh = Math.max(2, Y(z.bottom) - yt), a = (z.touched !== null ? .10 : .16) + Math.min(3, z.sc || 0) * .02 + (ac || 0);
-    x.fillStyle = "rgba(" + col + "," + a.toFixed(2) + ")"; x.fillRect(xa, yt, pw - xa, hh);
-    x.strokeStyle = "rgba(" + col + ",.55)"; x.lineWidth = 1; x.strokeRect(xa + .5, yt + .5, pw - xa - 1, hh - 1);
-    if (hh >= 9) { x.fillStyle = "rgba(" + col + ",1)"; lbPut(x, tag, pw - 4, yt + 9, true); }
+    var xa = Math.max(X(z.i) - bw / 2, -2), xe = Math.min(pw, X(C.length - 1) + Math.max(bw * 5, 30)), yt = Y(z.top), hh = Math.max(2, Y(z.bottom) - yt), a = (z.touched !== null ? .07 : .11) + Math.min(3, z.sc || 0) * .012 + (ac || 0);
+    if (xe <= xa) return;
+    x.fillStyle = "rgba(" + col + "," + a.toFixed(2) + ")"; x.fillRect(xa, yt, xe - xa, hh);
+    x.strokeStyle = "rgba(" + col + ",.8)"; x.lineWidth = .8; x.setLineDash([3, 3]); x.strokeRect(xa + .5, yt + .5, xe - xa - 1, hh - 1); x.setLineDash([]); x.lineWidth = 1;
+    if (hh >= 9) { x.fillStyle = "rgba(" + col + ",.95)"; lbPut(x, tag, xe - 3, yt + 9, true); }
   }
   /* ===== Lớp "Kiểu LuxAlgo" (v.148): viết lại theo mô tả công khai của chỉ báo Smart Money Concepts (LuxAlgo, mã nguồn mở, CC BY-NC-SA 4.0).
      Chỉ để đọc biểu đồ, không nằm trong lõi, không dùng để báo kèo, chưa được backtest. Không đảm bảo khớp từng nến với TradingView. ===== */
@@ -5602,15 +5605,16 @@ var FP = (function () {
     }
     return out;
   }
-  function luxStruct(c, size, pivs, ph, pl, swingLv) {
-    var n = c.length, ev = [], obs = [], tr = 0, H = null, L = null, ptr = 0, i, k;
+  function luxStruct(c, pivs, ph, pl, swp) {
+    var n = c.length, ev = [], obs = [], tr = 0, H = null, L = null, ptr = 0, sp2 = 0, swH = NaN, swL = NaN, i, k;
     for (i = 0; i < n; i++) {
       while (ptr < pivs.length && pivs[ptr].at <= i) { var q = pivs[ptr++]; if (q.t === "H") H = { p: q.p, i: q.i, x: false }; else L = { p: q.p, i: q.i, x: false }; }
-      if (H && !H.x && c[i].c > H.p && (!swingLv || swingLv.H !== H.p)) {
+      while (swp && sp2 < swp.length && swp[sp2].at <= i) { var z = swp[sp2++]; if (z.t === "H") swH = z.p; else swL = z.p; }
+      if (H && !H.x && c[i].c > H.p && (!swp || swH !== H.p)) {
         H.x = true; ev.push({ kind: tr === -1 ? "CHoCH" : "BOS", dir: 1, from: H.i, i: i, p: H.p }); tr = 1;
         var bi = -1, bv = Infinity; for (k = H.i; k < i; k++) if (pl[k] < bv) { bv = pl[k]; bi = k; } if (bi >= 0) obs.push({ i: bi, f: i, top: ph[bi], bottom: pl[bi], dir: 1 });
       }
-      if (L && !L.x && c[i].c < L.p && (!swingLv || swingLv.L !== L.p)) {
+      if (L && !L.x && c[i].c < L.p && (!swp || swL !== L.p)) {
         L.x = true; ev.push({ kind: tr === 1 ? "CHoCH" : "BOS", dir: -1, from: L.i, i: i, p: L.p }); tr = -1;
         var bj = -1, bw = -Infinity; for (k = L.i; k < i; k++) if (ph[k] > bw) { bw = ph[k]; bj = k; } if (bj >= 0) obs.push({ i: bj, f: i, top: ph[bj], bottom: pl[bj], dir: -1 });
       }
@@ -5626,9 +5630,8 @@ var FP = (function () {
       var hv = (c[i].h - c[i].l) >= 2 * atr[i]; ph.push(hv ? c[i].l : c[i].h); pl.push(hv ? c[i].h : c[i].l);
     }
     var sp = luxPivots(c, 50), ip = luxPivots(c, 5), ep = luxPivots(c, 3);
-    var sw = luxStruct(c, 50, sp, ph, pl, null), lastH = null, lastL = null;
-    var swH = null, swL = null; sp.forEach(function (q) { if (q.t === "H") swH = q.p; else swL = q.p; });
-    var inn = luxStruct(c, 5, ip, ph, pl, { H: swH, L: swL });
+    var sw = luxStruct(c, sp, ph, pl, null);
+    var inn = luxStruct(c, ip, ph, pl, sp);
     var eq = [], pH = null, pL = null;
     ep.forEach(function (q) {
       var th = 0.1 * atr[Math.min(n - 1, q.at)];
@@ -5643,12 +5646,10 @@ var FP = (function () {
       else if (c[i].h < c[i - 2].l && c[i - 1].c < c[i - 2].l && -d1 > thr) fv.push({ i: i - 1, f: i, top: c[i - 2].l, bottom: c[i].h, dir: -1 });
     }
     fv.forEach(function (g) { g.m = null; for (var j = g.f + 1; j < n; j++) if (g.dir === 1 ? c[j].c < g.bottom : c[j].c > g.top) { g.m = j; break; } });
-    var mo = { h: null, l: null };
-    if (n > 2) {
-      var dN = new Date(c[n - 1].t), ms = Date.UTC(dN.getUTCFullYear(), dN.getUTCMonth(), 1), ps = Date.UTC(dN.getUTCFullYear(), dN.getUTCMonth() - 1, 1);
-      if (c[0].t <= ps) { var hh = -Infinity, ll = Infinity; for (i = 0; i < n; i++) if (c[i].t >= ps && c[i].t < ms) { if (c[i].h > hh) hh = c[i].h; if (c[i].l < ll) ll = c[i].l; } if (hh > -Infinity) { mo.h = hh; mo.l = ll; mo.from = ps; } }
-    }
-    return { sw: sw, inn: inn, eq: eq, fv: fv, mo: mo, n: n };
+    var lv = [], tl = c[n - 1].t, DM = 864e5, t0 = Math.floor(tl / DM) * DM, dow = (new Date(tl).getUTCDay() + 6) % 7, w0 = t0 - dow * DM, dN = new Date(tl), m0 = Date.UTC(dN.getUTCFullYear(), dN.getUTCMonth(), 1), pm0 = Date.UTC(dN.getUTCFullYear(), dN.getUTCMonth() - 1, 1);
+    function rng(f, t, nh, nl) { if (c[0].t > f) return; var hh = -Infinity, ll = Infinity, k; for (k = 0; k < n; k++) if (c[k].t >= f && c[k].t < t) { if (c[k].h > hh) hh = c[k].h; if (c[k].l < ll) ll = c[k].l; } if (hh > -Infinity) { lv.push({ n: nh, p: hh }); lv.push({ n: nl, p: ll }); } }
+    if (n > 2 && tfms < DM) rng(t0 - DM, t0, "PDH", "PDL");
+    return { sw: sw, inn: inn, eq: eq, fv: fv, lv: lv, n: n };
   }
   function luxGet() {
     var n = C.length; if (n < 60) return null;
@@ -5657,10 +5658,10 @@ var FP = (function () {
     return LUXC.d;
   }
   function luxDraw(x, X, Y, pw, ph, bw, i0, i1, mn, mx, px) {
-    var D2 = luxGet(); if (!D2) return; var dn = "247,124,128", up = "49,121,245";
+    var D2 = luxGet(); if (!D2) return; var dn = "247,124,128", up = "49,121,245"; x.font = "9px Inter, sans-serif";
     function tagLine(e, solid) {
       if (e.i < i0 - 2 || e.from > i1) return; var col = e.dir === 1 ? COL.up : COL.down, y = Math.round(Y(e.p)) + .5; if (e.p < mn || e.p > mx) return;
-      x.strokeStyle = col; x.lineWidth = solid ? 1.4 : 1; x.setLineDash(solid ? [] : [4, 3]); x.beginPath(); x.moveTo(X(e.from), y); x.lineTo(X(e.i), y); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
+      x.strokeStyle = col; x.lineWidth = solid ? 1 : .7; x.setLineDash(solid ? [] : [3, 3]); x.beginPath(); x.moveTo(X(e.from), y); x.lineTo(X(e.i), y); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
       x.fillStyle = col; lbPut(x, e.kind, Math.max(2, (X(e.from) + X(e.i)) / 2 - 12), e.dir === 1 ? y - 4 : y + 12, false, true);
     }
     D2.inn.ev.slice(-4).forEach(function (e) { tagLine(e, false); });
@@ -5669,13 +5670,13 @@ var FP = (function () {
     zNear(D2.fv.filter(function (g) { return g.m === null; }), 3, mn, mx, px).forEach(function (g) { zDraw(x, g, X, Y, pw, bw, g.dir === 1 ? "0,255,104" : "255,60,70", "FVG", -.04); });
     D2.eq.slice(-4).forEach(function (q) {
       if (q.b < i0 - 2 || q.a > i1 || q.p < mn || q.p > mx) return; var col = q.type === "EQH" ? COL.down : COL.up, y = Math.round(Y(q.p)) + .5;
-      x.strokeStyle = col; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(q.a), y); x.lineTo(X(q.b), y); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = col; x.lineWidth = .8; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(q.a), y); x.lineTo(X(q.b), y); x.stroke(); x.setLineDash([]); x.lineWidth = 1;
       x.fillStyle = col; lbPut(x, q.type, Math.max(2, (X(q.a) + X(q.b)) / 2 - 10), q.type === "EQH" ? y - 4 : y + 12, false, true);
     });
-    [[D2.mo.h, "PMH"], [D2.mo.l, "PML"]].forEach(function (m) {
-      if (m[0] === null || m[0] < mn || m[0] > mx) return; var y = Math.round(Y(m[0])) + .5;
-      x.strokeStyle = "#8fb4c8"; x.globalAlpha = .75; x.setLineDash([6, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
-      x.fillStyle = "#8fb4c8"; lbPut(x, m[1] + " " + fmtD(m[0]), pw - 4, y - 3, true, true);
+    D2.lv.forEach(function (m) {
+      if (m.p < mn || m.p > mx) return; var y = Math.round(Y(m.p)) + .5;
+      x.strokeStyle = "#8fb4c8"; x.lineWidth = .8; x.globalAlpha = .8; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(pw, y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.lineWidth = 1;
+      x.fillStyle = "#8fb4c8"; lbPut(x, m.n + " " + fmtD(m.p), pw - 4, y - 3, true, true);
     });
   }
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -5979,7 +5980,7 @@ var FP = (function () {
       A.struct.ev.slice(BSNM ? -26 : -6).forEach(function (e) {
         if (e.i < i0 - 2 || e.from > i1) return;
         var col = e.q === 0 ? "rgba(150,160,180,.85)" : e.dir === 1 ? COL.up : COL.down, y = Math.round(Y(e.p)) + .5;
-        x.strokeStyle = col; x.setLineDash(e.q === 0 ? [2, 3] : e.kind === "CHoCH" ? [] : [5, 3]); x.lineWidth = e.kind === "CHoCH" ? 1.4 : 1;
+        x.strokeStyle = col; x.setLineDash(e.q === 0 ? [2, 3] : e.kind === "CHoCH" ? [] : [5, 3]); x.lineWidth = e.kind === "CHoCH" ? 1 : .8;
         x.beginPath(); x.moveTo(X(e.from), y); x.lineTo(X(e.i), y); x.stroke(); x.setLineDash([]);
         x.fillStyle = col; if (BSNM) { x.textAlign = "center"; x.fillText(e.kind + (e.q === 0 ? "?" : ""), (X(e.from) + X(e.i)) / 2, e.dir === 1 ? y - 4 : y + 12); x.textAlign = "left"; } else lbPut(x, e.kind + (e.q === 0 ? "?" : ""), Math.max(2, Math.min(pw - 40, (X(e.from) + X(e.i)) / 2 - 12)), e.dir === 1 ? y - 4 : y + 12, false, true);
       });
