@@ -1,0 +1,46 @@
+name: Collect flow (thu thập dòng tiền, PREREG mục 10)
+# Chỉ đọc API công khai (OKX, Bitget). Ghi dữ liệu vào nhánh `data` bằng GITHUB_TOKEN có sẵn; không cần Secret.
+# Gọi mỗi 5 phút bằng cron-job.org (workflow_dispatch), giống job quét kèo. Mỗi lượt ~4,5 phút.
+on:
+  workflow_dispatch:
+    inputs:
+      secs:
+        description: "Số giây mỗi lượt thu"
+        required: false
+        default: "270"
+permissions:
+  contents: write
+concurrency:
+  group: collect-flow
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Selftest
+        run: node tools/collect_flow.js --selftest
+      - name: Mở nhánh data
+        run: |
+          git clone --depth 1 --branch data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datarepo 2>/dev/null || {
+            mkdir datarepo && cd datarepo && git init -q -b data && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          }
+      - name: Thu thập
+        run: node tools/collect_flow.js --secs "${{ inputs.secs }}" --out datarepo/data
+      - name: Lưu vào nhánh data
+        run: |
+          cd datarepo
+          git config user.name "flow-collector"
+          git config user.email "flow-collector@users.noreply.github.com"
+          git add -A
+          git commit -q -m "flow $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin data 2>/dev/null || true
+            git push -q origin data && exit 0
+            sleep 4
+          done
+          echo "Không đẩy được dữ liệu lên nhánh data" && exit 1
