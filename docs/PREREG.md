@@ -311,3 +311,6 @@ Lý do: kiểm kết nối từ GitHub Actions (2026-12-24/25): Binance Futures 
 - **F1 (thay 10.3):** theo nến 15m UTC, theo mã, theo phía (`posSide`): tổng USD thanh lý của vị thế long (LONG bị thanh lý) hoặc short. Sự kiện LONG: tổng long-thanh-lý của nến ≥ phân vị 99 (theo mọi nến 15m có dữ liệu của chính mã đó trong 30 ngày liền trước, tính cả nến bằng 0) **và** ≥ 25.000 USD, và nến đó là nến giảm. Đối xứng cho SHORT. Giá, ATR và mô phỏng lệnh dùng nến futures 15m của Binance từ data.binance.vision, theo đúng luật vào/ra/phí của 10.3. Các phần còn lại của 10.3 và toàn bộ 10.4 giữ nguyên.
 - Ngưỡng 25.000 USD được khóa ngẫu nhiên vì chưa có phân phối thực của thanh lý OKX; không được đổi sau khi xem dữ liệu.
 - Cần 2–3 tháng thu thập trước khi kiểm; trong thời gian đó chỉ được kiểm chất lượng thu (độ phủ, lỗi, cờ bị cắt).
+  
+### 10.7 Chấp nhận
+**ĐÃ CHẤP NHẬN mục 10 (gồm 10.1–10.6)**: chủ repo haot725-ops, 2026-12-25. Từ ngày này quy tắc F1 khóa, không sửa sau khi xem dữ liệu.
