@@ -2595,6 +2595,29 @@ body[data-tab="chart"] .top .icon.wlstar, html.axl body[data-tab="chart"] .top .
 body[data-tab="chart"] .top .row2 { right: 92px; }
 html.axl body[data-tab="chart"] .top .row2 { right: 8px; }
 html.axl body[data-tab="chart"] .top #gear { left: 8px !important; right: auto !important; }
+/* v.152: bỏ chip nhận định trên biểu đồ, cụm tên mã gọn và dễ bấm hơn, chữ OHLC đọc được trên nền sáng */
+body[data-tab="chart"] .top #biasChip, body[data-tab="chart"] .top .row2 { display: none !important; }
+body[data-tab="chart"] .top .symblk { min-height: 34px; padding: 3px 12px 3px 4px; border-radius: 13px; gap: 7px; transition: transform .15s ease, background .2s; }
+body[data-tab="chart"] .top .symblk:active, body[data-tab="chart"] .top .icon:active { transform: scale(.94); }
+body[data-tab="chart"] .top .av { width: 24px; height: 24px; }
+body[data-tab="chart"] .top .symtx b { font-size: 13.5px; letter-spacing: .01em; }
+body[data-tab="chart"] .top .icon { width: 34px; height: 34px; border-radius: 13px; transition: transform .15s ease, background .2s, color .2s; }
+body[data-tab="chart"] .top .icon svg { width: 17px; height: 17px; }
+body[data-tab="chart"] .top .icon.wlstar.on { color: var(--acc, #f5b73b); border-color: rgba(var(--accrgb, 245,183,59), .45); box-shadow: 0 0 14px rgba(var(--accrgb, 245,183,59), .22); }
+body[data-tab="chart"] .top .icon.wlstar.on svg { animation: starpop .45s cubic-bezier(.2,.9,.3,1.5); }
+@keyframes starpop { 0% { transform: scale(.6) rotate(-25deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+body[data-tab="chart"] .top .px { top: 48px; left: 12px; }
+html.axl body[data-tab="chart"] .top .px { left: 62px; }
+body[data-tab="chart"] .top .px b { font-size: 16px; font-weight: 800; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+body[data-tab="chart"] .ohlcT, body[data-tab="chart"] #v-chart .cwrap .ohlc, #v-chart .cwrap .ohlc { top: 74px; }
+@media (prefers-reduced-motion: reduce) { body[data-tab="chart"] .top .icon.wlstar.on svg { animation: none; } }
+html.lightbg #v-chart .ohlc, html.lightbg #v-chart .cwrap .ohlc { text-shadow: none; }
+html.lightbg #v-chart .ohlc em { color: #131722; text-shadow: none; }
+html.lightbg #v-chart .ohlc em.bull { color: #0a7a4f; } html.lightbg #v-chart .ohlc em.bear { color: #b3202c; }
+html.lightbg #v-chart .ohlc em b, html.lightbg #v-chart .ohlc .lg1, html.lightbg #v-chart .ohlc .lg1 b { color: #5b6070; }
+html.lightbg #v-chart .ohlc .lg1 b:first-of-type { color: #131722; }
+html.lightbg #v-chart .ohlc * { text-shadow: none; }
+html.lightbg body[data-tab="chart"] .top .px b.bull { color: #0a7a4f !important; } html.lightbg body[data-tab="chart"] .top .px b.bear { color: #b3202c !important; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4842,7 +4865,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.151";
+  var VER = "2026-12-18.152";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
