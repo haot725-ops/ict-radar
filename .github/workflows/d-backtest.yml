@@ -1,0 +1,30 @@
+name: D-backtest phân kỳ RSI-CVD (chạy tay, một lần)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/d_backtest.js --selftest
+      - name: Backtest D1-D5 (PREREG-12)
+        run: node tools/d_backtest.js --out d_result.json 2>&1 | tee d_log.txt
+      - name: Tạo báo cáo biểu đồ
+        if: always()
+        run: node tools/e_report.js d_result.json d_report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d_result
+          path: |
+            d_result.json
+            d_log.txt
+            d_report.html
+            d_result_trades.json
