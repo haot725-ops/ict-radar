@@ -26,3 +26,4 @@ Cụm = chiều + ngày UTC, gộp mọi mã. ĐẠT khi đồng thời: ≥100 
 
 ## 11.6 Điều khoản chấp nhận
 Chỉ có hiệu lực khi chủ repo ghi "ĐÃ CHẤP NHẬN" kèm ngày. Ngày chấp nhận: ____
+ĐÃ CHẤP NHẬN NGÀY 26/12/2026
