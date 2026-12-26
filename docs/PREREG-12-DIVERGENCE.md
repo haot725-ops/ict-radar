@@ -30,9 +30,10 @@ Cách đọc ablation: D1/D2 so với D3 cho biết ghép thêm chỉ báo có �
 
 ## 12.7 Điều khoản chấp nhận
 Chỉ có hiệu lực khi chủ repo ghi "ĐÃ CHẤP NHẬN" kèm ngày. Ngày chấp nhận: ____
-
+ĐÃ CHẤP NHẬN NGÀY 27/12/2026
 ## 12.8 Làm rõ trước khi chạy (viết khi soạn mã, chưa có kết quả nào)
 Hai chỗ 12.4 chưa đủ rõ, chốt như sau (không đổi ý nghĩa):
 - **Đỉnh mới trong D3b** chỉ gồm cao hơn đỉnh p2 tối đa 0,3·ATR14: trạng thái armed bị hủy nếu có nến 15m ĐÓNG CỬA vượt (cực trị p2 + 0,3·ATR14 tại lúc p2 xác nhận) trong khoảng từ p2 tới lúc p3 xác nhận. Điều kiện kích hoạt: cực trị(p3) cao hơn (cực trị(p2) − 0,3·ATR14 tại p3 xác nhận) (SHORT).
 - **Ứng viên kích hoạt** là MỌI pivot cùng loại xuất hiện trong 60 nến sau p2 (không chỉ pivot kế tiếp), mỗi cái so CVD với CVD(p2) của lần armed; kích hoạt xong thì xóa armed. Cặp pivot mới có phân kỳ RSI mà CVD chưa phân kỳ thì ghi đè armed cũ.
 - Tín hiệu hết hiệu lực nếu rủi ro ngoài [0,5; 3]·ATR14. Pivot cùng nến không tạo hai tín hiệu cho một biến thể. ADX tính trên nến H1 gộp từ 4 nến 15m đủ bộ, giá trị của nến H1 đóng gần nhất tại lúc tín hiệu.
+- 
