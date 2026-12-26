@@ -4865,7 +4865,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.152";
+  var VER = "2026-12-18.153";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5614,8 +5614,14 @@ var FP = (function () {
       .map(function (z) { var m = (z.top + z.bottom) / 2; return { z: z, d: Math.abs(m - px) - (z.sc || 0) * (mx - mn) * 0.004 }; })
       .sort(function (a, b) { return a.d - b.d; }).slice(0, n).map(function (q) { return q.z; });
   }
+  /* vùng gần giá thì ngắn, càng xa giá càng kéo dài, nhưng luôn chừa lề bên phải */
+  function zEnd(X, pw, bw, z) {
+    var xl = X(C.length - 1), base = Math.max(bw * 3, 26), edge = pw - 28, px = C[C.length - 1].c, rg = G ? (G.mx - G.mn) : 0;
+    var d = z.top < px ? px - z.top : z.bottom > px ? z.bottom - px : 0, t = rg > 0 ? Math.min(1, d / (rg * 0.5)) : 0;
+    var room = Math.max(base, edge - xl); return Math.min(edge, xl + base + (room - base) * Math.sqrt(t));
+  }
   function zDraw(x, z, X, Y, pw, bw, col, tag, ac) {
-    var xa = Math.max(X(z.i) - bw / 2, -2), xe = Math.min(pw, X(C.length - 1) + Math.max(bw * 5, 30)), yt = Y(z.top), hh = Math.max(2, Y(z.bottom) - yt), a = (z.touched !== null ? .07 : .11) + Math.min(3, z.sc || 0) * .012 + (ac || 0);
+    var xa = Math.max(X(z.i) - bw / 2, -2), xe = zEnd(X, pw, bw, z), yt = Y(z.top), hh = Math.max(2, Y(z.bottom) - yt), a = (z.touched !== null ? .07 : .11) + Math.min(3, z.sc || 0) * .012 + (ac || 0);
     if (xe <= xa) return;
     x.fillStyle = "rgba(" + col + "," + a.toFixed(2) + ")"; x.fillRect(xa, yt, xe - xa, hh);
     x.strokeStyle = "rgba(" + col + ",.8)"; x.lineWidth = .8; x.setLineDash([3, 3]); x.strokeRect(xa + .5, yt + .5, xe - xa - 1, hh - 1); x.setLineDash([]); x.lineWidth = 1;
