@@ -2618,6 +2618,10 @@ html.lightbg #v-chart .ohlc em b, html.lightbg #v-chart .ohlc .lg1, html.lightbg
 html.lightbg #v-chart .ohlc .lg1 b:first-of-type { color: #131722; }
 html.lightbg #v-chart .ohlc * { text-shadow: none; }
 html.lightbg body[data-tab="chart"] .top .px b.bull { color: #0a7a4f !important; } html.lightbg body[data-tab="chart"] .top .px b.bear { color: #b3202c !important; }
+/* v.154: nút phụ (.ghost) và hàng lọc dòng tiền không bị ép chữ tối của nút nổi bật ở các giao diện khác nhau */
+html[data-theme]:not([data-theme="lux"]):not([data-theme="hc"]) .go.ghost { color: var(--fg); background: var(--card2); border: 1px solid var(--line); box-shadow: none; }
+html[data-theme] .flr.opn, html[data-theme] .flr.opn b { color: var(--fg); }
+html[data-theme] .flr.opn small { color: var(--dim); }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4865,7 +4869,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.153";
+  var VER = "2026-12-18.154";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
