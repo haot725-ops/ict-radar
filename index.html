@@ -2622,6 +2622,8 @@ html.lightbg body[data-tab="chart"] .top .px b.bull { color: #0a7a4f !important;
 html[data-theme]:not([data-theme="lux"]):not([data-theme="hc"]) .go.ghost { color: var(--fg); background: var(--card2); border: 1px solid var(--line); box-shadow: none; }
 html[data-theme] .flr.opn, html[data-theme] .flr.opn b { color: var(--fg); }
 html[data-theme] .flr.opn small { color: var(--dim); }
+.flr .dvx { font-size: 11.5px; line-height: 1.4; color: var(--dim); }
+html[data-theme] .flr.opn .dvx { color: var(--dim); }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4869,7 +4871,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.154";
+  var VER = "2026-12-18.155";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -7641,7 +7643,7 @@ var FP = (function () {
   var CKC = (function () { var d = lsGet("ictCkc", {}), r = {}, k; for (k in d) if (d[k] && Date.now() - d[k].when < 864e5 && d[k].v && d[k].v.v) r[k] = d[k]; return r; })();
   function ckcSave() { var ks = Object.keys(CKC).sort(function (a, b) { return CKC[b].when - CKC[a].when; }).slice(0, 90), r = {}; ks.forEach(function (k) { r[k] = CKC[k]; }); try { lsSet("ictCkc", r); } catch (e) {} }
   function sigAutoChk() {
-    if (SCM === "flow" || SC.run || !SC.when || (SC.pk && SC.pk.run)) return;
+    if (SCM !== "strat" || SC.run || !SC.when || (SC.pk && SC.pk.run)) return;
     var fr = scF(SC.fresh); if (fr.some(function (o) { return !o.chk; })) pickRun(fr);
   }
   async function chkMany(list) {
@@ -7791,7 +7793,7 @@ var FP = (function () {
 
   /* ===== Lọc dòng tiền (v.146): thay cho chiến lược trong nút QUÉT. KHÔNG phải tín hiệu vào lệnh và chưa được kiểm chứng:
      backtest E1 (quét + CVD + HVN) 5 năm cho −0,37R mỗi lệnh sau phí. Đây chỉ là bộ lọc để đọc biểu đồ. Nằm ngoài lõi. ===== */
-  var SCM = lsGet("ictScanMode", "flow") === "strat" ? "strat" : "flow";
+  var SCM = (function () { var m = lsGet("ictScanMode", "flow"); return m === "strat" || m === "div" ? m : "flow"; })();
   var FL = { run: false, pct: 0, when: 0, tf: "", rows: [], none: 0, n: 0, noOi: 0, noCvd: 0, err: "" };
   var FLC = { look: 20, wick: 0.1, maxRange: 3, closeFrac: 0.7, cvdWin: 5, hvnWin: 192, hvnBins: 70, oiLag: 3, oiRank: 200, oiPct: 0.9, hmBin: 0.5, hmPct: 0.75, hmLife: 500, mix: [[10, .30], [25, .30], [50, .25], [100, .15]], mmr: .005 };
   (function () { var d = lsGet("ictFlow", null); if (d && Array.isArray(d.rows)) { FL.rows = d.rows; FL.when = d.when || 0; FL.tf = d.tf || ""; FL.n = d.n || 0; FL.none = d.none || 0; FL.noOi = d.noOi || 0; FL.noCvd = d.noCvd || 0; } })();
@@ -7898,6 +7900,136 @@ var FP = (function () {
     } else h += "<div class=\"empty2\">" + (FL.when && !same ? "Kết quả gần nhất là của khung " + FL.tf + ". Bấm QUÉT để lọc khung " + S.tf + "." : "Bấm QUÉT để lọc theo dòng tiền: quét thanh khoản, CVD phân kỳ, vùng khối lượng dày, OI đột biến, gần vùng thanh lý.") + "</div>";
     el.innerHTML = h; el.style.opacity = FL.run && FL.rows.length ? ".55" : "1"; bindOpen(el);
   }
+  /* ===== Chế độ "Phân kỳ" (v.155): phân kỳ RSI → CVD kích hoạt, key level = swing H1, ADX H1. Luật như docs/PREREG-12 (D3a/D3b/D4/D5), nến 15m cố định.
+     Backtest 5 năm của D1–D5: đều âm (−0,22…−0,29R/lệnh sau phí). Chỉ để đọc biểu đồ, KHÔNG phải tín hiệu vào lệnh. ===== */
+  /* DV-BEGIN */
+  var DVC = { k: 5, minGap: 8, maxGap: 60, rsiN: 14, rsiDelta: 1, band: 0.3, armBars: 60, slPad: 0.1, minRisk: 0.5, maxRisk: 3, rr: 1.5, adxN: 14, adxMax: 25, h1k: 5, fee: 0.0015, fresh: 2 };
+  function dvRsi(c, n) {
+    var r = [], g = 0, l = 0, i, d; for (i = 0; i < c.length; i++) r.push(NaN); if (c.length <= n) return r;
+    for (i = 1; i <= n; i++) { d = c[i].c - c[i - 1].c; if (d > 0) g += d; else l -= d; } g /= n; l /= n; r[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+    for (i = n + 1; i < c.length; i++) { d = c[i].c - c[i - 1].c; g = (g * (n - 1) + (d > 0 ? d : 0)) / n; l = (l * (n - 1) + (d < 0 ? -d : 0)) / n; r[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    return r;
+  }
+  function dvAdx(b, n) {
+    var m = b.length, out = [], i, j; for (i = 0; i < m; i++) out.push(NaN); if (m < 2 * n + 2) return out;
+    var tr = [], pd = [], md = []; for (i = 1; i < m; i++) { var up = b[i].h - b[i - 1].h, dn = b[i - 1].l - b[i].l; pd.push(up > dn && up > 0 ? up : 0); md.push(dn > up && dn > 0 ? dn : 0); tr.push(Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c))); }
+    var st = 0, sp = 0, sm = 0, dx = []; for (i = 0; i < n; i++) { st += tr[i]; sp += pd[i]; sm += md[i]; }
+    function pushDx() { var pi = 100 * sp / st, mi = 100 * sm / st; dx.push(pi + mi === 0 ? 0 : 100 * Math.abs(pi - mi) / (pi + mi)); } pushDx();
+    for (i = n; i < tr.length; i++) { st = st - st / n + tr[i]; sp = sp - sp / n + pd[i]; sm = sm - sm / n + md[i]; pushDx(); }
+    var a = 0; for (i = 0; i < n; i++) a += dx[i]; a /= n; out[n + n] = a;
+    for (j = n; j < dx.length; j++) { a = (a * (n - 1) + dx[j]) / n; out[j + n] = a; }
+    return out;
+  }
+  function dvPivots(c, k) {
+    var H = [], L = [], n = c.length, i, j;
+    for (i = k; i < n - k; i++) {
+      var hi = true, lo = true;
+      for (j = 1; j <= k; j++) { if (!(c[i].h > c[i - j].h && c[i].h > c[i + j].h)) hi = false; if (!(c[i].l < c[i - j].l && c[i].l < c[i + j].l)) lo = false; if (!hi && !lo) break; }
+      if (hi) H.push({ p: i, at: i + k }); if (lo) L.push({ p: i, at: i + k });
+    }
+    return { H: H, L: L };
+  }
+  function dvInd(c, h1, atr) {   /* h1: nến 1h đã đóng, thứ tự tăng dần */
+    var n = c.length, cvd = [], s = 0, i, j; for (i = 0; i < n; i++) { s += 2 * c[i].tb - c[i].v; cvd.push(s); }
+    var adx = dvAdx(h1, DVC.adxN), hp = dvPivots(h1, DVC.h1k), lev = { H: [], L: [] }, H1 = 36e5;
+    hp.H.forEach(function (q) { var to = Infinity; for (j = q.p + 1; j < h1.length; j++) if (h1[j].c > h1[q.p].h) { to = h1[j].t + H1; break; } lev.H.push({ p: h1[q.p].h, from: h1[q.at].t + H1, to: to }); });
+    hp.L.forEach(function (q) { var to = Infinity; for (j = q.p + 1; j < h1.length; j++) if (h1[j].c < h1[q.p].l) { to = h1[j].t + H1; break; } lev.L.push({ p: h1[q.p].l, from: h1[q.at].t + H1, to: to }); });
+    var ends = h1.map(function (x) { return x.t + H1; });
+    return { rsi: dvRsi(c, DVC.rsiN), cvd: cvd, atr: atr, piv: dvPivots(c, DVC.k),
+      levelNear: function (sd, price, band, T) { return (sd > 0 ? lev.H : lev.L).some(function (q) { return q.from <= T && T < q.to && Math.abs(q.p - price) <= band; }); },
+      adxAt: function (T) { var lo = 0, hi = ends.length - 1, r = -1, mid; while (lo <= hi) { mid = (lo + hi) >> 1; if (ends[mid] <= T) { r = mid; lo = mid + 1; } else hi = mid - 1; } return r < 0 ? NaN : adx[r]; } };
+  }
+  function dvGen(c, I) {   /* trả {sg:{D1,D2,D3a,D3b,D4,D5}, armed:[...còn hiệu lực lúc này]} */
+    var sg = { D1: [], D2: [], D3a: [], D3b: [], D4: [], D5: [] }, armedNow = [], n = c.length;
+    [1, -1].forEach(function (s) {
+      var P = s > 0 ? I.piv.H : I.piv.L, dir = -s, armed = null, q, k;
+      function ex(p) { return s > 0 ? c[p].h : c[p].l; }
+      for (q = 0; q < P.length; q++) {
+        var cur = P[q], p2 = cur.p, at = cur.at, a = I.atr[at], T = c[at].t + 9e5;
+        if (armed) {
+          var ap = armed.p, dead = p2 - ap > DVC.armBars;
+          if (!dead) for (k = ap + 1; k <= at; k++) if (s * (c[k].c - ex(ap)) > DVC.band * armed.a) { dead = true; break; }
+          if (dead) armed = null;
+          else if (s * (ex(p2) - ex(ap)) >= -DVC.band * a && s * (I.cvd[p2] - I.cvd[ap]) < 0) {
+            var g = { at: at, dir: dir, ext: ex(p2) }; sg.D3b.push(g);
+            if (I.levelNear(s, ex(p2), DVC.band * a, T)) { sg.D4.push(g); if (I.adxAt(T) < DVC.adxMax) sg.D5.push(g); }
+            armed = null;
+          }
+        }
+        if (q === 0) continue; var p1 = P[q - 1].p, gap = p2 - p1; if (gap < DVC.minGap || gap > DVC.maxGap) continue;
+        if (!(s * (ex(p2) - ex(p1)) > 0) || !a) continue;
+        var rsiD = s * (I.rsi[p2] - I.rsi[p1]) <= -DVC.rsiDelta, cvdD = s * (I.cvd[p2] - I.cvd[p1]) < 0, g2 = { at: at, dir: dir, ext: ex(p2) };
+        if (rsiD) sg.D1.push(g2); if (cvdD) sg.D2.push(g2); if (rsiD && cvdD) sg.D3a.push(g2);
+        if (rsiD && !cvdD) armed = { p: p2, a: a };
+      }
+      if (armed && n - 1 - armed.p <= DVC.armBars) {
+        var alive = true; for (k = armed.p + 1; k < n; k++) if (s * (c[k].c - ex(armed.p)) > DVC.band * armed.a) { alive = false; break; }
+        if (alive) armedNow.push({ dir: dir, p: armed.p, ext: ex(armed.p), a: armed.a });
+      }
+    });
+    return { sg: sg, armed: armedNow };
+  }
+  /* DV-END */
+  var DV = { run: false, pct: 0, when: 0, rows: [], none: 0, n: 0, err: "" };
+  (function () { var d = lsGet("ictDiv", null); if (d && Array.isArray(d.rows)) { DV.rows = d.rows; DV.when = d.when || 0; DV.n = d.n || 0; DV.none = d.none || 0; } })();
+  async function dvOne(sym) {
+    var a15 = mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=15m&limit=500")), a1 = mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=1h&limit=400"));
+    if (a15.length && a15[a15.length - 1].t + 9e5 > Date.now()) a15.pop(); if (a1.length && a1[a1.length - 1].t + 36e5 > Date.now()) a1.pop();
+    var n = a15.length; if (n < 300 || a1.length < 80 || a15[0].tb === undefined || Date.now() - (a15[n - 1].t + 9e5) > 27e5) return { skip: 1 };
+    var atr = atrArr(a15, 14), I = dvInd(a15, a1, atr), G = dvGen(a15, I), px = a15[n - 1].c, best = null;
+    function take(kind, v, w) {
+      var age = n - 1 - v.at; if (age > DVC.fresh) return; var a = atr[v.at]; if (!a) return;
+      var sl = v.ext - v.dir * DVC.slPad * a, risk = v.dir * (px - sl); if (!(risk > 0) || risk < DVC.minRisk * a || risk > DVC.maxRisk * a) return;
+      var T = a15[v.at].t + 9e5, near = I.levelNear(-v.dir, v.ext, DVC.band * a, T), adx = I.adxAt(T), o = { sym: sym, px: px, kind: kind, dir: v.dir, age: age, ext: v.ext, sl: sl, tp: px + v.dir * DVC.rr * risk, riskPct: risk / px * 100, feeR: DVC.fee * px / risk, near: near ? 1 : 0, adx: adx, adxOk: adx < DVC.adxMax ? 1 : 0, w: w };
+      o.score = 1 + (kind === "trig" || kind === "sync" ? 1 : 0) + o.near + o.adxOk;
+      if (!best || w > best.w || (w === best.w && (o.score > best.score || (o.score === best.score && o.age < best.age)))) best = o;
+    }
+    G.sg.D3b.forEach(function (v) { take("trig", v, 3); }); G.sg.D3a.forEach(function (v) { take("sync", v, 2); });
+    if (!best) G.armed.forEach(function (v) { var o = { sym: sym, px: px, kind: "armed", dir: v.dir, age: n - 1 - v.p, ext: v.ext, near: 0, adx: NaN, adxOk: 0, w: 1, score: 1 }; if (!best || o.age < best.age) best = o; });
+    return best ? { row: best } : { none: 1 };
+  }
+  function dvProg() { var b = $("scbar"), t = $("sctxt"); if (b) b.style.width = DV.pct + "%"; if (t) t.textContent = "Đang quét… " + DV.pct + "%"; }
+  async function dvStart() {
+    if (DV.run) return;
+    if (SCS === "mv" && Date.now() - MV.t > 60000) { DV.run = true; DV.pct = 0; renderSig(); try { await loadSymbols(); } catch (e) {} MV.t = Date.now(); DV.run = false; }
+    var syms = scanList(), done = 0, rows = [], none = 0, fail = 0, q = syms.slice();
+    DV.run = true; DV.pct = 0; DV.err = ""; renderSig();
+    async function worker() {
+      while (q.length) {
+        var sym = q.shift();
+        try { var r = await dvOne(sym); if (r.skip) fail++; else if (r.row) rows.push(r.row); else none++; } catch (e) { fail++; }
+        done++; DV.pct = Math.round(done / syms.length * 100); dvProg();
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    rows.sort(function (a, b) { return b.w - a.w || b.score - a.score || a.age - b.age; });
+    DV.rows = rows; DV.none = none; DV.n = syms.length - fail; DV.when = Date.now(); DV.run = false;
+    if (fail > syms.length * 0.6) DV.err = "Không tải được dữ liệu của " + fail + "/" + syms.length + " mã. Kiểm tra kết nối rồi quét lại.";
+    lsSet("ictDiv", { when: DV.when, n: DV.n, none: none, rows: rows.slice(0, 80) });
+    renderSig();
+  }
+  function dvRow(r) {
+    var ch = "", dots = "", k, L = r.dir === 1, dd = [1, r.kind === "armed" ? 0 : 1, r.near, r.adxOk];
+    ch += "<i class=\"flc " + (L ? "up" : "dn") + "\">" + (L ? "MUA · LONG" : "BÁN · SHORT") + "</i>";
+    ch += "<i class=\"flc neu\">" + (r.kind === "trig" ? "RSI báo → CVD xác nhận" : r.kind === "sync" ? "RSI + CVD phân kỳ cùng lúc" : "RSI phân kỳ · chờ CVD") + (r.kind === "armed" ? "" : r.age ? " · " + r.age + " nến trước" : " · nến vừa đóng") + "</i>";
+    if (r.near) ch += "<i class=\"flc neu\">Key level swing H1</i>";
+    if (typeof r.adx === "number" && isFinite(r.adx)) ch += "<i class=\"flc " + (r.adxOk ? "neu" : "") + "\">ADX H1 " + r.adx.toFixed(0) + (r.adxOk ? " · đi ngang" : " · xu hướng mạnh") + "</i>";
+    for (k = 0; k < 4; k++) dots += "<u class=\"" + (dd[k] ? "on" : "") + "\"></u>";
+    var x = r.kind === "armed" ? "Đang chờ " + (L ? "đáy" : "đỉnh") + " kế tiếp với CVD yếu đi (đỉnh/đáy tham chiếu " + fmtPx(r.ext) + "). Chưa có điểm vào." : "Giá hiện tại " + fmtPx(r.px) + " · SL " + fmtPx(r.sl) + " (" + r.riskPct.toFixed(2) + "% giá) · TP 1,5R " + fmtPx(r.tp) + " · phí taker ≈ " + r.feeR.toFixed(2) + "R";
+    return "<button type=\"button\" class=\"flr opn\" data-s=\"" + r.sym + "\"><span class=\"flt\"><b>" + r.sym.replace(/USDT$/, "") + "</b><small>" + fmtPx(r.px) + "</small><span class=\"fld\">" + dots + "</span></span><span class=\"fch\">" + ch + "</span><span class=\"dvx\">" + x + "</span></button>";
+  }
+  function renderDivList(el) {
+    var h = "";
+    if (DV.run || DV.when) {
+      h += "<div class=\"sect\"><b>Phân kỳ RSI · CVD</b><span>khung 15m cố định</span></div>";
+      h += "<div class=\"note\">Chỉ để đọc biểu đồ, không phải tín hiệu vào lệnh. Backtest 5 năm 10 mã của các biến thể phân kỳ RSI/CVD (kể cả có key level và lọc xu hướng) đều lỗ −0,22 đến −0,29R mỗi lệnh sau phí. SL/TP ở đây chỉ là mức tham khảo theo đúng luật đã backtest.</div>";
+      if (DV.err) h += "<div class=\"sc\">" + DV.err + "</div>";
+      if (!DV.rows.length) h += "<div class=\"empty2\">" + (DV.run ? "Đang quét…" : "Không mã nào đang có phân kỳ phù hợp ở nến 15m vừa đóng.") + "</div>";
+      else h += DV.rows.map(dvRow).join("");
+      if (!DV.run) h += "<div class=\"note\">" + DV.n + " mã đã quét · " + DV.none + " mã không có phân kỳ. CVD tính từ khối lượng taker-buy của sàn spot nên có thể lệch nhẹ so với backtest (futures).</div>";
+    } else h += "<div class=\"empty2\">Bấm QUÉT để tìm mã có phân kỳ RSI rồi CVD xác nhận, kèm key level swing H1 và ADX H1.</div>";
+    el.innerHTML = h; el.style.opacity = DV.run && DV.rows.length ? ".55" : "1"; bindOpen(el);
+  }
   var TFCAP = { "1m": "nhiễu", "3m": "nhiễu", "5m": "scalp", "15m": "scalp", "30m": "scalp", "1h": "trong ngày", "2h": "trong ngày", "4h": "swing", "1d": "swing", "1w": "tuần" };
   function tfPlace() {
     var b = $("sctf"), m = $("sctfm"), c = $("sigh"); if (!b || !m || !c) return;
@@ -7906,26 +8038,28 @@ var FP = (function () {
   }
   function renderSigHead() {
     var el = $("sigh"); if (!el) return;
-    var fr = scF(SC.fresh), rc = scF(SC.recent), missing = SCM === "strat" && SKEY.some(function (k) { return SR.en[k] && SC.when && !SC.kinds[k]; }), FM = SCM === "flow", RUN = FM ? FL.run : SC.run, PCT = FM ? FL.pct : SC.pct;
+    var fr = scF(SC.fresh), rc = scF(SC.recent), missing = SCM === "strat" && SKEY.some(function (k) { return SR.en[k] && SC.when && !SC.kinds[k]; }), FM = SCM === "flow", DM = SCM === "div", RUN = DM ? DV.run : FM ? FL.run : SC.run, PCT = DM ? DV.pct : FM ? FL.pct : SC.pct;
     stRestore();
-    var h = "<div class=\"herot\"><div><small>" + (FM ? "LỌC DÒNG TIỀN" : "QUÉT TÍN HIỆU") + " · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét<span>đang chọn " + S.tf + "</span></em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "<small>" + (TFCAP[k] || "") + "</small></button>"; }).join("") + "</span><span class=\"sctfh\" style=\"display:block\">" + (FM ? "Gợi ý 15m–1h. OI và vùng thanh lý cần khung từ 5m trở lên." : "Gợi ý 15m–1h, khung 1m nhiều nhiễu hơn.") + "</span></span></span></small><b>" + (RUN ? "<span id=\"sctxt\">Đang quét… " + PCT + "%</span>" : FM ? (FL.when && FL.tf === S.tf ? FL.rows.length + " mã nổi bật" : "Chưa quét khung này") : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (RUN ? "…" : "QUÉT") + "</button></div>";
-    if (FM) h += "<div class=\"tk-sum\"><span><b>" + (FL.tf === S.tf ? FL.rows.length : 0) + "</b> mã từ 2 điều kiện</span><span><b>" + FL.n + "</b> mã đã quét</span><span>" + (FL.when ? fmtAge((Date.now() - FL.when) / 6e4) : "chưa quét") + "</span></div>";
+    var h = "<div class=\"herot\"><div><small>" + (DM ? "PHÂN KỲ RSI · CVD" : FM ? "LỌC DÒNG TIỀN" : "QUÉT TÍN HIỆU") + " · <span class=\"tfw\"><button type=\"button\" class=\"sctf\" id=\"sctf\" aria-label=\"Đổi khung giờ quét\" aria-haspopup=\"listbox\" aria-expanded=\"" + (SC.tfOpen ? "true" : "false") + "\">" + S.tf + " <i class=\"cv\">▾</i></button><span class=\"sctfm" + (SC.tfOpen ? " open" : "") + "\" id=\"sctfm\" role=\"listbox\"><em>Khung giờ quét<span>đang chọn " + S.tf + "</span></em><span class=\"sctfs\" id=\"sctfs\">" + Object.keys(TFMS).map(function (k, i) { return "<button type=\"button\" role=\"option\" style=\"--i:" + i + "\" data-tf=\"" + k + "\" class=\"" + (k === S.tf ? "on" : "") + "\">" + k + "<small>" + (TFCAP[k] || "") + "</small></button>"; }).join("") + "</span><span class=\"sctfh\" style=\"display:block\">" + (DM ? "Chế độ phân kỳ luôn quét khung 15m, bất kể khung đang chọn." : FM ? "Gợi ý 15m–1h. OI và vùng thanh lý cần khung từ 5m trở lên." : "Gợi ý 15m–1h, khung 1m nhiều nhiễu hơn.") + "</span></span></span></small><b>" + (RUN ? "<span id=\"sctxt\">Đang quét… " + PCT + "%</span>" : DM ? (DV.when ? DV.rows.length + " mã có phân kỳ" : "Chưa quét") : FM ? (FL.when && FL.tf === S.tf ? FL.rows.length + " mã nổi bật" : "Chưa quét khung này") : SC.when ? fr.length + " kèo mới" : "Chưa quét khung này") + "</b></div><button class=\"go\" id=\"scgo\" style=\"min-height:44px;padding:0 18px\">" + (RUN ? "…" : "QUÉT") + "</button></div>";
+    if (DM) h += "<div class=\"tk-sum\"><span><b>" + DV.rows.length + "</b> mã có phân kỳ</span><span><b>" + DV.n + "</b> mã đã quét</span><span>" + (DV.when ? fmtAge((Date.now() - DV.when) / 6e4) : "chưa quét") + "</span></div>";
+    else if (FM) h += "<div class=\"tk-sum\"><span><b>" + (FL.tf === S.tf ? FL.rows.length : 0) + "</b> mã từ 2 điều kiện</span><span><b>" + FL.n + "</b> mã đã quét</span><span>" + (FL.when ? fmtAge((Date.now() - FL.when) / 6e4) : "chưa quét") + "</span></div>";
     else h += "<div class=\"tk-sum\"><span><b>" + fr.length + "</b> kèo mới</span><span><b>" + (fr.length + rc.length) + "</b> trong 24h</span><span><b>" + SC.nsym + "</b> mã</span><span>" + (SC.when ? fmtAge((Date.now() - SC.when) / 6e4) : "chưa quét") + "</span></div>";
     if (RUN) h += "<div class=\"conf pgb\"><i id=\"scbar\" style=\"width:" + SC.pct + "%\"></i></div>";
     var nEn = SKEY.filter(function (k) { return SR.en[k]; }).length;
-    h += "<details class=\"sset scopt\" id=\"scopt\"" + (SC.optOpen ? " open" : "") + "><summary>Tùy chọn quét <small>" + (SCS === "vol" ? "Top vol" : "Tăng/giảm") + " · " + SCN + " mã · " + (FM ? "dòng tiền" : nEn + " chiến lược") + "</small></summary><div class=\"sb\">";
-    h += "<h4>CHẾ ĐỘ</h4><div class=\"seg3\" id=\"scmode\"><button data-m=\"flow\" class=\"" + (FM ? "on" : "") + "\">Lọc dòng tiền</button><button data-m=\"strat\" class=\"" + (FM ? "" : "on") + "\">Chiến lược</button></div>";
+    h += "<details class=\"sset scopt\" id=\"scopt\"" + (SC.optOpen ? " open" : "") + "><summary>Tùy chọn quét <small>" + (SCS === "vol" ? "Top vol" : "Tăng/giảm") + " · " + SCN + " mã · " + (DM ? "phân kỳ" : FM ? "dòng tiền" : nEn + " chiến lược") + "</small></summary><div class=\"sb\">";
+    h += "<h4>CHẾ ĐỘ</h4><div class=\"seg3\" id=\"scmode\"><button data-m=\"flow\" class=\"" + (FM ? "on" : "") + "\">Dòng tiền</button><button data-m=\"div\" class=\"" + (DM ? "on" : "") + "\">Phân kỳ</button><button data-m=\"strat\" class=\"" + (!FM && !DM ? "on" : "") + "\">Chiến lược</button></div>";
     h += "<h4>NGUỒN MÃ</h4><div class=\"seg3\" id=\"scsrc\"><button data-src=\"vol\" class=\"" + (SCS === "vol" ? "on" : "") + "\">Top vol</button><button data-src=\"mv\" class=\"" + (SCS === "mv" ? "on" : "") + "\">Top tăng/giảm</button></div>";
     h += "<h4>SỐ MÃ QUÉT</h4><div class=\"seg3\" id=\"scn\">" + [20, 50, 100].map(function (n) { return "<button data-n=\"" + n + "\" class=\"" + (SCN === n ? "on" : "") + "\">" + n + " mã</button>"; }).join("") + "</div>";
-    if (FM) h += "<h4>ĐIỀU KIỆN LỌC</h4><div class=\"note\" style=\"margin:0\">Quét thanh khoản (20 nến) · CVD phân kỳ · vùng khối lượng dày (VPVR 192 nến) · OI đột biến · gần vùng thanh lý ước tính. Cần từ 2/5 điều kiện để hiện. OI và thanh lý cần khung từ 5m trở lên.</div></div></details>";
+    if (DM) h += "<h4>ĐIỀU KIỆN</h4><div class=\"note\" style=\"margin:0\">Luôn quét khung 15m. Phân kỳ RSI14 giữa hai đỉnh/đáy pivot (5 nến mỗi bên), CVD phải còn theo giá lúc đầu rồi yếu đi ở đỉnh/đáy kế tiếp mới báo. Kèm key level = swing H1 và ADX H1 (&lt;25 = đi ngang). Chưa được kiểm chứng có lời.</div></div></details>";
+    else if (FM) h += "<h4>ĐIỀU KIỆN LỌC</h4><div class=\"note\" style=\"margin:0\">Quét thanh khoản (20 nến) · CVD phân kỳ · vùng khối lượng dày (VPVR 192 nến) · OI đột biến · gần vùng thanh lý ước tính. Cần từ 2/5 điều kiện để hiện. OI và thanh lý cần khung từ 5m trở lên.</div></div></details>";
     else h += "<h4>CHIẾN LƯỢC</h4><div class=\"fchips\">" + SKEY.map(function (k) { return "<button data-k=\"" + k + "\" class=\"" + (SR.en[k] ? "on" : "") + "\" style=\"--c:" + SCOL[k] + "\">" + (SR.en[k] ? "✓ " : "") + STRAT[k] + "</button>"; }).join("") + "</div></div></details>";
     if (missing) h += "<div class=\"note\">Chiến lược vừa bật chưa có dữ liệu quét. Bấm QUÉT để cập nhật.</div>";
     else if (SCM === "strat" && SC.when && Date.now() - SC.when > 9e5) h += "<div class=\"note\">Dữ liệu quét đã cũ (" + fmtAge((Date.now() - SC.when) / 6e4) + "). Bấm QUÉT để cập nhật trước khi vào lệnh.</div>";
     if (SCM === "strat" && !SR.res) h += "<div class=\"note\">Các chiến lược chưa được kiểm chứng trên dữ liệu thật. Vào tab Backtest → Chiến lược và bấm so sánh trước khi tin tín hiệu.</div>";
-    if (SC.err && !FM) h += "<div class=\"sc\">" + SC.err + "</div>";
+    if (SC.err && !FM && !DM) h += "<div class=\"sc\">" + SC.err + "</div>";
     el.innerHTML = h;
-    var g = $("scgo"); if (g) g.addEventListener("click", FM ? flStart : startScan);
-    Array.prototype.forEach.call(el.querySelectorAll("#scmode button"), function (b) { b.addEventListener("click", function () { if (SC.run || FL.run || SCM === b.dataset.m) return; SCM = b.dataset.m; lsSet("ictScanMode", SCM); renderSig(); }); });
+    var g = $("scgo"); if (g) g.addEventListener("click", DM ? dvStart : FM ? flStart : startScan);
+    Array.prototype.forEach.call(el.querySelectorAll("#scmode button"), function (b) { b.addEventListener("click", function () { if (SC.run || FL.run || DV.run || SCM === b.dataset.m) return; SCM = b.dataset.m; lsSet("ictScanMode", SCM); renderSig(); }); });
     tfPlace(); var tb = $("sctf"); if (tb) tb.addEventListener("click", function (e) { e.stopPropagation(); SC.tfOpen = !SC.tfOpen; tfPlace(); tb.setAttribute("aria-expanded", SC.tfOpen ? "true" : "false"); var m = $("sctfm"); if (m) m.classList.toggle("open", SC.tfOpen); });
     if (!window.__tfOut) { window.__tfOut = 1; document.addEventListener("click", function (e) { if (SC.tfOpen && !(e.target.closest && e.target.closest(".tfw"))) { SC.tfOpen = false; var m = $("sctfm"), t = $("sctf"); if (m) m.classList.remove("open"); if (t) t.setAttribute("aria-expanded", "false"); } }); }
     Array.prototype.forEach.call(el.querySelectorAll("#sctfs button"), function (b) { b.addEventListener("click", function () { var k = b.dataset.tf; if (SC.run) { toast("Đang quét, chờ quét xong rồi đổi khung"); return; } SC.tfOpen = false; if (k !== S.tf) { S.tf = k; markTf(); saveState(); load(); SC.tf = ""; sigLoad(); } renderSig(); }); });
@@ -8466,6 +8600,7 @@ var FP = (function () {
     renderSigHead();
     var el = $("sigl"); if (!el) return;
     if (SCM === "flow") { renderFlowList(el); return; }
+    if (SCM === "div") { renderDivList(el); return; }
     var h = "", fr = scF(SC.fresh), rc = scF(SC.recent);
     if (SC.when || SC.run) {
       h += "<div class=\"sect\"><b>Kèo mới</b><span>nến vừa đóng, giá chưa chạy xa</span></div>";
