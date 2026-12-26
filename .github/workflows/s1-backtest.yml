@@ -1,0 +1,30 @@
+name: S1-S2-backtest (chạy tay, một lần)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/s1_backtest.js --selftest
+      - name: Backtest S1/S2 (PREREG-11)
+        run: node tools/s1_backtest.js --out s1_result.json 2>&1 | tee s1_log.txt
+      - name: Tạo báo cáo biểu đồ
+        if: always()
+        run: node tools/e_report.js s1_result.json s1_report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s1_result
+          path: |
+            s1_result.json
+            s1_log.txt
+            s1_report.html
+            s1_result_trades.json
