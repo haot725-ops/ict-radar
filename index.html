@@ -4871,7 +4871,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.155";
+  var VER = "2026-12-18.156";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -7972,8 +7972,11 @@ var FP = (function () {
   /* DV-END */
   var DV = { run: false, pct: 0, when: 0, rows: [], none: 0, n: 0, err: "" };
   (function () { var d = lsGet("ictDiv", null); if (d && Array.isArray(d.rows)) { DV.rows = d.rows; DV.when = d.when || 0; DV.n = d.n || 0; DV.none = d.none || 0; } })();
+  async function bnGet(path) {   /* luôn lấy từ Binance: nguồn Bitget không có cột taker-buy nên không dựng được CVD */
+    var last, i; for (i = 0; i < BASES.length; i++) { try { var r = await fetch(BASES[i] + path); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); } catch (e) { last = e; } } throw last;
+  }
   async function dvOne(sym) {
-    var a15 = mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=15m&limit=500")), a1 = mapK(await bget("/api/v3/klines?symbol=" + sym + "&interval=1h&limit=400"));
+    var a15 = mapK(await bnGet("/api/v3/klines?symbol=" + sym + "&interval=15m&limit=500")), a1 = mapK(await bnGet("/api/v3/klines?symbol=" + sym + "&interval=1h&limit=400"));
     if (a15.length && a15[a15.length - 1].t + 9e5 > Date.now()) a15.pop(); if (a1.length && a1[a1.length - 1].t + 36e5 > Date.now()) a1.pop();
     var n = a15.length; if (n < 300 || a1.length < 80 || a15[0].tb === undefined || Date.now() - (a15[n - 1].t + 9e5) > 27e5) return { skip: 1 };
     var atr = atrArr(a15, 14), I = dvInd(a15, a1, atr), G = dvGen(a15, I), px = a15[n - 1].c, best = null;
@@ -8004,7 +8007,7 @@ var FP = (function () {
     await Promise.all([worker(), worker(), worker(), worker()]);
     rows.sort(function (a, b) { return b.w - a.w || b.score - a.score || a.age - b.age; });
     DV.rows = rows; DV.none = none; DV.n = syms.length - fail; DV.when = Date.now(); DV.run = false;
-    if (fail > syms.length * 0.6) DV.err = "Không tải được dữ liệu của " + fail + "/" + syms.length + " mã. Kiểm tra kết nối rồi quét lại.";
+    if (fail > syms.length * 0.6) DV.err = "Không tải được dữ liệu Binance của " + fail + "/" + syms.length + " mã (chế độ Phân kỳ cần Binance để tính CVD). Kiểm tra kết nối rồi quét lại.";
     lsSet("ictDiv", { when: DV.when, n: DV.n, none: none, rows: rows.slice(0, 80) });
     renderSig();
   }
@@ -8026,7 +8029,7 @@ var FP = (function () {
       if (DV.err) h += "<div class=\"sc\">" + DV.err + "</div>";
       if (!DV.rows.length) h += "<div class=\"empty2\">" + (DV.run ? "Đang quét…" : "Không mã nào đang có phân kỳ phù hợp ở nến 15m vừa đóng.") + "</div>";
       else h += DV.rows.map(dvRow).join("");
-      if (!DV.run) h += "<div class=\"note\">" + DV.n + " mã đã quét · " + DV.none + " mã không có phân kỳ. CVD tính từ khối lượng taker-buy của sàn spot nên có thể lệch nhẹ so với backtest (futures).</div>";
+      if (!DV.run) h += "<div class=\"note\">" + DV.n + " mã đã quét · " + DV.none + " mã không có phân kỳ. Chế độ này luôn lấy nến từ Binance (Bitget không có dữ liệu taker-buy để tính CVD), nên mã chỉ có trên Bitget sẽ bị bỏ qua và CVD có thể lệch nhẹ so với backtest (futures).</div>";
     } else h += "<div class=\"empty2\">Bấm QUÉT để tìm mã có phân kỳ RSI rồi CVD xác nhận, kèm key level swing H1 và ADX H1.</div>";
     el.innerHTML = h; el.style.opacity = DV.run && DV.rows.length ? ".55" : "1"; bindOpen(el);
   }
