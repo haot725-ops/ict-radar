@@ -2627,7 +2627,43 @@ html[data-theme] .flr.opn .dvx { color: var(--dim); }
 .indk { right: 148px; }
 #v-chart .cwrap .fab, #v-chart .cwrap > .lqk, .cwrap .dwtb { bottom: calc(16px + var(--indh, 0px)); }
 .cwrap .dwtb { bottom: calc(8px + var(--indh, 0px)); } .cwrap .dwab { bottom: calc(62px + var(--indh, 0px)); }
-@media (min-width: 1000px) { .dock .dpen.dwal { bottom: calc(28px + var(--indh, 0px)); } }
+@media (min-width: 1000px) { .dock .dpen.dwal { right: 196px; width: 40px; height: 40px; bottom: calc(16px + var(--indh, 0px)); } }
+.dock .dtools { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; padding: 0 2px; }
+.dock .dtools::-webkit-scrollbar { display: none; }
+.dock .dtools > * { flex: none; } .dock .dtools > :first-child { margin-left: auto; }
+.dock .dtools > .lqk { position: static; align-self: center; margin-right: 2px; }
+.dock .dtools .lqk .lqp { position: fixed; left: auto; right: 8px; bottom: var(--lqpb, 130px); }
+@media (min-width: 1000px) and (any-pointer: fine) { .dock > .dtools { display: contents !important; } }
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  .cwrap .dwtb { left: 8px; right: auto; top: 100px; bottom: auto; width: 46px; height: auto; max-height: calc(100% - 112px - var(--indh, 0px)); flex-direction: column; align-items: center; gap: 4px; padding: 8px 5px; overflow-x: hidden; overflow-y: auto; border-radius: 18px; transform-origin: 0 0; touch-action: pan-y; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .cwrap .dwtb .dws { width: 24px; height: 1px; margin: 3px 0; flex: none; }
+  .cwrap .dwab { bottom: calc(12px + var(--indh, 0px)); }
+  .dwtb.in { animation: dwTbV .42s cubic-bezier(.2,.9,.3,1.2) both; }
+  .dwtb.out { animation: dwOutV .18s ease-in both; pointer-events: none; }
+  .dwtb.in button { animation: dwBtV .62s cubic-bezier(.25,.8,.35,1) both; }
+  .dwtb.in button:nth-child(1) { animation-delay: 0.050s }
+  .dwtb.in button:nth-child(2) { animation-delay: 0.090s }
+  .dwtb.in button:nth-child(3) { animation-delay: 0.130s }
+  .dwtb.in button:nth-child(4) { animation-delay: 0.170s }
+  .dwtb.in button:nth-child(5) { animation-delay: 0.210s }
+  .dwtb.in button:nth-child(6) { animation-delay: 0.250s }
+  .dwtb.in button:nth-child(7) { animation-delay: 0.290s }
+  .dwtb.in button:nth-child(8) { animation-delay: 0.330s }
+  .dwtb.in button:nth-child(9) { animation-delay: 0.370s }
+  .dwtb.in button:nth-child(10) { animation-delay: 0.410s }
+  .dwtb.in button:nth-child(11) { animation-delay: 0.450s }
+  .dwtb.in button:nth-child(12) { animation-delay: 0.490s }
+  .dwtb.in button:nth-child(13) { animation-delay: 0.530s }
+  .dwtb.in button:nth-child(14) { animation-delay: 0.570s }
+  .dwtb.in button:nth-child(15) { animation-delay: 0.610s }
+  .dwtb.in button:nth-child(16) { animation-delay: 0.650s }
+  .dwtb.in button:nth-child(17) { animation-delay: 0.690s }
+  .dwtb.in button:nth-child(18) { animation-delay: 0.730s }
+}
+@keyframes dwTbV { from { opacity: 0; transform: translateX(-14px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes dwOutV { to { opacity: 0; transform: translateX(-12px) scale(.9); } }
+@keyframes dwBtV { 0% { opacity: 0; transform: translateY(-16px) scale(.35); } 45% { opacity: 1; transform: translateY(6px) scale(1.2); } 68% { transform: translateY(-3px) scale(.92); } 84% { transform: translateY(1px) scale(1.05); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dwtb.in, .dwtb.in button { animation: none !important; } }
 </style>
 </head>
 <body data-tab="mkt">
@@ -2691,11 +2727,12 @@ html[data-theme] .flr.opn .dvx { color: var(--dim); }
         <div class="dhint u">▲</div><div class="dhint d">▼</div><div class="dockhl"></div>
         <div class="drum dsym" id="dsym" aria-label="Chọn mã"></div>
         <div class="drum dtf" id="dtf" aria-label="Chọn khung giờ"></div>
+        <div class="dtools" id="dtools">
         <div id="lqk" class="lqk" hidden></div>
         <div id="indk" class="lqk indk" hidden></div>
-        <div class="dsp"></div>
         <button class="dpen" id="dpen" aria-label="Công cụ vẽ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg><i></i></button>
         <button class="dpen dwal" id="dwal" aria-label="Ví mô phỏng: vị thế và lệnh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><i></i></button>
+        </div>
         <div class="dpop" id="dpop" hidden></div>
       </div>
       <div class="sigbar" id="sigbar" hidden><div class="sigrow"><button class="sigchip" id="sigchip" hidden></button><button class="sigtg" id="sigtg" aria-label="Xem chi tiết kèo">▴</button></div><div class="sigev" id="sigev"></div></div>
@@ -4876,7 +4913,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.157";
+  var VER = "2026-12-18.158";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5102,7 +5139,7 @@ var FP = (function () {
       var c = e.target.closest && e.target.closest(".lqc"), ac = e.target.closest && e.target.closest("[data-a]");
       if (ac) { lqkPreset(ac.dataset.a); return; }
       if (c) { layToggle(c.dataset.k); return; }
-      if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } lqkRender(); }
+      if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); dkLqpPos(bar); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } lqkRender(); }
     });
     document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); lqkRender(); } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); lqkRender(); } });
@@ -5736,6 +5773,7 @@ var FP = (function () {
   var INDS = [{ k: "rsi", g: "Động lượng", n: "RSI 14" }, { k: "cvd", g: "Dòng tiền", n: "CVD" }];
   var IND = (function () { var d = lsGet("ictInd", {}), o = {}; INDS.forEach(function (q) { o[q.k] = d && d[q.k] ? 1 : 0; }); return o; })();
   var INDH = 0, INDLAST = -1, INDC = { rk: "", rsi: null, ck: "", cvd: null }, INDA = { key: "", map: null, t: 0, busy: false, err: "", errKey: "" };
+  function dkLqpPos(bar) { try { var dk = bar.closest(".dtools") && document.getElementById("dock"); if (dk) bar.style.setProperty("--lqpb", Math.round(window.innerHeight - dk.getBoundingClientRect().top + 8) + "px"); } catch (e) {} }
   function indOn() { return INDS.filter(function (q) { return IND[q.k]; }); }
   function indH(Hc) {
     var on = indOn().length; if (!on || CELLMODE || BSNM || DCV) return 0;
@@ -5803,7 +5841,7 @@ var FP = (function () {
       var c = e.target.closest && e.target.closest(".lqc"), ac = e.target.closest && e.target.closest("[data-a]");
       if (ac) { INDS.forEach(function (q) { IND[q.k] = 0; }); lsSet("ictInd", IND); render(); draw(); return; }
       if (c) { IND[c.dataset.k] = IND[c.dataset.k] ? 0 : 1; lsSet("ictInd", IND); render(); draw(); return; }
-      if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } render(); }
+      if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); dkLqpPos(bar); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } render(); }
     });
     document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); render(); } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); render(); } });
