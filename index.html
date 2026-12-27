@@ -2624,6 +2624,10 @@ html[data-theme] .flr.opn, html[data-theme] .flr.opn b { color: var(--fg); }
 html[data-theme] .flr.opn small { color: var(--dim); }
 .flr .dvx { font-size: 11.5px; line-height: 1.4; color: var(--dim); }
 html[data-theme] .flr.opn .dvx { color: var(--dim); }
+.indk { right: 148px; }
+#v-chart .cwrap .fab, #v-chart .cwrap > .lqk, .cwrap .dwtb { bottom: calc(16px + var(--indh, 0px)); }
+.cwrap .dwtb { bottom: calc(8px + var(--indh, 0px)); } .cwrap .dwab { bottom: calc(62px + var(--indh, 0px)); }
+@media (min-width: 1000px) { .dock .dpen.dwal { bottom: calc(28px + var(--indh, 0px)); } }
 </style>
 </head>
 <body data-tab="mkt">
@@ -2688,6 +2692,7 @@ html[data-theme] .flr.opn .dvx { color: var(--dim); }
         <div class="drum dsym" id="dsym" aria-label="Chọn mã"></div>
         <div class="drum dtf" id="dtf" aria-label="Chọn khung giờ"></div>
         <div id="lqk" class="lqk" hidden></div>
+        <div id="indk" class="lqk indk" hidden></div>
         <div class="dsp"></div>
         <button class="dpen" id="dpen" aria-label="Công cụ vẽ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg><i></i></button>
         <button class="dpen dwal" id="dwal" aria-label="Ví mô phỏng: vị thế và lệnh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><i></i></button>
@@ -4871,7 +4876,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.156";
+  var VER = "2026-12-18.157";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5727,6 +5732,84 @@ var FP = (function () {
     try { new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
     setTimeout(place, 600);
   })();
+  /* ===== Chỉ báo kỹ thuật (v.157): ngăn riêng nằm dưới biểu đồ giá, tách khỏi "Lớp biểu đồ". Thêm chỉ báo mới = thêm 1 dòng vào INDS + 1 hàm tính/vẽ. ===== */
+  var INDS = [{ k: "rsi", g: "Động lượng", n: "RSI 14" }, { k: "cvd", g: "Dòng tiền", n: "CVD" }];
+  var IND = (function () { var d = lsGet("ictInd", {}), o = {}; INDS.forEach(function (q) { o[q.k] = d && d[q.k] ? 1 : 0; }); return o; })();
+  var INDH = 0, INDLAST = -1, INDC = { rk: "", rsi: null, ck: "", cvd: null }, INDA = { key: "", map: null, t: 0, busy: false, err: "", errKey: "" };
+  function indOn() { return INDS.filter(function (q) { return IND[q.k]; }); }
+  function indH(Hc) {
+    var on = indOn().length; if (!on || CELLMODE || BSNM || DCV) return 0;
+    var base = window.innerWidth < 640 ? 74 : 92, mx = Math.floor((Hc - 20) * 0.46 / on); return on * Math.max(44, Math.min(base, mx));
+  }
+  function indApply() {
+    if (INDH === INDLAST) return; INDLAST = INDH; var cw = document.getElementById("v-chart"); if (cw) cw.style.setProperty("--indh", INDH + "px");
+  }
+  function indRsiGet() { var n = C.length, k = S.sym + "|" + tfms + "|" + n + "|" + C[n - 1].t + "|" + C[n - 1].c; if (INDC.rk !== k) { INDC.rk = k; INDC.rsi = dvRsi(C, 14); } return INDC.rsi; }
+  function indLoadCvd() {
+    var key = S.sym + "|" + S.tf, now = Date.now(); if (INDA.busy) return;
+    if (INDA.key === key && now - INDA.t < 30000) return; if (INDA.errKey === key && now - INDA.t < 60000) return;
+    INDA.busy = true;
+    bnGet("/api/v3/klines?symbol=" + S.sym + "&interval=" + S.tf + "&limit=1000").then(function (a) {
+      var m = {}; mapK(a).forEach(function (q) { if (q.tb !== undefined) m[q.t] = 2 * q.tb - q.v; });
+      INDA = { key: key, map: m, t: Date.now(), busy: false, err: "", errKey: "" }; draw();
+    }).catch(function () { INDA = { key: INDA.key === key ? key : "", map: INDA.key === key ? INDA.map : null, t: Date.now(), busy: false, err: "Không tải được dữ liệu CVD từ Binance", errKey: key }; draw(); });
+  }
+  function indCvdGet() {   /* CVD cộng dồn; nguồn Bitget không có taker-buy nên lấy nến Binance cùng mã/khung để dựng */
+    var n = C.length, own = C[n - 1].tb !== undefined, key = S.sym + "|" + S.tf, k = key + "|" + n + "|" + C[n - 1].t + "|" + (own ? C[n - 1].tb : INDA.t) + "|" + C[0].t;
+    if (!own) { if (INDA.key !== key) { indLoadCvd(); return null; } else if (Date.now() - INDA.t > 30000) indLoadCvd(); }
+    if (INDC.ck === k) return INDC.cvd;
+    var out = [], s = 0, i, d, started = false;
+    for (i = 0; i < n; i++) { d = own ? 2 * C[i].tb - C[i].v : INDA.map[C[i].t]; if (d === undefined || isNaN(d)) { out.push(started ? s : NaN); continue; } started = true; s += d; out.push(s); }
+    INDC.ck = k; INDC.cvd = out; return out;
+  }
+  function indFmt(v) { var a = Math.abs(v); return (v < 0 ? "−" : "") + (a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(a < 10 ? 2 : 0)); }
+  function indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hv) {
+    var on = indOn(), cnt = on.length, h = INDH / cnt, n = C.length, k, i;
+    for (k = 0; k < cnt; k++) {
+      var q = on[k], y0 = ph + k * h, arr = q.k === "rsi" ? indRsiGet() : indCvdGet(), lc = q.k === "rsi" ? (LB ? "#5b4bc4" : "#a99bff") : (LB ? "#9a6a12" : "#f0c868");
+      x.save(); x.strokeStyle = LB ? "#000" : "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.moveTo(AXL ? -AX : 0, Math.round(y0) + .5); x.lineTo(AXL ? pw : W, Math.round(y0) + .5); x.moveTo(Math.round(AXL ? 0 : pw) + .5, y0); x.lineTo(Math.round(AXL ? 0 : pw) + .5, y0 + h); x.stroke(); x.restore();
+      x.font = "700 10px Inter, sans-serif"; x.textAlign = "left";
+      if (!arr) { x.fillStyle = COL.dim; x.fillText(q.n + " · " + (INDA.err || "đang tải dữ liệu từ Binance…"), 8, y0 + 14); continue; }
+      var lo = Infinity, hi = -Infinity, v;
+      if (q.k === "rsi") { lo = 0; hi = 100; } else { for (i = Math.max(0, i0 - 1); i <= Math.min(n - 1, i1 + 1); i++) { v = arr[i]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } } if (!(hi > lo)) { lo = (lo === Infinity ? 0 : lo) - 1; hi = lo + 2; } var pd = (hi - lo) * 0.1; lo -= pd; hi += pd; }
+      var Yv = function (z) { return y0 + 5 + (hi - z) / (hi - lo) * (h - 10); };
+      x.save(); x.beginPath(); x.rect(0, y0 + 1, pw, h - 1); x.clip();
+      if (q.k === "rsi") {
+        x.strokeStyle = LB ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.2)"; x.lineWidth = 1; x.setLineDash([3, 4]); [30, 70].forEach(function (lv) { var yy = Math.round(Yv(lv)) + .5; x.beginPath(); x.moveTo(0, yy); x.lineTo(pw, yy); x.stroke(); }); x.setLineDash([]);
+      }
+      x.strokeStyle = lc; x.lineWidth = 1.4; x.lineJoin = "round"; x.beginPath(); var pen = false;
+      for (i = Math.max(0, i0 - 1); i <= Math.min(n - 1, i1 + 1); i++) { v = arr[i]; if (!(v === v)) { pen = false; continue; } if (!pen) { x.moveTo(X(i), Yv(v)); pen = true; } else x.lineTo(X(i), Yv(v)); }
+      x.stroke(); x.lineWidth = 1;
+      if (hv >= 0 && hv < n) { x.strokeStyle = LB ? "rgba(0,0,0,.7)" : "rgba(214,228,237,.4)"; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(Math.round(X(hv)) + .5, y0); x.lineTo(Math.round(X(hv)) + .5, y0 + h); x.stroke(); x.setLineDash([]); }
+      x.restore();
+      var cur = hv >= 0 && hv < n ? arr[hv] : arr[n - 1]; x.fillStyle = lc; x.fillText(q.n + (cur === cur ? "  " + (q.k === "rsi" ? cur.toFixed(1) : indFmt(cur)) : ""), 8, y0 + 14);
+      x.fillStyle = COL.dim; x.font = "9.5px Inter, sans-serif";
+      if (q.k === "rsi") { x.fillText("70", apw + 3, Yv(70) + 3); x.fillText("30", apw + 3, Yv(30) + 3); } else { x.fillText(indFmt(hi), apw + 3, y0 + 14); x.fillText(indFmt(lo), apw + 3, y0 + h - 5); }
+    }
+    x.font = "10px Inter, sans-serif";
+  }
+  (function () {
+    var bar = $("indk"); if (!bar) return;
+    function render() {
+      var open = bar.classList.contains("open"), cnt = indOn().length, groups = [], body = "", n = 0;
+      INDS.forEach(function (q) { var g = groups.filter(function (z) { return z.n === q.g; })[0]; if (!g) groups.push(g = { n: q.g, l: [] }); g.l.push(q); });
+      groups.forEach(function (g) { var row = ""; g.l.forEach(function (q) { n++; row += "<button class=\"lqc" + (IND[q.k] ? " on" : "") + "\" data-k=\"" + q.k + "\" style=\"--d:" + (n * 22) + "ms\" aria-pressed=\"" + (IND[q.k] ? "true" : "false") + "\">" + q.n + "</button>"; }); body += "<div class=\"lqg\"><em>" + g.n + "</em><div class=\"lqr\">" + row + "</div></div>"; });
+      bar.innerHTML = "<button class=\"lqb" + (cnt ? " act" : "") + "\" aria-label=\"Chỉ báo kỹ thuật\" aria-expanded=\"" + open + "\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 15l4-6 4 8 4-11 3 6h3\"/></svg><b>" + cnt + "</b></button>" +
+        "<div class=\"lqp\" role=\"menu\"><div class=\"lqh\">Chỉ báo kỹ thuật<span>" + cnt + " đang bật</span></div>" + body + "<div class=\"lqa\"><button type=\"button\" data-a=\"off\">Tắt hết</button></div></div>";
+      bar.hidden = false;
+    }
+    bar.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var c = e.target.closest && e.target.closest(".lqc"), ac = e.target.closest && e.target.closest("[data-a]");
+      if (ac) { INDS.forEach(function (q) { IND[q.k] = 0; }); lsSet("ictInd", IND); render(); draw(); return; }
+      if (c) { IND[c.dataset.k] = IND[c.dataset.k] ? 0 : 1; lsSet("ictInd", IND); render(); draw(); return; }
+      if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } render(); }
+    });
+    document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); render(); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); render(); } });
+    if (window.matchMedia && window.matchMedia("(min-width:1000px) and (any-pointer:fine)").matches) { var cw0 = document.querySelector("#v-chart .cwrap"); if (cw0) cw0.appendChild(bar); }
+    render();
+  })();
   function draw() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(ts) {
     raf = 0;
@@ -5754,7 +5837,7 @@ var FP = (function () {
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     var x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
     if (!C.length || !A) return;
-    var AX = 50, AY = 20, pw = W - AX, ph = H - AY, bw = pw / V.bars, n = C.length, AXL = AXPOS === "l" && !CELLMODE, apw = AXL ? -AX : pw;
+    var AX = 50, AY = 20, pw = W - AX, ph = H - AY - (INDH = indH(H)), bw = pw / V.bars, n = C.length, AXL = AXPOS === "l" && !CELLMODE, apw = AXL ? -AX : pw;
     if (AXL) x.translate(AX, 0);
     var i0 = Math.max(0, Math.floor(V.start)), i1 = Math.min(n - 1, Math.ceil(V.start + V.bars)), i, mn = 1e18, mx = -1e18;
     var ek = snap || REDUCED ? 1 : 1 - Math.exp(-(dt || 16) / 170), ekS = snap || REDUCED ? 1 : 1 - Math.exp(-(dt || 16) / 360), lk = C[n - 1], tol = Math.abs(lk.c) * 2e-6 + 1e-12;
@@ -6085,6 +6168,7 @@ var FP = (function () {
       rr(x, apw + 1, hy - 9, AX - 3, 18, 6); x.fillStyle = LB ? "#131722" : (STY.cg ? "#363a45" : "#2a2f3a"); x.fill(); x.strokeStyle = LB ? "#131722" : (STY.cg ? "#4c525e" : COL.cyan); x.lineWidth = 1; x.stroke();
       x.fillStyle = "#f2f4f8"; x.fillText(fmtD(hp), apw + 5, hy + 3.5);
     }
+    indApply(); if (INDH > 0) indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hover);
     x.fillStyle = COL.dim; x.textAlign = "center";
     var every = Math.max(1, Math.round(80 / bw));
     for (i = Math.ceil(V.start); i <= V.start + V.bars; i += every) {
