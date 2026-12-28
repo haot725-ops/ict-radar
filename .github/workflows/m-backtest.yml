@@ -1,0 +1,25 @@
+name: M-backtest họ MA 15m (chạy tay, một lần)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/m_backtest.js --selftest
+      - name: Backtest M (PREREG-13)
+        run: node tools/m_backtest.js --out m_result.json 2>&1 | tee m_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m_result
+          path: |
+            m_result.json
+            m_log.txt

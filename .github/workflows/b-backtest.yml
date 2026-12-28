@@ -1,0 +1,25 @@
+name: B-backtest Donchian breakout 15m (chạy tay, một lần)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/b_backtest.js --selftest
+      - name: Backtest B (PREREG-14)
+        run: node tools/b_backtest.js --out b_result.json 2>&1 | tee b_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b_result
+          path: |
+            b_result.json
+            b_log.txt
