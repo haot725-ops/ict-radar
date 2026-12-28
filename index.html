@@ -2671,6 +2671,14 @@ body.multi #gear, body.multi #wlstar { display: none !important; }
 .mcs .av { width: 22px; height: 22px; font-size: 7px; box-shadow: none; }
 .mcs span:not(.av) { color: var(--fg); letter-spacing: -.01em; } .mcs i { font-style: normal; opacity: .55; font-weight: 600; font-size: 11px; }
 html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.lightbg .mct button { color: #4b5160; } html.lightbg .mct button.on { background: rgba(0,0,0,.12); color: #131722; } html.lightbg .mcp { color: #131722; }
+.emr { display: flex; gap: 6px; align-items: center; margin: 7px 0; }
+.emr input.emn { width: 64px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--fg); font: 700 13px Inter, sans-serif; }
+.emr input.emc { width: 36px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: none; }
+.emr select.emw { padding: 6px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--fg); font: 600 12px Inter, sans-serif; }
+.emr .emo { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); background: none; padding: 0; flex: none; }
+.emr .emo.on { background: var(--acc, #d9a07a); border-color: var(--acc, #d9a07a); }
+.emr .emx { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--fg); font-size: 16px; }
+.lqg .ema { margin-top: 4px; padding: 8px 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.3); background: none; color: var(--fg); font: 700 12px Inter, sans-serif; }
 </style>
 </head>
 <body data-tab="mkt">
@@ -4923,7 +4931,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.162";
+  var VER = "2026-12-18.163";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5781,11 +5789,31 @@ var FP = (function () {
     setTimeout(place, 600);
   })();
   /* ===== Chỉ báo kỹ thuật (v.157): ngăn riêng nằm dưới biểu đồ giá, tách khỏi "Lớp biểu đồ". Thêm chỉ báo mới = thêm 1 dòng vào INDS + 1 hàm tính/vẽ. ===== */
-  var INDS = [{ k: "rsi", g: "Động lượng", n: "RSI 14" }, { k: "cvd", g: "Dòng tiền", n: "CVD" }];
+  var INDS = [{ k: "rsi", g: "Động lượng", n: "RSI 14" }, { k: "cvd", g: "Dòng tiền", n: "CVD" }, { k: "ema", g: "Xu hướng", n: "EMA", ov: 1 }];
   var IND = (function () { var d = lsGet("ictInd", {}), o = {}; INDS.forEach(function (q) { o[q.k] = d && d[q.k] ? 1 : 0; }); return o; })();
   var INDH = 0, INDLAST = -1, INDC = { rk: "", rsi: null, ck: "", cvd: null }, INDA = { key: "", map: null, t: 0, busy: false, err: "", errKey: "" };
   function dkLqpPos(bar) { try { var dk = bar.closest(".dtools") && document.getElementById("dock"); if (dk) bar.style.setProperty("--lqpb", Math.round(window.innerHeight - dk.getBoundingClientRect().top + 8) + "px"); } catch (e) {} }
-  function indOn() { return INDS.filter(function (q) { return IND[q.k]; }); }
+  function indOn() { return INDS.filter(function (q) { return IND[q.k] && !q.ov; }); }
+  var INDZ = { rsi: { r: 1, c: 0 }, cvd: { r: 1, c: 0 } }, INDR = [];
+  function indHit(p) { for (var i = 0; i < INDR.length; i++) if (p.y >= INDR[i].y0 && p.y < INDR[i].y0 + INDR[i].h) return INDR[i]; return null; }
+  /* EMA (v.163): đường chồng trên biểu đồ giá, chỉnh chu kỳ / màu / độ dày / thêm bớt đường */
+  var EMAS = (function () { var d = lsGet("ictEma", null); if (!Array.isArray(d) || !d.length) d = [{ n: 20, c: "#FF9800", w: 1.5, on: 1 }, { n: 50, c: "#2962FF", w: 1.5, on: 1 }, { n: 200, c: "#9C27B0", w: 1.5, on: 0 }]; return d.slice(0, 8).map(function (q) { return { n: Math.max(1, Math.min(999, Math.round(+q.n) || 20)), c: /^#[0-9a-f]{6}$/i.test(q.c) ? q.c : "#FF9800", w: [1, 1.5, 2, 3].indexOf(+q.w) >= 0 ? +q.w : 1.5, on: q.on ? 1 : 0 }; }); })();
+  var EMC = {};
+  function emaGet(per) {
+    var n = C.length, k = S.sym + "|" + tfms + "|" + n + "|" + C[n - 1].t + "|" + C[n - 1].c, o = EMC[per]; if (o && o.k === k) return o.a;
+    var a = [], i, sm = 0, e = 0, al = 2 / (per + 1); for (i = 0; i < n; i++) a.push(NaN);
+    if (n >= per) { for (i = 0; i < per; i++) sm += C[i].c; e = sm / per; a[per - 1] = e; for (i = per; i < n; i++) { e = C[i].c * al + e * (1 - al); a[i] = e; } }
+    EMC[per] = { k: k, a: a }; return a;
+  }
+  function emaDraw(x, X, Y, i0, i1, pw, ph) {
+    if (!IND.ema || CELLMODE || BSNM || DCV || !C.length) return; x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip(); x.lineJoin = "round"; x.font = "700 9.5px Inter, sans-serif"; x.textAlign = "right";
+    EMAS.forEach(function (q) {
+      if (!q.on) return; var a = emaGet(q.n), pen = false, i, lastY = null; x.strokeStyle = q.c; x.lineWidth = q.w; x.beginPath();
+      for (i = Math.max(0, i0 - 1); i <= Math.min(C.length - 1, i1 + 1); i++) { var v = a[i]; if (!(v === v)) { pen = false; continue; } if (!pen) { x.moveTo(X(i), Y(v)); pen = true; } else x.lineTo(X(i), Y(v)); lastY = Y(v); }
+      x.stroke(); if (lastY !== null) { x.fillStyle = q.c; x.fillText("EMA " + q.n, pw - 4, Math.max(10, Math.min(ph - 4, lastY - 5))); }
+    });
+    x.restore(); x.lineWidth = 1; x.textAlign = "left";
+  }
   function indH(Hc) {
     var on = indOn().length; if (!on || CELLMODE || BSNM || DCV) return 0;
     var base = window.innerWidth < 640 ? 74 : 92, mx = Math.floor((Hc - 20) * 0.46 / on); return on * Math.max(44, Math.min(base, mx));
@@ -5840,14 +5868,16 @@ var FP = (function () {
     x.restore();
   }
   function indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hv) {
-    var on = indOn(), cnt = on.length, h = INDH / cnt, n = C.length, k, i;
+    var on = indOn(), cnt = on.length, h = INDH / cnt, n = C.length, k, i; INDR = [];
     for (k = 0; k < cnt; k++) {
-      var q = on[k], y0 = ph + k * h, arr = q.k === "rsi" ? indRsiGet() : indCvdGet(), lc = q.k === "rsi" ? (LB ? "#5b4bc4" : "#a99bff") : (LB ? "#9a6a12" : "#f0c868");
+      var q = on[k], y0 = ph + k * h, ir = { k: q.k, y0: y0, h: h, rg: 100 }, arr = q.k === "rsi" ? indRsiGet() : indCvdGet(), lc = q.k === "rsi" ? (LB ? "#5b4bc4" : "#a99bff") : (LB ? "#9a6a12" : "#f0c868");
       x.save(); x.strokeStyle = LB ? "#000" : "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.moveTo(AXL ? -AX : 0, Math.round(y0) + .5); x.lineTo(AXL ? pw : W, Math.round(y0) + .5); x.moveTo(Math.round(AXL ? 0 : pw) + .5, y0); x.lineTo(Math.round(AXL ? 0 : pw) + .5, y0 + h); x.stroke(); x.restore();
       x.font = "700 10px Inter, sans-serif"; x.textAlign = "left";
+      INDR.push(ir);
       if (!arr) { x.fillStyle = COL.dim; x.fillText(q.n + " · " + (INDA.err || "đang tải dữ liệu từ Binance…"), 8, y0 + 14); continue; }
       var lo = Infinity, hi = -Infinity, v;
       if (q.k === "rsi") { lo = 0; hi = 100; } else { for (i = Math.max(0, i0 - 1); i <= Math.min(n - 1, i1 + 1); i++) { v = arr[i]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } } if (!(hi > lo)) { lo = (lo === Infinity ? 0 : lo) - 1; hi = lo + 2; } var pd = (hi - lo) * 0.1; lo -= pd; hi += pd; }
+      var zq = INDZ[q.k] || (INDZ[q.k] = { r: 1, c: 0 }), zr = (hi - lo) * zq.r, zc = (hi + lo) / 2 + zq.c; lo = zc - zr / 2; hi = zc + zr / 2; ir.rg = hi - lo;
       var Yv = function (z) { return y0 + 5 + (hi - z) / (hi - lo) * (h - 10); };
       x.save(); x.beginPath(); x.rect(0, y0 + 1, pw, h - 1); x.clip();
       if (q.k === "rsi") {
@@ -5868,20 +5898,26 @@ var FP = (function () {
   (function () {
     var bar = $("indk"); if (!bar) return;
     function render() {
-      var open = bar.classList.contains("open"), cnt = indOn().length, groups = [], body = "", n = 0;
+      var open = bar.classList.contains("open"), cnt = indOn().length + (IND.ema ? 1 : 0), groups = [], body = "", n = 0;
       INDS.forEach(function (q) { var g = groups.filter(function (z) { return z.n === q.g; })[0]; if (!g) groups.push(g = { n: q.g, l: [] }); g.l.push(q); });
       groups.forEach(function (g) { var row = ""; g.l.forEach(function (q) { n++; row += "<button class=\"lqc" + (IND[q.k] ? " on" : "") + "\" data-k=\"" + q.k + "\" style=\"--d:" + (n * 22) + "ms\" aria-pressed=\"" + (IND[q.k] ? "true" : "false") + "\">" + q.n + "</button>"; }); body += "<div class=\"lqg\"><em>" + g.n + "</em><div class=\"lqr\">" + row + "</div></div>"; });
+      if (IND.ema) { body += "<div class=\"lqg\"><em>Thông số EMA</em>"; EMAS.forEach(function (q, ix) { body += "<div class=\"emr\" data-i=\"" + ix + "\"><button type=\"button\" class=\"emo" + (q.on ? " on" : "") + "\" data-e=\"t\" aria-label=\"Bật tắt\"></button><input class=\"emn\" type=\"number\" inputmode=\"numeric\" min=\"1\" max=\"999\" value=\"" + q.n + "\" aria-label=\"Chu kỳ\"><input class=\"emc\" type=\"color\" value=\"" + q.c + "\" aria-label=\"Màu\"><select class=\"emw\" aria-label=\"Độ dày\">" + [1, 1.5, 2, 3].map(function (w) { return "<option value=\"" + w + "\"" + (w === q.w ? " selected" : "") + ">" + w + "px</option>"; }).join("") + "</select><button type=\"button\" class=\"emx\" data-e=\"x\" aria-label=\"Xóa\">×</button></div>"; }); body += (EMAS.length < 8 ? "<button type=\"button\" class=\"ema\" data-e=\"add\">+ Thêm đường EMA</button>" : "") + "</div>"; }
       bar.innerHTML = "<button class=\"lqb" + (cnt ? " act" : "") + "\" aria-label=\"Chỉ báo kỹ thuật\" aria-expanded=\"" + open + "\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 15l4-6 4 8 4-11 3 6h3\"/></svg><b>" + cnt + "</b></button>" +
         "<div class=\"lqp\" role=\"menu\"><div class=\"lqh\">Chỉ báo kỹ thuật<span>" + cnt + " đang bật</span></div>" + body + "<div class=\"lqa\"><button type=\"button\" data-a=\"off\">Tắt hết</button></div></div>";
       bar.hidden = false;
     }
     bar.addEventListener("click", function (e) {
       e.stopPropagation();
+      var ec = e.target.closest && e.target.closest("[data-e]");
+      if (ec) { var row = ec.closest(".emr"), ix = row ? +row.dataset.i : -1, ty = ec.dataset.e; if (ty === "t" && EMAS[ix]) EMAS[ix].on = EMAS[ix].on ? 0 : 1; else if (ty === "x" && EMAS.length > 1) EMAS.splice(ix, 1); else if (ty === "add" && EMAS.length < 8) { var used = EMAS.map(function (z) { return z.n; }), nn = [9, 21, 100, 55, 34, 13, 89, 144].filter(function (z) { return used.indexOf(z) < 0; })[0] || 10, pal = ["#00BCD4", "#E91E63", "#8BC34A", "#FFC107", "#795548", "#607D8B"]; EMAS.push({ n: nn, c: pal[EMAS.length % pal.length], w: 1.5, on: 1 }); } lsSet("ictEma", EMAS); render(); draw(); return; }
+      if (e.target.closest && e.target.closest(".emr")) return;
       var c = e.target.closest && e.target.closest(".lqc"), ac = e.target.closest && e.target.closest("[data-a]");
       if (ac) { INDS.forEach(function (q) { IND[q.k] = 0; }); lsSet("ictInd", IND); render(); draw(); return; }
       if (c) { IND[c.dataset.k] = IND[c.dataset.k] ? 0 : 1; lsSet("ictInd", IND); render(); draw(); return; }
       if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); dkLqpPos(bar); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } render(); }
     });
+    function emEdit(e) { var t = e.target, row = t.closest && t.closest(".emr"); if (!row || !EMAS[+row.dataset.i]) return; var q = EMAS[+row.dataset.i]; if (t.classList.contains("emn")) { var v = Math.round(+t.value); if (v >= 1 && v <= 999) q.n = v; } else if (t.classList.contains("emc")) q.c = t.value; else if (t.classList.contains("emw")) q.w = +t.value; else return; lsSet("ictEma", EMAS); draw(); }
+    bar.addEventListener("change", emEdit); bar.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("emc")) emEdit(e); });
     document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); render(); } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); render(); } });
     if (window.matchMedia && window.matchMedia("(min-width:1000px) and (any-pointer:fine)").matches) { var cw0 = document.querySelector("#v-chart .cwrap"); if (cw0) cw0.appendChild(bar); }
@@ -6247,7 +6283,7 @@ var FP = (function () {
       rr(x, apw + 1, hy - 9, AX - 3, 18, 6); x.fillStyle = LB ? "#131722" : (STY.cg ? "#363a45" : "#2a2f3a"); x.fill(); x.strokeStyle = LB ? "#131722" : (STY.cg ? "#4c525e" : COL.cyan); x.lineWidth = 1; x.stroke();
       x.fillStyle = "#f2f4f8"; fitPx(x, fmtD(hp), AX - 9, 10, "600"); x.fillText(fmtD(hp), apw + 5, hy + 3.5); x.font = "10px Inter, sans-serif";
     }
-    indApply(); if (INDH > 0) { try { dvMark(x, X, Y, i0, i1, pw, ph); } catch (e) {} } if (INDH > 0) indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hover);
+    try { emaDraw(x, X, Y, i0, i1, pw, ph); } catch (e) {} indApply(); if (INDH <= 0) INDR = []; if (INDH > 0) { try { dvMark(x, X, Y, i0, i1, pw, ph); } catch (e) {} } if (INDH > 0) indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hover);
     x.fillStyle = COL.dim; x.textAlign = "center";
     var every = Math.max(1, Math.round(80 / bw));
     for (i = Math.ceil(V.start); i <= V.start + V.bars; i += every) {
@@ -6321,6 +6357,7 @@ var FP = (function () {
     if (SLH && Object.keys(ptrs).length === 1 && Math.abs(p.x - SLH.x) < 26 && Math.abs(p.y - SLH.hy) < 26) { drag = { sl: 1 }; SLD = SIGLV && SIGLV.ms > 0 ? SIGLV.ms : 0; draw(); return; }
     if (Object.keys(ptrs).length === 1) {
       drag = { axis: !!(G && (p.x > G.pw || p.x < 0)), t: performance.now(), vx: 0, moved: false, sx: e.clientX, sy: e.clientY, touch: e.pointerType !== "mouse", ch: false, tm: 0 };
+      var ih = indHit(p); if (ih) { if (drag.axis) { drag.axis = false; drag.pa = ih.k; var nw = performance.now(); if (nw - lastTap < 320) INDZ[ih.k] = { r: 1, c: 0 }; lastTap = nw; draw(); return; } drag.indK = ih; }
       if (drag.axis) { var now = performance.now(); if (now - lastTap < 320) { V.auto = true; syncAuto(); } lastTap = now; var dA = drag; dA.tm = setTimeout(function () { if (drag === dA && !dA.moved) { dA.moved = true; dA.stay = 1; try { navigator.vibrate && navigator.vibrate(14); } catch (z) {} openSty(); } }, 480); }
       else if (!drag.touch) { hover = idxAt(p.x); hy = p.y; }
       else {
@@ -6346,13 +6383,14 @@ var FP = (function () {
       if (!drag.moved && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 9) { drag.moved = true; clearTimeout(drag.tm); if (drag.touch) { hover = -1; hy = -1; } }
       if (drag.touch && !drag.moved) return;
       if (drag.stay) return;
+      if (drag.pa) { var zp = INDZ[drag.pa]; zp.r = Math.max(0.08, Math.min(8, zp.r * Math.exp(dy * 0.006))); draw(); return; }
       if (drag.axis) {
         enterManual(); V.yr = Math.max(V.yr * Math.exp(dy * 0.006), Math.abs(D.c) * 1e-5);
       } else {
         V.start -= dx / G.bw;
         var now = performance.now(), el = Math.max(1, now - drag.t); drag.t = now;
         drag.vx = 0.7 * drag.vx + 0.3 * (-dx / G.bw / el);
-        if (!V.auto) V.yc += dy / (G.ph - 30) * V.yr;
+        if (drag.indK) { var zi = INDZ[drag.indK.k]; zi.c += dy / Math.max(1, drag.indK.h - 10) * drag.indK.rg; } else if (!V.auto) V.yc += dy / (G.ph - 30) * V.yr;
         if (!drag.touch) { hover = idxAt(p.x); hy = p.y; }
       }
       clampView(); draw();
@@ -6390,6 +6428,7 @@ var FP = (function () {
   cv.addEventListener("wheel", function (e) {
     if (!G) return; e.preventDefault();
     var p = posOf(e), f = wheelFactor(e); if (Math.abs(f - 1) < 1e-4) return;
+    var ihw = indHit(p); if (ihw && (p.x > G.pw || p.x < 0)) { var zw = INDZ[ihw.k]; zw.r = Math.max(0.08, Math.min(8, zw.r * f)); draw(); return; }
     if (p.x > G.pw || p.x < 0) { enterManual(); if (!V.yrTo) V.yrTo = V.yr; V.yrTo = Math.max(Math.abs(D.c) * 1e-5, V.yrTo * f); }
     else {
       if (!V.barsTo) { V.barsTo = V.bars; V.zAnchor = p.x / G.bw + V.start; V.zPx = p.x; }
