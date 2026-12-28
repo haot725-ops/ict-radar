@@ -1,0 +1,26 @@
+name: H2-backtest quet thanh khoan cai tien (chay tay, mot lan)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/h2_backtest.js --selftest
+      - name: Backtest H2 (PREREG-17)
+        run: node tools/h2_backtest.js --out h2_result.json --viewer h2_viewer.html 2>&1 | tee h2_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h2_result
+          path: |
+            h2_result.json
+            h2_log.txt
+            h2_viewer.html
