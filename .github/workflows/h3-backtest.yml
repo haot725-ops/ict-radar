@@ -1,0 +1,26 @@
+name: H3-backtest quet thanh khoan + nen xac nhan (chay tay, mot lan)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/h3_backtest.js --selftest
+      - name: Backtest H3 (PREREG-18)
+        run: node tools/h3_backtest.js --out h3_result.json --viewer h3_viewer.html 2>&1 | tee h3_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h3_result
+          path: |
+            h3_result.json
+            h3_log.txt
+            h3_viewer.html
