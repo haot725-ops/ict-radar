@@ -1,0 +1,25 @@
+name: R-backtest xep hang dong luong theo ngay (chay tay, mot lan)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/r_backtest.js --selftest
+      - name: Backtest R (PREREG-16)
+        run: node tools/r_backtest.js --out r_result.json 2>&1 | tee r_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r_result
+          path: |
+            r_result.json
+            r_log.txt
