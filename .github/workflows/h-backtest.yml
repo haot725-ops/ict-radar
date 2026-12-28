@@ -1,0 +1,26 @@
+name: H-backtest quét thanh khoản + TP H4 (1h) (chạy tay, một lần)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/h_backtest.js --selftest
+      - name: Backtest H (PREREG-15)
+        run: node tools/h_backtest.js --out h_result.json 2>&1 | tee h_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h_result
+          path: |
+            h_result.json
+            h_log.txt
+            h_viewer.html
