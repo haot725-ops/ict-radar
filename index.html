@@ -4931,7 +4931,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.163";
+  var VER = "2026-12-18.164";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5789,7 +5789,7 @@ var FP = (function () {
     setTimeout(place, 600);
   })();
   /* ===== Chỉ báo kỹ thuật (v.157): ngăn riêng nằm dưới biểu đồ giá, tách khỏi "Lớp biểu đồ". Thêm chỉ báo mới = thêm 1 dòng vào INDS + 1 hàm tính/vẽ. ===== */
-  var INDS = [{ k: "rsi", g: "Động lượng", n: "RSI 14" }, { k: "cvd", g: "Dòng tiền", n: "CVD" }, { k: "ema", g: "Xu hướng", n: "EMA", ov: 1 }];
+  var INDS = [{ k: "rsi", g: "Động lượng", n: "RSI 14" }, { k: "cvd", g: "Dòng tiền", n: "CVD" }, { k: "ema", g: "Xu hướng", n: "EMA", ov: 1 }, { k: "emx", g: "Xu hướng", n: "Dấu cắt EMA", ov: 1 }, { k: "dvh", g: "Dòng tiền", n: "Phân kỳ ẩn", ov: 1 }];
   var IND = (function () { var d = lsGet("ictInd", {}), o = {}; INDS.forEach(function (q) { o[q.k] = d && d[q.k] ? 1 : 0; }); return o; })();
   var INDH = 0, INDLAST = -1, INDC = { rk: "", rsi: null, ck: "", cvd: null }, INDA = { key: "", map: null, t: 0, busy: false, err: "", errKey: "" };
   function dkLqpPos(bar) { try { var dk = bar.closest(".dtools") && document.getElementById("dock"); if (dk) bar.style.setProperty("--lqpb", Math.round(window.innerHeight - dk.getBoundingClientRect().top + 8) + "px"); } catch (e) {} }
@@ -5813,6 +5813,18 @@ var FP = (function () {
       x.stroke(); if (lastY !== null) { x.fillStyle = q.c; x.fillText("EMA " + q.n, pw - 4, Math.max(10, Math.min(ph - 4, lastY - 5))); }
     });
     x.restore(); x.lineWidth = 1; x.textAlign = "left";
+  }
+  function emxDraw(x, X, Y, i0, i1, pw, ph) { /* dấu giao cắt của 2 EMA đang bật có chu kỳ ngắn nhất */
+    if (!IND.emx || CELLMODE || BSNM || DCV || !C.length) return; var on = EMAS.filter(function (q) { return q.on; }).sort(function (a, b) { return a.n - b.n; }); if (on.length < 2) return;
+    var a = emaGet(on[0].n), b = emaGet(on[1].n), i, n = C.length; x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip();
+    for (i = Math.max(1, i0 - 1); i <= Math.min(n - 1, i1 + 1); i++) {
+      var a0 = a[i - 1], b0 = b[i - 1], a1 = a[i], b1 = b[i]; if (!(a0 === a0 && b0 === b0 && a1 === a1 && b1 === b1)) continue;
+      var up = a0 <= b0 && a1 > b1, dn = a0 >= b0 && a1 < b1; if (!up && !dn) continue;
+      var xx = X(i), yy = up ? Y(C[i].l) + 11 : Y(C[i].h) - 11; x.fillStyle = up ? "#089981" : "#F23645"; x.beginPath();
+      if (up) { x.moveTo(xx, yy - 5); x.lineTo(xx - 4.5, yy + 3); x.lineTo(xx + 4.5, yy + 3); } else { x.moveTo(xx, yy + 5); x.lineTo(xx - 4.5, yy - 3); x.lineTo(xx + 4.5, yy - 3); }
+      x.closePath(); x.fill();
+    }
+    x.restore();
   }
   function indH(Hc) {
     var on = indOn().length; if (!on || CELLMODE || BSNM || DCV) return 0;
@@ -5843,7 +5855,7 @@ var FP = (function () {
   /* v.162: đánh dấu các cặp đỉnh/đáy giá có RSI (hoặc CVD) phân kỳ, để tự kiểm tra bằng mắt: cùng luật với bản backtest (D1/D2) */
   var INDP = { k: "", v: [] };
   function indPairs() {
-    var n = C.length; if (n < 60) return []; var rsi = indRsiGet(), cv = IND.cvd ? indCvdGet() : null, key = INDC.rk + "|" + (cv ? cv.length : 0) + "|" + (IND.rsi ? 1 : 0) + (IND.cvd ? 1 : 0);
+    var n = C.length; if (n < 60) return []; var rsi = indRsiGet(), cv = IND.cvd ? indCvdGet() : null, key = INDC.rk + "|" + (cv ? cv.length : 0) + "|" + (IND.rsi ? 1 : 0) + (IND.cvd ? 1 : 0) + (IND.dvh ? 1 : 0);
     if (INDP.k === key) return INDP.v; var pv = dvPivots(C, DVC.k), out = [];
     [1, -1].forEach(function (sd) {
       var P = sd > 0 ? pv.H : pv.L, q; function ex(i) { return sd > 0 ? C[i].h : C[i].l; }
@@ -5852,16 +5864,22 @@ var FP = (function () {
         var rd = IND.rsi && rsi[p1] === rsi[p1] && rsi[p2] === rsi[p2] && sd * (rsi[p2] - rsi[p1]) <= -DVC.rsiDelta, cd = !!(cv && cv[p1] === cv[p1] && cv[p2] === cv[p2] && sd * (cv[p2] - cv[p1]) < 0);
         if (rd || cd) out.push({ sd: sd, p1: p1, p2: p2, rd: rd, cd: cd, e1: ex(p1), e2: ex(p2) });
       }
+      /* phân kỳ ẨN: giá đỉnh thấp hơn (đáy cao hơn) nhưng chỉ báo đỉnh cao hơn (đáy thấp hơn) — báo hiệu xu hướng cũ tiếp diễn */
+      if (IND.dvh) for (q = 1; q < P.length; q++) {
+        var h1 = P[q - 1].p, h2 = P[q].p, hg = h2 - h1; if (hg < DVC.minGap || hg > DVC.maxGap || !(sd * (ex(h2) - ex(h1)) < 0)) continue;
+        var hr = IND.rsi && rsi[h1] === rsi[h1] && rsi[h2] === rsi[h2] && sd * (rsi[h2] - rsi[h1]) >= DVC.rsiDelta, hc = !!(cv && cv[h1] === cv[h1] && cv[h2] === cv[h2] && sd * (cv[h2] - cv[h1]) > 0);
+        if (hr || hc) out.push({ sd: sd, p1: h1, p2: h2, rd: hr, cd: hc, e1: ex(h1), e2: ex(h2), hid: 1 });
+      }
     });
-    out.sort(function (a, b) { return a.p2 - b.p2; }); INDP = { k: key, v: out.slice(-10) }; return INDP.v;
+    out.sort(function (a, b) { return a.p2 - b.p2; }); INDP = { k: key, v: out.slice(IND.dvh ? -16 : -10) }; return INDP.v;
   }
   function indPairCol(q) { return q.sd < 0 ? "#089981" : "#F23645"; }
   function dvMark(x, X, Y, i0, i1, pw, ph) {
     if (!IND.rsi && !IND.cvd) return; var L = indPairs();
     x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip(); x.font = "700 9.5px Inter, sans-serif";
     L.forEach(function (q) {
-      if (q.p2 < i0 - 2 || q.p1 > i1) return; var col = indPairCol(q), xa = X(q.p1), xb = X(q.p2), ya = Y(q.e1), yb = Y(q.e2), t = (q.rd ? "RSI" : "") + (q.rd && q.cd ? "+" : "") + (q.cd ? "CVD" : "");
-      x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 1.4; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(xa, ya); x.lineTo(xb, yb); x.stroke(); x.setLineDash([]);
+      if (q.p2 < i0 - 2 || q.p1 > i1) return; var col = indPairCol(q), xa = X(q.p1), xb = X(q.p2), ya = Y(q.e1), yb = Y(q.e2), t = (q.hid ? "ẩn " : "") + (q.rd ? "RSI" : "") + (q.rd && q.cd ? "+" : "") + (q.cd ? "CVD" : "");
+      x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 1.4; x.setLineDash(q.hid ? [1.5, 3.5] : [5, 3]); x.beginPath(); x.moveTo(xa, ya); x.lineTo(xb, yb); x.stroke(); x.setLineDash([]);
       x.beginPath(); x.arc(xa, ya, 2.5, 0, 6.2832); x.fill(); x.beginPath(); x.arc(xb, yb, 2.5, 0, 6.2832); x.fill();
       x.textAlign = "center"; x.fillText(t + (q.sd < 0 ? " ▲" : " ▼"), Math.max(24, Math.min(pw - 24, xb)), q.sd < 0 ? yb + 14 : yb - 7); x.textAlign = "left";
     });
@@ -5886,7 +5904,7 @@ var FP = (function () {
       x.strokeStyle = lc; x.lineWidth = 1.4; x.lineJoin = "round"; x.beginPath(); var pen = false;
       for (i = Math.max(0, i0 - 1); i <= Math.min(n - 1, i1 + 1); i++) { v = arr[i]; if (!(v === v)) { pen = false; continue; } if (!pen) { x.moveTo(X(i), Yv(v)); pen = true; } else x.lineTo(X(i), Yv(v)); }
       x.stroke(); x.lineWidth = 1;
-      indPairs().forEach(function (pq) { if (!(q.k === "rsi" ? pq.rd : pq.cd) || pq.p2 < i0 - 2 || pq.p1 > i1) return; var c2 = indPairCol(pq); x.strokeStyle = c2; x.fillStyle = c2; x.lineWidth = 1.6; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(X(pq.p1), Yv(arr[pq.p1])); x.lineTo(X(pq.p2), Yv(arr[pq.p2])); x.stroke(); x.setLineDash([]); x.beginPath(); x.arc(X(pq.p1), Yv(arr[pq.p1]), 2.5, 0, 6.2832); x.fill(); x.beginPath(); x.arc(X(pq.p2), Yv(arr[pq.p2]), 2.5, 0, 6.2832); x.fill(); x.lineWidth = 1; });
+      indPairs().forEach(function (pq) { if (!(q.k === "rsi" ? pq.rd : pq.cd) || pq.p2 < i0 - 2 || pq.p1 > i1) return; var c2 = indPairCol(pq); x.strokeStyle = c2; x.fillStyle = c2; x.lineWidth = 1.6; x.setLineDash(pq.hid ? [1.5, 3.5] : [4, 3]); x.beginPath(); x.moveTo(X(pq.p1), Yv(arr[pq.p1])); x.lineTo(X(pq.p2), Yv(arr[pq.p2])); x.stroke(); x.setLineDash([]); x.beginPath(); x.arc(X(pq.p1), Yv(arr[pq.p1]), 2.5, 0, 6.2832); x.fill(); x.beginPath(); x.arc(X(pq.p2), Yv(arr[pq.p2]), 2.5, 0, 6.2832); x.fill(); x.lineWidth = 1; });
       if (hv >= 0 && hv < n) { x.strokeStyle = LB ? "rgba(0,0,0,.7)" : "rgba(214,228,237,.4)"; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(Math.round(X(hv)) + .5, y0); x.lineTo(Math.round(X(hv)) + .5, y0 + h); x.stroke(); x.setLineDash([]); }
       x.restore();
       var cur = hv >= 0 && hv < n ? arr[hv] : arr[n - 1]; x.fillStyle = lc; x.fillText(q.n + (cur === cur ? "  " + (q.k === "rsi" ? cur.toFixed(1) : indFmt(cur)) : ""), 8, y0 + 14);
@@ -5898,7 +5916,7 @@ var FP = (function () {
   (function () {
     var bar = $("indk"); if (!bar) return;
     function render() {
-      var open = bar.classList.contains("open"), cnt = indOn().length + (IND.ema ? 1 : 0), groups = [], body = "", n = 0;
+      var open = bar.classList.contains("open"), cnt = indOn().length + (IND.ema ? 1 : 0) + (IND.emx ? 1 : 0) + (IND.dvh ? 1 : 0), groups = [], body = "", n = 0;
       INDS.forEach(function (q) { var g = groups.filter(function (z) { return z.n === q.g; })[0]; if (!g) groups.push(g = { n: q.g, l: [] }); g.l.push(q); });
       groups.forEach(function (g) { var row = ""; g.l.forEach(function (q) { n++; row += "<button class=\"lqc" + (IND[q.k] ? " on" : "") + "\" data-k=\"" + q.k + "\" style=\"--d:" + (n * 22) + "ms\" aria-pressed=\"" + (IND[q.k] ? "true" : "false") + "\">" + q.n + "</button>"; }); body += "<div class=\"lqg\"><em>" + g.n + "</em><div class=\"lqr\">" + row + "</div></div>"; });
       if (IND.ema) { body += "<div class=\"lqg\"><em>Thông số EMA</em>"; EMAS.forEach(function (q, ix) { body += "<div class=\"emr\" data-i=\"" + ix + "\"><button type=\"button\" class=\"emo" + (q.on ? " on" : "") + "\" data-e=\"t\" aria-label=\"Bật tắt\"></button><input class=\"emn\" type=\"number\" inputmode=\"numeric\" min=\"1\" max=\"999\" value=\"" + q.n + "\" aria-label=\"Chu kỳ\"><input class=\"emc\" type=\"color\" value=\"" + q.c + "\" aria-label=\"Màu\"><select class=\"emw\" aria-label=\"Độ dày\">" + [1, 1.5, 2, 3].map(function (w) { return "<option value=\"" + w + "\"" + (w === q.w ? " selected" : "") + ">" + w + "px</option>"; }).join("") + "</select><button type=\"button\" class=\"emx\" data-e=\"x\" aria-label=\"Xóa\">×</button></div>"; }); body += (EMAS.length < 8 ? "<button type=\"button\" class=\"ema\" data-e=\"add\">+ Thêm đường EMA</button>" : "") + "</div>"; }
@@ -6283,7 +6301,7 @@ var FP = (function () {
       rr(x, apw + 1, hy - 9, AX - 3, 18, 6); x.fillStyle = LB ? "#131722" : (STY.cg ? "#363a45" : "#2a2f3a"); x.fill(); x.strokeStyle = LB ? "#131722" : (STY.cg ? "#4c525e" : COL.cyan); x.lineWidth = 1; x.stroke();
       x.fillStyle = "#f2f4f8"; fitPx(x, fmtD(hp), AX - 9, 10, "600"); x.fillText(fmtD(hp), apw + 5, hy + 3.5); x.font = "10px Inter, sans-serif";
     }
-    try { emaDraw(x, X, Y, i0, i1, pw, ph); } catch (e) {} indApply(); if (INDH <= 0) INDR = []; if (INDH > 0) { try { dvMark(x, X, Y, i0, i1, pw, ph); } catch (e) {} } if (INDH > 0) indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hover);
+    try { emaDraw(x, X, Y, i0, i1, pw, ph); } catch (e) {} try { emxDraw(x, X, Y, i0, i1, pw, ph); } catch (e) {} indApply(); if (INDH <= 0) INDR = []; if (INDH > 0) { try { dvMark(x, X, Y, i0, i1, pw, ph); } catch (e) {} } if (INDH > 0) indDraw(x, X, pw, ph, i0, i1, apw, AX, AXL, W, hover);
     x.fillStyle = COL.dim; x.textAlign = "center";
     var every = Math.max(1, Math.round(80 / bw));
     for (i = Math.ceil(V.start); i <= V.start + V.bars; i += every) {
