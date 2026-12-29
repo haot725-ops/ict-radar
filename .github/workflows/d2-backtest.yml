@@ -1,0 +1,25 @@
+name: D2-backtest phan ky an RSI-CVD 15m (chay tay, mot lan)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/d2_backtest.js --selftest
+      - name: Backtest D2 (PREREG-20)
+        run: node tools/d2_backtest.js --out d2_result.json 2>&1 | tee d2_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d2_result
+          path: |
+            d2_result.json
+            d2_log.txt

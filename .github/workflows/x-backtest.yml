@@ -1,0 +1,25 @@
+name: X-backtest chenh lech funding giua cac coin (chay tay, mot lan)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/x_backtest.js --selftest
+      - name: Backtest X (PREREG-19)
+        run: node tools/x_backtest.js --out x_result.json 2>&1 | tee x_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x_result
+          path: |
+            x_result.json
+            x_log.txt
