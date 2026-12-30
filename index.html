@@ -2681,12 +2681,15 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
 .lqg .ema { margin-top: 4px; padding: 8px 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.3); background: none; color: var(--fg); font: 700 12px Inter, sans-serif; }
 /* v.165: biểu đồ dạng thẻ bo góc kiểu TradingView (chỉ điện thoại) */
 @media not all and (min-width: 1000px) and (any-pointer: fine) {
-  body[data-tab="chart"] #v-chart .cwrap { left: 6px; right: 6px; top: 4px; bottom: 90px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(127,127,127,.28); box-shadow: 0 2px 14px rgba(0,0,0,.28); }
-  body[data-tab="chart"] #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + 90px); }
+  body[data-tab="chart"] #v-chart .cwrap { left: 0; right: 0; top: 0; bottom: 78px; border-radius: 0; overflow: hidden; border: 0; box-shadow: none; }
+  body[data-tab="chart"] #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + 78px); }
   body[data-tab="chart"] #v-chart .cwrap .ohlc, body[data-tab="chart"] .ohlcT { top: 10px; }
   body[data-tab="chart"] #v-chart .sigbar { left: 10px; right: 10px; bottom: 10px; border-radius: 999px; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   body[data-tab="chart"] .dock .dpen { left: 14px; border-radius: 999px; }
-  body[data-tab="chart"] #dock { left: 10px; right: 10px; bottom: 6px; border-radius: 28px; border: 1px solid var(--line); background: rgba(22,19,14,.96); box-shadow: 0 6px 22px rgba(0,0,0,.45); padding: 0 8px 0 12px; overflow: hidden; }
+  body[data-tab="chart"] #dock { left: 0; right: 0; bottom: 0; border-radius: 0; border: 0; border-top: 1px solid var(--line); box-shadow: none; padding: 0 8px 0 10px; overflow: hidden; }
+  body[data-tab="chart"] #dock .dtools { flex: 0 1 auto; margin-left: auto; align-self: center; height: 46px; gap: 2px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen { width: 38px; height: 38px; border-radius: 999px; background: transparent; border: 0; }
+  body[data-tab="chart"] #dock .dtools .dpen.on { background: var(--acc); }
   /* hiệu ứng giọt nước cho thanh tab */
   .tabs.rail::before { border-radius: 26px; background: radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.22), rgba(var(--accrgb,232,201,140),.2) 45%, rgba(var(--accrgb,232,201,140),.08)); backdrop-filter: blur(6px); transition: transform .5s cubic-bezier(.34,1.56,.5,1), width .5s cubic-bezier(.34,1.56,.5,1); }
   .tabs.rail.drop::before { animation: dropGoo .55s cubic-bezier(.3,.7,.3,1); }
