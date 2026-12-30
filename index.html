@@ -2679,6 +2679,14 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
 .emr .emo.on { background: var(--acc, #d9a07a); border-color: var(--acc, #d9a07a); }
 .emr .emx { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--fg); font-size: 16px; }
 .lqg .ema { margin-top: 4px; padding: 8px 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.3); background: none; color: var(--fg); font: 700 12px Inter, sans-serif; }
+/* v.165: biểu đồ dạng thẻ bo góc kiểu TradingView (chỉ điện thoại) */
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #v-chart .cwrap { left: 6px; right: 6px; top: 4px; bottom: 136px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(127,127,127,.28); box-shadow: 0 2px 14px rgba(0,0,0,.28); }
+  body[data-tab="chart"] #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + 136px); }
+  body[data-tab="chart"] #v-chart .cwrap .ohlc, body[data-tab="chart"] .ohlcT { top: 10px; }
+  body[data-tab="chart"] #v-chart .sigbar { left: 10px; right: 10px; bottom: 10px; border-radius: 999px; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  body[data-tab="chart"] .dock .dpen { left: 14px; border-radius: 999px; }
+}
 </style>
 </head>
 <body data-tab="mkt">
@@ -4931,7 +4939,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.164";
+  var VER = "2026-12-18.165";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
