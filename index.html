@@ -2727,7 +2727,8 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
 
 /* v.166b: đáy kiểu TradingView: nền tối, hai viên thuốc rời nhau */
 @media not all and (min-width: 1000px) and (any-pointer: fine) {
-  body[data-tab="chart"] #v-chart .cwrap { border-radius: 0 0 26px 26px; }
+  body[data-tab="chart"] #v-chart .cwrap { border-radius: 0 0 26px 26px; clip-path: inset(0 round 0 0 26px 26px); -webkit-clip-path: inset(0 round 0 0 26px 26px); isolation: isolate; }
+  body[data-tab="chart"] #v-chart .cwrap canvas { border-radius: 0 0 26px 26px; }
   body[data-tab="chart"] #dock { background: #0b0c10; border-top: 0; padding: 0 10px; gap: 8px; }
   html[data-theme="lux"] body[data-tab="chart"] #dock { background: #090807; }
   body[data-tab="chart"] #dock .dockhl { left: 10px; width: 146px; height: 54px; margin-top: -27px; border-radius: 999px; background: #1c1f27; border: 1px solid rgba(255,255,255,.08); box-shadow: none; }
@@ -2735,6 +2736,11 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
   body[data-tab="chart"] #dock .dhint { width: 146px; left: 10px; }
   body[data-tab="chart"] #dock .dtools { height: 54px; margin-left: auto; padding: 0 8px; background: #1c1f27; box-shadow: none; border: 1px solid rgba(255,255,255,.08); }
   body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen { width: 42px; height: 42px; }
+}
+
+@media (max-width: 820px) {
+  .tabs.rail { transition: transform .35s cubic-bezier(.22,1,.36,1), margin-bottom .35s cubic-bezier(.22,1,.36,1), opacity .25s ease; }
+  .tabs.rail.tabhide { transform: translateY(130%); margin-bottom: calc(-76px - env(safe-area-inset-bottom, 0px)) !important; opacity: 0; pointer-events: none; }
 }
 </style>
 </head>
@@ -4989,7 +4995,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.166";
+  var VER = "2026-12-18.167";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -10211,6 +10217,21 @@ var FP = (function () {
     window.addEventListener("resize", place);
     requestAnimationFrame(function () { requestAnimationFrame(place); });
   }
+  /* v.167: thanh tab tự hạ xuống khi vuốt xem nội dung, vuốt ngược lại thì hiện */
+  (function () {
+    var nav = document.getElementById("tabs"); if (!nav || !window.matchMedia) return;
+    var mq = window.matchMedia("(max-width: 820px)"), last = new WeakMap(), hid = false, acc = 0;
+    function set(h) { if (h === hid) return; hid = h; nav.classList.toggle("tabhide", h); }
+    document.addEventListener("scroll", function (e) {
+      if (!mq.matches) { set(false); return; }
+      var t = e.target; if (!t || t === document || !t.classList || !t.classList.contains("scroll")) return;
+      var y = t.scrollTop, p = last.has(t) ? last.get(t) : y, d = y - p; last.set(t, y);
+      if (y < 24) { acc = 0; set(false); return; }
+      if ((d > 0) !== (acc > 0)) acc = 0; acc += d;
+      if (acc > 14) set(true); else if (acc < -10) set(false);
+    }, true);
+    nav.addEventListener("click", function () { set(false); acc = 0; }, true);
+  })();
   var px = document.getElementById("lastPx");
   if (px && window.MutationObserver) {
     var prev = px.textContent;
