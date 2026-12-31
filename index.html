@@ -2747,6 +2747,60 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
   html body[data-tab="chart"] #v-chart, html.custbg body[data-tab="chart"] #v-chart, html.custbg[data-theme] body[data-tab="chart"] #v-chart, html[data-theme] body[data-tab="chart"] #v-chart { background: #0b0c10 !important; }
   html[data-theme="lux"] body[data-tab="chart"] #v-chart { background: #090807 !important; }
 }
+
+/* v.168b: dock nhỏ gọn kiểu TradingView */
+.drum .dit .dav { width: 22px; height: 22px; font-size: 7px; margin-right: 6px; box-shadow: none; }
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  #v-chart { --dkh: 0px; }
+  body[data-tab="chart"] #v-chart { --dkh: 62px; }
+  body[data-tab="chart"] #dock { height: 62px; padding: 0 8px; gap: 6px; }
+  body[data-tab="chart"] #v-chart .cwrap { bottom: 62px; }
+  body[data-tab="chart"] #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + 62px); }
+  body[data-tab="chart"] #dock .dit small { display: none; }
+  body[data-tab="chart"] #dock .dockhl { left: 8px; width: 128px; height: 44px; margin-top: -22px; }
+  body[data-tab="chart"] #dock .dhint { width: 128px; left: 8px; }
+  body[data-tab="chart"] #dock .dsym { margin-left: 8px; flex: 0 0 70px; } body[data-tab="chart"] #dock .dtf { flex: 0 0 40px; margin-left: 0; }
+  body[data-tab="chart"] #dock .dtf .dit { padding-left: 0; justify-content: flex-start; }
+  body[data-tab="chart"] #dock .dtools { height: 44px; margin-left: auto; padding: 0 4px; gap: 0; flex: 0 1 auto; justify-content: center; }
+  body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen { width: 36px; height: 36px; border-radius: 999px !important; }
+  body[data-tab="chart"] #dock .dtools .lqb svg, body[data-tab="chart"] #dock .dtools .dpen svg { width: 19px; height: 19px; }
+  body[data-tab="chart"] #dock .dtools .lqb b { right: -2px; top: -5px; }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .dit small { display: inline; font-size: 10px; margin-left: 3px; opacity: .6; align-self: flex-end; padding-bottom: 7px; }
+  body[data-tab="chart"] #dock .dit .dav { width: 28px; height: 28px; margin-right: 7px; }
+  body[data-tab="chart"] #dock .dit:not(.c) .dav { opacity: 0; }
+  body[data-tab="chart"] #dock .dockhl { width: 168px; }
+  body[data-tab="chart"] #dock .dhint { width: 168px; }
+  body[data-tab="chart"] #dock .dsym { flex: 0 0 120px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 40px; }
+  body[data-tab="chart"] #dock .dtools { display: grid; grid-auto-flow: column; grid-auto-columns: 38px; gap: 8px; padding: 0 10px; justify-content: center; align-items: center; }
+  body[data-tab="chart"] #dock .dtools > * { margin: 0 !important; left: auto !important; right: auto !important; }
+  body[data-tab="chart"] #dock .dtools > .lqk { width: 36px; height: 36px; display: grid; place-items: center; }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .dit .dav { width: 34px; height: 34px; margin-right: 8px; font-size: 9px; transform: scale(.55) rotate(-25deg); transition: transform .45s cubic-bezier(.34,1.56,.5,1), opacity .3s ease; }
+  body[data-tab="chart"] #dock .dit.c .dav { transform: none; opacity: 1; }
+  body[data-tab="chart"] #dock .dit:not(.c) .dav { opacity: 0; }
+  body[data-tab="chart"] #dock .dockhl { width: 190px; height: 48px; margin-top: -24px; }
+  body[data-tab="chart"] #dock .dhint { width: 190px; }
+  body[data-tab="chart"] #dock .dsym { flex: 0 0 142px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 42px; }
+  body[data-tab="chart"] #dock .dtools { grid-auto-columns: 34px; gap: 6px; padding: 0 12px; height: 48px; flex: 0 0 auto; }
+  body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen, body[data-tab="chart"] #dock .dtools > .lqk { width: 34px; height: 34px; }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .dockhl { width: 162px; }
+  body[data-tab="chart"] #dock .dhint { width: 162px; }
+  body[data-tab="chart"] #dock .dsym { flex: 0 0 116px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 36px; }
+  body[data-tab="chart"] #dock .dit .dav { margin-right: 6px; }
+  body[data-tab="chart"] #dock .dtools { grid-auto-columns: 32px; gap: 4px; padding: 0 8px; flex: 0 0 auto; }
+  body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen, body[data-tab="chart"] #dock .dtools > .lqk { width: 32px; height: 32px; }
+}
 </style>
 </head>
 <body data-tab="mkt">
@@ -5000,7 +5054,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.168";
+  var VER = "2026-12-18.172";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -10013,11 +10067,11 @@ var FP = (function () {
       }
     };
   }
-  var dkSym = mkDrum($("dsym"), dkSyms, function (v) { var d = dispSym(v), q = v.indexOf("FX:") === 0 ? "" : "<small>" + (isBG() ? "PERP" : "USDT") + "</small>"; return d + q; },
+  var dkSym = mkDrum($("dsym"), dkSyms, function (v) { var d = dispSym(v), q = v.indexOf("FX:") === 0 ? "" : "<small>USDT</small>", b = ""; try { b = splitSym(v).b; } catch (e) {} return "<i class=\"av dav\" data-b=\"" + b + "\" data-fx=\"" + (v.indexOf("FX:") === 0 ? 1 : 0) + "\"></i><span class=\"dnm\">" + d + "</span>" + q; },
     function (v) { if (v.indexOf("FX:") === 0 && !tdKey()) { askKey(); dkSync(); return; } if (v === S.sym) return; $("sym").value = v; load(); }, function () { openPicker(); }, function (v) { return dispSym(v); });
   var dkTf = mkDrum($("dtf"), function () { return Object.keys(TFMS); }, function (v) { return v; },
     function (v) { if (v === S.tf) return; S.tf = v; markTf(); saveState(); load(); }, null, function (v) { return tfName(v); });
-  function dkSync() { try { dkSym.sync(S.sym); dkTf.sync(S.tf); } catch (e) {} }
+  function dkSync() { try { dkSym.sync(S.sym); dkTf.sync(S.tf); } catch (e) {} try { Array.prototype.forEach.call(document.querySelectorAll("#dsym .dav:not([data-f])"), function (el) { el.setAttribute("data-f", "1"); fillIcon(el, el.getAttribute("data-b"), el.getAttribute("data-fx") === "1"); }); } catch (e) {} }
   (function () { function sync() { try { if (MAINDR && MAINDR.open) MAINDR.open(isDesk()); } catch (e) {} } sync(); try { DESKMQ && DESKMQ.addEventListener("change", sync); } catch (e) {} })();
   var dwtg = $("dwtg");
   function dwMenu(on) { document.body.classList.toggle("dwmenu", !!on); }
