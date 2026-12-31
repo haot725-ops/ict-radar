@@ -2683,7 +2683,7 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
 @media not all and (min-width: 1000px) and (any-pointer: fine) {
   body[data-tab="chart"] #v-chart .cwrap { left: 0; right: 0; top: 0; bottom: 78px; border-radius: 0; overflow: hidden; border: 0; box-shadow: none; }
   body[data-tab="chart"] #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + 78px); }
-  body[data-tab="chart"] #v-chart .cwrap .ohlc, body[data-tab="chart"] .ohlcT { top: 10px; }
+  body[data-tab="chart"] #v-chart .cwrap .ohlc, body[data-tab="chart"] .ohlcT { top: 74px !important; }
   body[data-tab="chart"] #v-chart .sigbar { left: 10px; right: 10px; bottom: 10px; border-radius: 999px; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   body[data-tab="chart"] .dock .dpen { left: 14px; border-radius: 999px; }
   body[data-tab="chart"] #dock { left: 0; right: 0; bottom: 0; border-radius: 0; border: 0; border-top: 1px solid var(--line); box-shadow: none; padding: 0 8px 0 10px; overflow: hidden; }
@@ -2698,6 +2698,31 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
 @keyframes dropGoo { 0% { scale: 1 1; } 30% { scale: 1.5 .82; } 60% { scale: .94 1.1; } 100% { scale: 1 1; } }
 @keyframes dropIco { 0% { transform: translateY(6px) scale(.8); } 100% { transform: translateY(-1px) scale(1.06); } }
 @media not all and (min-width: 1000px) and (any-pointer: fine) {
+}
+
+/* v.165b: gọn dock, X thoát, danh sách chỉ báo */
+.indT { position: absolute; z-index: 4; left: 56px; top: 74px; height: 24px; padding: 0 8px; display: none; align-items: center; gap: 4px; border-radius: 999px; font-size: 11px; font-weight: 800; color: var(--dim); background: rgba(26,29,36,.82); border: 1px solid rgba(255,255,255,.1); }
+.indT.on { color: var(--acc); } .indT.on svg { transform: rotate(180deg); }
+.indl { position: absolute; z-index: 5; left: 56px; top: 102px; width: min(300px, calc(100% - 66px)); max-height: 50%; overflow-y: auto; padding: 6px; border-radius: 14px; background: rgba(22,25,32,.96); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.45); color: #e8eaf0; }
+.indl[hidden] { display: none; }
+.indl .ii { display: flex; align-items: center; gap: 4px; padding: 2px 4px; font-size: 12px; font-weight: 700; }
+.indl .in { flex: 1; min-width: 0; }
+.indl .ig, .indl .ix { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #aab; background: transparent; border: 0; font-size: 18px; }
+.indl .ig.on { color: var(--acc); background: rgba(255,255,255,.08); }
+.indl .is { margin: 2px 0 6px 4px; padding: 4px 6px; border-radius: 10px; background: rgba(255,255,255,.05); }
+.indl .ie { padding: 8px; font-size: 12px; opacity: .7; }
+.indl .emr { margin: 4px 0; gap: 4px; } .indl input.emn { width: 52px; } .indl .emc { width: 28px; height: 28px; padding: 0; border: 0; background: none; } .indl .emw { padding: 4px; }
+.chX { position: absolute; z-index: 7; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 50%; display: none; place-items: center; color: #fff; background: rgba(20,22,28,.85); border: 1px solid rgba(255,255,255,.18); }
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] .indT { display: inline-flex; }
+  body[data-tab="chart"] .chX { display: grid; }
+  body[data-tab="chart"] #tabs { display: none !important; }
+  body[data-tab="chart"] #v-chart .cwrap { border-radius: 0 0 20px 20px; }
+  body[data-tab="chart"] #v-chart .cwrap .ohlc { left: 104px; right: 56px; }
+  body[data-tab="chart"] #dock .dsym { flex: 0 0 84px; } body[data-tab="chart"] #dock .dtf { flex: 0 0 46px; }
+  body[data-tab="chart"] #dock .dhint { width: 136px; } body[data-tab="chart"] #dock .dockhl { width: 136px; }
+  body[data-tab="chart"] #dock .dtools { flex: 1 1 auto; overflow: visible; justify-content: space-evenly; margin-left: 6px; }
+  body[data-tab="chart"] #dock .dtools > :first-child { margin-left: 0; }
 }
 </style>
 </head>
@@ -4776,6 +4801,7 @@ var DRW = (function () {
         else if (a === "ext") { ob.ext = !ob.ext; sv(); syncAb(); R(); }
         else if (a === "del") { var arr = L(); arr.splice(arr.indexOf(ob), 1); sv(); I.sel = null; syncAb(); R(); }
       });
+      document.addEventListener("pointerdown", function (e) { if (pp && !pp.hidden && !pp.contains(e.target) && !ab.contains(e.target)) pp.hidden = true; }, true);
       [pen, tb, ab, hb].forEach(function (el) { ["pointerdown", "pointerup", "pointermove", "wheel"].forEach(function (n) { el.addEventListener(n, function (e) { e.stopPropagation(); }); }); });
     }
     function doUR(un) { var ok = un ? undoH() : redoH(); if (!ok) { hint(un ? "Không còn gì để hoàn tác" : "Không còn gì để làm lại"); return; } if (I.sel && !find(I.sel)) I.sel = null; I.cur = null; syncAb(); R(); hint(un ? "Đã hoàn tác" : "Đã làm lại"); }
@@ -4841,7 +4867,7 @@ var DRW = (function () {
       setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (z) {} }, 60);
     }
     function syncAb() {
-      if (!ab) return; var ob = I.sel && find(I.sel), was = ab.hidden; ab.hidden = !ob; if (!ob) return; if (was) { ab.classList.remove("in"); void ab.offsetWidth; ab.classList.add("in"); }
+      if (!ab) return; var ob = I.sel && find(I.sel), was = ab.hidden; ab.hidden = !ob; if (!ob) { if (typeof pp !== "undefined" && pp) pp.hidden = true; return; } if (was) { ab.classList.remove("in"); void ab.offsetWidth; ab.classList.add("in"); }
       Array.prototype.forEach.call(ab.querySelectorAll(".dwc"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ob.c); }); var isP = ob.k === 'lp' || ob.k === 'sp'; Array.prototype.forEach.call(ab.querySelectorAll('.dwc'), function (b) { b.hidden = isP; }); Array.prototype.forEach.call(ab.querySelectorAll('.dwpc'), function (b) { b.hidden = !isP; var cc = b.getAttribute('data-a') === 'tpc' ? (ob.tpc || '#089981') : (ob.slc || '#F23645'); b.style.background = cc; b.style.color = ctr(cc); b.style.borderColor = cc; b.style.fontWeight = 700; b.style.width = 'auto'; b.style.padding = '0 10px'; }); var tcb = ab.querySelector('.dwtc'); if (tcb) { tcb.hidden = !(ob.k === 'tx' || ob.nt); tcb.style.color = ob.tc || ob.c; } if (pp && !ob) pp.hidden = true;
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=nv-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "nv-" + (ob.nv || "t")); });
       Array.prototype.forEach.call(ab.querySelectorAll("[data-a^=al-]"), function (b) { b.hidden = ob.k === "tx"; b.classList.toggle("on", b.getAttribute("data-a") === "al-" + (ob.na || "c")); });
@@ -4951,7 +4977,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.165";
+  var VER = "2026-12-18.166";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -5939,7 +5965,7 @@ var FP = (function () {
       var open = bar.classList.contains("open"), cnt = indOn().length + (IND.ema ? 1 : 0) + (IND.emx ? 1 : 0) + (IND.dvh ? 1 : 0), groups = [], body = "", n = 0;
       INDS.forEach(function (q) { var g = groups.filter(function (z) { return z.n === q.g; })[0]; if (!g) groups.push(g = { n: q.g, l: [] }); g.l.push(q); });
       groups.forEach(function (g) { var row = ""; g.l.forEach(function (q) { n++; row += "<button class=\"lqc" + (IND[q.k] ? " on" : "") + "\" data-k=\"" + q.k + "\" style=\"--d:" + (n * 22) + "ms\" aria-pressed=\"" + (IND[q.k] ? "true" : "false") + "\">" + q.n + "</button>"; }); body += "<div class=\"lqg\"><em>" + g.n + "</em><div class=\"lqr\">" + row + "</div></div>"; });
-      if (IND.ema) { body += "<div class=\"lqg\"><em>Thông số EMA</em>"; EMAS.forEach(function (q, ix) { body += "<div class=\"emr\" data-i=\"" + ix + "\"><button type=\"button\" class=\"emo" + (q.on ? " on" : "") + "\" data-e=\"t\" aria-label=\"Bật tắt\"></button><input class=\"emn\" type=\"number\" inputmode=\"numeric\" min=\"1\" max=\"999\" value=\"" + q.n + "\" aria-label=\"Chu kỳ\"><input class=\"emc\" type=\"color\" value=\"" + q.c + "\" aria-label=\"Màu\"><select class=\"emw\" aria-label=\"Độ dày\">" + [1, 1.5, 2, 3].map(function (w) { return "<option value=\"" + w + "\"" + (w === q.w ? " selected" : "") + ">" + w + "px</option>"; }).join("") + "</select><button type=\"button\" class=\"emx\" data-e=\"x\" aria-label=\"Xóa\">×</button></div>"; }); body += (EMAS.length < 8 ? "<button type=\"button\" class=\"ema\" data-e=\"add\">+ Thêm đường EMA</button>" : "") + "</div>"; }
+      
       bar.innerHTML = "<button class=\"lqb" + (cnt ? " act" : "") + "\" aria-label=\"Chỉ báo kỹ thuật\" aria-expanded=\"" + open + "\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 15l4-6 4 8 4-11 3 6h3\"/></svg><b>" + cnt + "</b></button>" +
         "<div class=\"lqp\" role=\"menu\"><div class=\"lqh\">Chỉ báo kỹ thuật<span>" + cnt + " đang bật</span></div>" + body + "<div class=\"lqa\"><button type=\"button\" data-a=\"off\">Tắt hết</button></div></div>";
       bar.hidden = false;
@@ -5955,11 +5981,67 @@ var FP = (function () {
       if (e.target.closest && e.target.closest(".lqb")) { var op = !bar.classList.contains("open"); dkLqpPos(bar); bar.classList.toggle("open", op); if (op) { bar.classList.add("pop"); setTimeout(function () { bar.classList.remove("pop"); }, 700); } render(); }
     });
     function emEdit(e) { var t = e.target, row = t.closest && t.closest(".emr"); if (!row || !EMAS[+row.dataset.i]) return; var q = EMAS[+row.dataset.i]; if (t.classList.contains("emn")) { var v = Math.round(+t.value); if (v >= 1 && v <= 999) q.n = v; } else if (t.classList.contains("emc")) q.c = t.value; else if (t.classList.contains("emw")) q.w = +t.value; else return; lsSet("ictEma", EMAS); draw(); }
+    bar.addEventListener("ind-sync", render);
     bar.addEventListener("change", emEdit); bar.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("emc")) emEdit(e); });
     document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) { bar.classList.remove("open"); render(); } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bar.classList.contains("open")) { bar.classList.remove("open"); render(); } });
     if (window.matchMedia && window.matchMedia("(min-width:1000px) and (any-pointer:fine)").matches) { var cw0 = document.querySelector("#v-chart .cwrap"); if (cw0) cw0.appendChild(bar); }
     render();
+  })();
+  /* v.165: danh sách chỉ báo đang dùng + cài đặt riêng từng chỉ báo (mũi tên dưới tiêu đề biểu đồ) */
+  (function () {
+    var cw = document.querySelector("#v-chart .cwrap"); if (!cw) return;
+    var chip = document.createElement("button"); chip.type = "button"; chip.id = "indT"; chip.className = "indT"; chip.setAttribute("aria-label", "Chỉ báo đang dùng");
+    var pan = document.createElement("div"); pan.id = "indl"; pan.className = "indl"; pan.hidden = true;
+    cw.appendChild(chip); cw.appendChild(pan);
+    var openK = "", opened = false;
+    function act() { return INDS.filter(function (q) { return IND[q.k]; }); }
+    function render() {
+      var l = act(); chip.innerHTML = "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9l6 6 6-6\"/></svg><b>" + l.length + "</b>"; chip.classList.toggle("on", opened);
+      if (!opened) { pan.hidden = true; return; } pan.hidden = false;
+      var h = "";
+      if (!l.length) h = "<div class=\"ie\">Chưa bật chỉ báo nào</div>";
+      l.forEach(function (q) {
+        var hasSet = q.k === "ema", o = openK === q.k;
+        h += "<div class=\"ii\" data-k=\"" + q.k + "\"><span class=\"in\">" + q.n + "</span>" + (hasSet ? "<button type=\"button\" class=\"ig" + (o ? " on" : "") + "\" data-g=\"1\" aria-label=\"Cài đặt\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/></svg></button>" : "") + "<button type=\"button\" class=\"ix\" data-x=\"1\" aria-label=\"Tắt\">×</button></div>";
+        if (hasSet && o) {
+          h += "<div class=\"is\">";
+          EMAS.forEach(function (e, ix) { h += "<div class=\"emr\" data-i=\"" + ix + "\"><button type=\"button\" class=\"emo" + (e.on ? " on" : "") + "\" data-e=\"t\" aria-label=\"Bật tắt\"></button><input class=\"emn\" type=\"number\" inputmode=\"numeric\" min=\"1\" max=\"999\" value=\"" + e.n + "\" aria-label=\"Chu kỳ\"><input class=\"emc\" type=\"color\" value=\"" + e.c + "\" aria-label=\"Màu\"><select class=\"emw\" aria-label=\"Độ dày\">" + [1, 1.5, 2, 3].map(function (w) { return "<option value=\"" + w + "\"" + (w === e.w ? " selected" : "") + ">" + w + "px</option>"; }).join("") + "</select><button type=\"button\" class=\"emx\" data-e=\"x\" aria-label=\"Xóa\">×</button></div>"; });
+          if (EMAS.length < 8) h += "<button type=\"button\" class=\"ema\" data-e=\"add\">+ Thêm đường EMA</button>";
+          h += "</div>";
+        }
+      });
+      pan.innerHTML = h;
+    }
+    chip.addEventListener("click", function (e) { e.stopPropagation(); opened = !opened; render(); });
+    ["pointerdown", "pointerup", "pointermove", "wheel", "touchstart"].forEach(function (n) { [chip, pan].forEach(function (el) { el.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); }); });
+    pan.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var ec = e.target.closest("[data-e]");
+      if (ec) { var row = ec.closest(".emr"), ix = row ? +row.dataset.i : -1, ty = ec.dataset.e; if (ty === "t" && EMAS[ix]) EMAS[ix].on = EMAS[ix].on ? 0 : 1; else if (ty === "x" && EMAS.length > 1) EMAS.splice(ix, 1); else if (ty === "add" && EMAS.length < 8) { var used = EMAS.map(function (z) { return z.n; }), nn = [9, 21, 100, 55, 34, 13, 89, 144].filter(function (z) { return used.indexOf(z) < 0; })[0] || 10, pal = ["#00BCD4", "#E91E63", "#8BC34A", "#FFC107", "#795548", "#607D8B"]; EMAS.push({ n: nn, c: pal[EMAS.length % pal.length], w: 1.5, on: 1 }); } lsSet("ictEma", EMAS); render(); draw(); return; }
+      var it = e.target.closest(".ii"); if (!it) return; var k = it.dataset.k;
+      if (e.target.closest("[data-x]")) { IND[k] = 0; lsSet("ictInd", IND); if (openK === k) openK = ""; render(); draw(); syncBar(); return; }
+      if (e.target.closest("[data-g]")) { openK = openK === k ? "" : k; render(); }
+    });
+    function edit(e) { var t = e.target, row = t.closest && t.closest(".emr"); if (!row || !EMAS[+row.dataset.i]) return; var q = EMAS[+row.dataset.i]; if (t.classList.contains("emn")) { var v = Math.round(+t.value); if (v >= 1 && v <= 999) q.n = v; } else if (t.classList.contains("emc")) q.c = t.value; else if (t.classList.contains("emw")) q.w = +t.value; else return; lsSet("ictEma", EMAS); draw(); }
+    pan.addEventListener("change", edit); pan.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("emc")) edit(e); });
+    function syncBar() { var b = $("indk"); if (b) { var ev = new Event("ind-sync"); b.dispatchEvent(ev); } }
+    document.addEventListener("click", function (e) { if (opened && !pan.contains(e.target) && !chip.contains(e.target)) { opened = false; render(); } });
+    var bk = $("indk"); if (bk) bk.addEventListener("click", function () { setTimeout(render, 0); });
+    render();
+    /* chỉ mở một bảng nổi tại một thời điểm */
+    var lk = $("lqk"), ik = $("indk");
+    function closeOthers(me) { [lk, ik].forEach(function (b) { if (b && b !== me && b.classList.contains("open")) { b.classList.remove("open"); var bt = b.querySelector(".lqb"); if (bt) bt.setAttribute("aria-expanded", "false"); } }); if (opened && me) { opened = false; render(); } }
+    [lk, ik].forEach(function (b) { if (b) b.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".lqb")) closeOthers(b); }, true); });
+    chip.addEventListener("click", function () { if (opened) closeOthers(null); }, true);
+    /* nút X thoát tab Biểu đồ (thanh tab chính được ẩn khi xem biểu đồ) */
+    var vc = $("v-chart"), prevTab = "mkt", tabsEl = $("tabs");
+    if (vc && tabsEl) {
+      var xb = document.createElement("button"); xb.type = "button"; xb.id = "chX"; xb.className = "chX"; xb.setAttribute("aria-label", "Thoát biểu đồ"); xb.innerHTML = "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
+      vc.appendChild(xb);
+      tabsEl.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".tab"); if (t && t.dataset.v && t.dataset.v !== "chart") prevTab = t.dataset.v; }, true);
+      xb.addEventListener("click", function () { var t = tabsEl.querySelector(".tab[data-v=\"" + prevTab + "\"]") || tabsEl.querySelector(".tab[data-v=\"mkt\"]"); if (t) t.click(); });
+    }
   })();
   function fitPx(x, txt, maxW, px, wt) {   /* số dài thì thu nhỏ chữ cho vừa nhãn trên trục giá */
     x.font = wt + " " + px + "px Inter, sans-serif"; var w = x.measureText(txt).width; if (w > maxW) x.font = wt + " " + Math.max(6.5, px * maxW / w).toFixed(1) + "px Inter, sans-serif";
