@@ -2724,6 +2724,18 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
   body[data-tab="chart"] #dock .dtools { flex: 1 1 auto; overflow: visible; justify-content: space-evenly; margin-left: 6px; }
   body[data-tab="chart"] #dock .dtools > :first-child { margin-left: 0; }
 }
+
+/* v.166b: đáy kiểu TradingView: nền tối, hai viên thuốc rời nhau */
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #v-chart .cwrap { border-radius: 0 0 26px 26px; }
+  body[data-tab="chart"] #dock { background: #0b0c10; border-top: 0; padding: 0 10px; gap: 8px; }
+  html[data-theme="lux"] body[data-tab="chart"] #dock { background: #090807; }
+  body[data-tab="chart"] #dock .dockhl { left: 10px; width: 146px; height: 54px; margin-top: -27px; border-radius: 999px; background: #1c1f27; border: 1px solid rgba(255,255,255,.08); box-shadow: none; }
+  body[data-tab="chart"] #dock .dsym { margin-left: 12px; flex: 0 0 84px; } body[data-tab="chart"] #dock .dtf { flex: 0 0 46px; }
+  body[data-tab="chart"] #dock .dhint { width: 146px; left: 10px; }
+  body[data-tab="chart"] #dock .dtools { height: 54px; margin-left: auto; padding: 0 8px; background: #1c1f27; box-shadow: none; border: 1px solid rgba(255,255,255,.08); }
+  body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen { width: 42px; height: 42px; }
+}
 </style>
 </head>
 <body data-tab="mkt">
