@@ -2829,6 +2829,98 @@ html.lightbg .mcs, html.lightbg .mcs span:not(.av) { color: #131722; } html.ligh
   html.axl body[data-tab="chart"] .indl { left: 56px; }
   body[data-tab="chart"].xh .indl { transform: translateY(24px); }
 }
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"].xh .indT { transform: translateY(calc(var(--oh, 34px) + 44px - 72px + 4px)); }
+  body[data-tab="chart"].xh .indl { transform: translateY(calc(var(--oh, 34px) + 44px - 72px + 4px)); }
+  /* hai viên thuốc chồng nhau: ngoài chứa mờ, trong chứa mục đang chọn */
+  body[data-tab="chart"] #dock { position: absolute; }
+  body[data-tab="chart"] #dock::before { content: ""; position: absolute; left: 8px; top: 3px; bottom: 3px; width: 162px; border-radius: 28px; background: #12141a; border: 1px solid rgba(255,255,255,.08); pointer-events: none; }
+  body[data-tab="chart"] #dock .dockhl { left: 12px; width: 154px; height: 38px; margin-top: -19px; background: #2a2e39; border: 0; z-index: 0; }
+  body[data-tab="chart"] #dock .dsym, body[data-tab="chart"] #dock .dtf { position: relative; z-index: 1; }
+  body[data-tab="chart"] #dock .dsym { margin-left: 12px; flex: 0 0 112px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 36px; }
+  body[data-tab="chart"] #dock .dhint { display: none; }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock::before { background: #181b22; border-color: rgba(255,255,255,.07); }
+  body[data-tab="chart"] #dock .dockhl { background: #21252e; }
+  body[data-tab="chart"] #dock .dsym, body[data-tab="chart"] #dock .dtf { clip-path: inset(5px 0 5px 0); }
+  body[data-tab="chart"] #dock .dtools { background: #181b22; border-color: rgba(255,255,255,.07); }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #v-chart { --dkh: 70px; }
+  body[data-tab="chart"] #dock { height: 70px; }
+  body[data-tab="chart"] #v-chart .cwrap { bottom: 70px; }
+  body[data-tab="chart"] #v-chart.hasbar .cwrap { bottom: calc(var(--sbh, 74px) + 70px); }
+  body[data-tab="chart"] #dock::before { top: 2px; bottom: 2px; }
+  body[data-tab="chart"] #dock .dsym, body[data-tab="chart"] #dock .dtf { clip-path: inset(3px 0 3px 0); }
+}
+
+/* v.177: ô mã + khung giờ y như TradingView: một viên thuốc đen, chữ mờ lấp ló trên dưới */
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock, html body[data-tab="chart"] #v-chart, html.custbg body[data-tab="chart"] #v-chart, html[data-theme] body[data-tab="chart"] #v-chart { background: #15171c !important; }
+  body[data-tab="chart"] #dock::before { top: 6px; bottom: 6px; width: 172px; background: #000; border: 1px solid rgba(255,255,255,.06); }
+  body[data-tab="chart"] #dock .dockhl { background: transparent; border: 0; box-shadow: none; }
+  body[data-tab="chart"] #dock .dsym, body[data-tab="chart"] #dock .dtf { clip-path: inset(7px 0 7px 0); }
+  body[data-tab="chart"] #dock .dsym { margin-left: 10px; flex: 0 0 124px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 38px; }
+  body[data-tab="chart"] #dock .dit small { font-size: inherit; font-weight: inherit; margin: 0; padding: 0; opacity: 1; align-self: center; letter-spacing: 0; }
+  body[data-tab="chart"] #dock .dit .dav { width: 32px; height: 32px; margin-right: 8px; }
+  body[data-tab="chart"] #dock .dtools { background: #000; border-color: rgba(255,255,255,.06); }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock::before { top: 11px; bottom: 11px; }
+  body[data-tab="chart"] #dock .dsym, body[data-tab="chart"] #dock .dtf { clip-path: inset(12px 0 12px 0); }
+  body[data-tab="chart"] #dock .drum .dit { height: 24px; }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .drum { -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 16%, rgba(0,0,0,.6) 28%, #000 40%, #000 60%, rgba(0,0,0,.6) 72%, transparent 84%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, transparent 16%, rgba(0,0,0,.6) 28%, #000 40%, #000 60%, rgba(0,0,0,.6) 72%, transparent 84%, transparent 100%); }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .dsym { clip-path: inset(12px 0 12px -10px round 24px 0 0 24px); -webkit-clip-path: inset(12px 0 12px -10px round 24px 0 0 24px); }
+  body[data-tab="chart"] #dock .dtf { clip-path: inset(12px 8px 12px 0 round 0 24px 24px 0); -webkit-clip-path: inset(12px 8px 12px 0 round 0 24px 24px 0); }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock::before { width: 196px; }
+  body[data-tab="chart"] #dock .dsym { flex: 0 0 136px; margin-left: 10px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 46px; }
+  body[data-tab="chart"] #dock .dtf { clip-path: inset(12px -6px 12px 0 round 0 24px 24px 0); -webkit-clip-path: inset(12px -6px 12px 0 round 0 24px 24px 0); }
+  body[data-tab="chart"] #dock .drum .dit { font-size: 14.5px; letter-spacing: -.01em; }
+  body[data-tab="chart"] #dock .dit .dav { width: 30px; height: 30px; margin-right: 7px; }
+  body[data-tab="chart"] #dock .dtools { grid-auto-columns: 30px; gap: 2px; padding: 0 8px; }
+  body[data-tab="chart"] #dock .dtools .lqb, body[data-tab="chart"] #dock .dtools .dpen, body[data-tab="chart"] #dock .dtools > .lqk { width: 30px; height: 30px; }
+  body[data-tab="chart"] #dock .dtools .lqb svg, body[data-tab="chart"] #dock .dtools .dpen svg { width: 18px; height: 18px; }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock::before { width: 186px; }
+  body[data-tab="chart"] #dock .dsym { flex: 0 0 124px; }
+}
+
+/* v.181b: cuộn trong đúng khung viên thuốc (không dựa vào clip-path) */
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .dsym, body[data-tab="chart"] #dock .dtf { clip-path: none !important; -webkit-clip-path: none !important; height: 48px !important; align-self: center; overflow-y: auto; margin-top: 0; margin-bottom: 0; }
+  body[data-tab="chart"] #dock .dsym { margin-left: 0 !important; flex: 0 0 136px; border-radius: 24px 0 0 24px; }
+  body[data-tab="chart"] #dock .dtf { flex: 0 0 46px; border-radius: 0 24px 24px 0; }
+  body[data-tab="chart"] #dock::before { width: 182px; top: 11px; bottom: 11px; }
+  body[data-tab="chart"] #dock .drum .di { padding: 12px 0; }
+  body[data-tab="chart"] #dock .drum .dit { padding-left: 12px; }
+  body[data-tab="chart"] #dock .dtf .dit { padding-left: 0; }
+  body[data-tab="chart"] #dock .drum { -webkit-mask-image: linear-gradient(180deg, transparent 0, rgba(0,0,0,.5) 20%, #000 38%, #000 62%, rgba(0,0,0,.5) 80%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, rgba(0,0,0,.5) 20%, #000 38%, #000 62%, rgba(0,0,0,.5) 80%, transparent 100%); }
+}
+
+@media not all and (min-width: 1000px) and (any-pointer: fine) {
+  body[data-tab="chart"] #dock .dit .dav { transform: none !important; transition: opacity .16s ease; }
+  body[data-tab="chart"] #dock .dit:not(.c) .dav { opacity: 0; }
+  body[data-tab="chart"] #dock .drum.scr .dit .dav { opacity: 1; }
+}
 </style>
 </head>
 <body data-tab="mkt">
@@ -5082,7 +5174,7 @@ var FP = (function () {
   var V = { start: 0, bars: 110, barsTo: 0, yrTo: 0, zAnchor: 0, zPx: 0, auto: true, yc: 0, yr: 1, vel: 0 }, G = null, hover = -1, hy = -1, raf = 0, lastTs = 0, snap = true, busy = false, D = { init: false, t: 0, c: 0, h: 0, l: 0, mn: 0, mx: 1 }, ws = null, statsFor = "", reTimer = null, tab = "mkt", REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var LAY = { lux: 0, vol: 1, struct: 1, ob: 1, fvg: 1, inv: 0, mdl: 1, tested: 0, weak: 0, plan: 1, vp: 0, hm: 0, dw: 0, liq: 0, pd: 1, kz: 0, sess: 0, opens: 0, cyc: 0, m90: 0, fp: 0 };
   var FPC = null;
-  var VER = "2026-12-18.174";
+  var VER = "2026-12-18.183";
   var ST = lsGet("ictState", {}), DEN = lsGet("ictDen", "tv"), STY = lsGet("ictSty", {});
   try { if (!localStorage.getItem("ictCgV1")) { localStorage.setItem("ictCgV1", "1"); { STY = { bg: "#14161d", bu: "#26b98b", bd: "#f23c55", wu: "#26b98b", wd: "#f23c55", eu: "#26b98b", ed: "#f23c55", cg: 1 }; lsSet("ictSty", STY); } } } catch (e) {}
   (function () { var el = document.getElementById("dnm"); if (el) { el.value = DEN; el.addEventListener("change", function () { DEN = el.value; lsSet("ictDen", DEN); hover = -1; hy = -1; resetView(); draw(); try { toast("Đã đổi mật độ nến"); } catch (e) {} }); } })();
@@ -6138,6 +6230,7 @@ var FP = (function () {
     var lk = $("lqk"), ik = $("indk");
     function closeOthers(me) { [lk, ik].forEach(function (b) { if (b && b !== me && b.classList.contains("open")) { b.classList.remove("open"); var bt = b.querySelector(".lqb"); if (bt) bt.setAttribute("aria-expanded", "false"); } }); if (opened && me) { opened = false; render(); } }
     [lk, ik].forEach(function (b) { if (b) b.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".lqb")) closeOthers(b); }, true); });
+    ["dsym", "dtf"].forEach(function (id) { var d = $(id); if (!d) return; var tm; d.addEventListener("scroll", function () { d.classList.add("scr"); clearTimeout(tm); tm = setTimeout(function () { d.classList.remove("scr"); }, 220); }, { passive: true }); });
     chip.addEventListener("click", function () { if (opened) closeOthers(null); }, true);
     /* nút X thoát tab Biểu đồ (thanh tab chính được ẩn khi xem biểu đồ) */
     var vc = $("v-chart"), prevTab = "mkt", tabsEl = $("tabs");
@@ -6536,7 +6629,7 @@ var FP = (function () {
   function showOhlc(i) {
     if (CELLMODE) return;
     var k = C[i]; if (!k) return;
-    try { var cw0 = $("ohlc").parentNode; if (cw0.classList.contains("peek") !== (hover >= 0)) cw0.classList.toggle("peek", hover >= 0); document.body.classList.toggle("xh", hover >= 0 && !CELLMODE); } catch (e) {}
+    try { var cw0 = $("ohlc").parentNode; if (cw0.classList.contains("peek") !== (hover >= 0)) cw0.classList.toggle("peek", hover >= 0); document.body.classList.toggle("xh", hover >= 0 && !CELLMODE); if (hover >= 0) cw0.style.setProperty("--oh", $("ohlc").offsetHeight + "px"); } catch (e) {}
     var cls = k.c >= k.o ? "bull" : "bear", pv = C[i - 1], chg = pv ? k.c - pv.c : k.c - k.o, chp = pv && pv.c ? chg / pv.c * 100 : (k.o ? chg / k.o * 100 : 0), cc = chg >= 0 ? "bull" : "bear", sp = splitSym(S.sym), fx = isFx(), exch = fx ? "TWELVE DATA" : isBG() ? "BITGET" : "BINANCE";
     $("ohlc").innerHTML = "<div class=\"lg2\"><em class=\"" + cc + "\"><b>O</b>" + fmtP(k.o) + "</em><em class=\"" + cc + "\"><b>H</b>" + fmtP(k.h) + "</em><em class=\"" + cc + "\"><b>L</b>" + fmtP(k.l) + "</em><em class=\"" + cc + "\"><b>C</b>" + fmtP(k.c) + "</em></div>"
       + "<div class=\"lg3\"><em class=\"" + cc + "\">" + (chg >= 0 ? "+" : "−") + fmtP(Math.abs(chg)) + " (" + (chg >= 0 ? "+" : "−") + Math.abs(chp).toFixed(2) + "%)</em>" + (k.v > 0 ? "<em><b>Vol</b>" + fmtVol(k.v) + "</em>" : "") + (hover >= 0 ? "" : "<em class=\"lgsrc\"><b>" + exch + " · " + S.tf + "</b><i class=\"lglv on\"></i></em>") + "</div>";
