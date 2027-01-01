@@ -62,11 +62,11 @@ function synth(n, seed) { let px = 100; const rr = E.rng(seed), a = []; for (let
 function flat(n) { const a = []; for (let i = 0; i < n; i++) a.push({ t: Date.UTC(2023, 0, 1) + i * MS15, o: 100, h: 101, l: 99, c: 100, v: 10, tb: 5 }); return a; }
 async function runMain(o) { /* o: {name, analyze(c,t0), variants, label, prereg, out, defaultEnd, selftest} */
   const arg = E.arg; if (arg("selftest", false)) return o.selftest();
-  const out = arg("out", o.name + "_result.json"), start = arg("start", "2021-12-01"), end = arg("end", "2026-12-21"), data = {};
+  const tf = o.tf || "15m", out = arg("out", o.name + "_result.json"), start = arg("start", "2021-12-01"), end = arg("end", "2026-12-21"), data = {};
   const coins = String(arg("coins", "BTC,ETH,SOL,BNB,XRP,DOGE,ADA,AVAX,LINK,LTC")).split(",").map(s => s.trim().toUpperCase()), t0 = Date.parse(start + "T00:00:00Z"), t1 = Date.parse(end + "T00:00:00Z") + DAY, tm = (t0 + t1) / 2, tq = (tm + t1) / 2;
-  if (arg("synthetic", false)) { ["GIẢ1", "GIẢ2", "GIẢ3"].forEach((sy, k) => { data[sy] = o.analyze(synth(96 * 1700, 30 + k), Date.UTC(2023, 0, 1) + 30 * DAY); }); }
+  if (arg("synthetic", false)) { ["GIẢ1", "GIẢ2", "GIẢ3"].forEach((sy, k) => { data[sy] = o.analyze((o.synth || synth)(o.synthN || 96 * 1700, 30 + k), Date.UTC(2023, 0, 1) + 30 * DAY); }); }
   else { const ws = new Date(t0 - CFG.warmDays * DAY).toISOString().slice(0, 10);
-    for (const sy of coins) { const sym = sy + "USDT"; process.stdout.write("Tải " + sym + " 15m… "); const c = await E.loadKlines(sym, ws, end, "15m"); console.log(c.length + " nến"); if (c.length < 50000) { console.log("  BỎ " + sym + ": thiếu dữ liệu"); continue; } data[sy] = o.analyze(c, t0); console.log("  xong " + sym + " | lệnh: " + Object.keys(data[sy].tr).map(k => data[sy].tr[k].length).join("/")); } }
+    for (const sy of coins) { const sym = sy + "USDT"; process.stdout.write("Tải " + sym + " " + tf + "… "); const c = await E.loadKlines(sym, ws, end, tf); console.log(c.length + " nến"); if (c.length < (o.minBars || 50000)) { console.log("  BỎ " + sym + ": thiếu dữ liệu"); continue; } data[sy] = o.analyze(c, t0); console.log("  xong " + sym + " | lệnh: " + Object.keys(data[sy].tr).map(k => data[sy].tr[k].length).join("/")); } }
   const R = scoreAll(data, o.variants, tm, tq), txt = report(R, o.label, o.prereg); console.log("\n" + txt);
   fs.writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), title: o.label, core: lib.__HASH, cfg: CFG, meta: { start: start, end: end, coins: Object.keys(data) }, rows: R.rows.map(r => ({ id: r.v.id, isN: r.isN, isE: r.isE, st: r.st, os: r.os, pass: r.pass })) }, null, 1)); console.log("\nĐã ghi " + out); }
 const fs = require("fs");
