@@ -1,0 +1,25 @@
+name: ICT-backtest D (PREREG-24) (chay tay, mot lan)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Selftest
+        run: node tools/ictd_backtest.js --selftest
+      - name: Backtest
+        run: node tools/ictd_backtest.js --out ictd_result.json 2>&1 | tee ictd_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ictd_result
+          path: |
+            ictd_result.json
+            ictd_log.txt
